@@ -32,7 +32,7 @@ from .sitemap import (
     build_sitemap_index,
 )
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "MAX_URLS_PER_SITEMAP",

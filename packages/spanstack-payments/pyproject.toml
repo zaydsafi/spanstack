@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-payments"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack Payments: checkout sessions, plans/subscriptions, invoices, refunds, Stripe-shaped adapter (mock transport) and signed idempotent webhooks"
 requires-python = ">=3.11"
 license = { text = "MIT" }

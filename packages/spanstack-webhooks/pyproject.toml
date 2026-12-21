@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-webhooks"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack Webhooks: outbound subscriptions, HMAC-SHA256 signed dispatch, retries with backoff, dead-letter queue and replay, delivery log, inbound signature verification"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -1,9 +1,9 @@
-# Roadmap Beyond 0.23.0-alpha
+# Roadmap Beyond 0.24.0-alpha
 
 All 12 brief milestones are implemented at alpha quality, plus
 optional ready-made templates (0.20, docs/templates.md) and
-advanced batches 1-5 (0.15-0.21, docs/advanced.md) and MVC
-architecture (0.22, docs/mvc.md). Everything
+advanced batches 1-6 (0.15-0.24, docs/advanced.md) and MVC
+architecture (0.22-0.23, docs/mvc.md). Everything
 below is PLANNED — none of it exists yet.
 
 ## Before any public launch (gates)

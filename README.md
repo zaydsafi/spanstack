@@ -10,7 +10,7 @@
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
   Built for developers everywhere — worldwide languages, currencies,
   timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
-  Version 0.23.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
+  Version 0.24.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
 </p>
 
 ---
@@ -497,6 +497,16 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-rules` | Rules engine: condition DSL, actions registry, trace, priority/conflict handling |
 | `packages/spanstack-webhooks` | Webhooks: subscriptions, HMAC signing, retries/backoff/DLQ, inbound verification |
 | `packages/spanstack-privacy` | Privacy center: consent, cookie state, export/deletion workflows, retention |
+| `packages/spanstack-invoicing` | Invoicing: invoices/line items/tax, payments allocation, credit notes, aging, recurring, print-ready HTML |
+| `packages/spanstack-inventory` | Inventory: warehouses, stock movements/transfers, batches/expiry FEFO, low-stock alerts, FIFO/average valuation |
+| `packages/spanstack-hr` | HR: employees/departments/org chart, leave balances/requests/accrual, attendance/overtime, documents checklist |
+| `packages/spanstack-pos` | POS: registers/shifts, sales split payments/change, refunds, receipts, daily Z report |
+| `packages/spanstack-listings` | Listings: marketplace/real-estate listings, filters/geo radius, favorites, inquiries, featured/expiry |
+| `packages/spanstack-careers` | Careers: companies, job posts/search/alerts, applications pipeline, resume metadata validation |
+| `packages/spanstack-events` | Events: venues, ticket types/capacity/holds, waitlist promotion, single-use check-in codes, revenue |
+| `packages/spanstack-donations` | Donations: campaigns/goals, recurring pledges, platform fees, numbered receipts, refunds |
+| `packages/spanstack-memberships` | Memberships: plans/trials, subscription lifecycle, proration, dunning, entitlements, MRR |
+| `packages/spanstack-loyalty` | Loyalty: points earn/redeem lots/expiry, tiers, coupons from points, ledger |
 | `packages/spanstack-mvc` | MVC: Model (ORM + validation rules), `.spans` View engine (layouts/sections/partials/components/helpers), Controller, Route facade + web resource routes — see [docs/mvc.md](docs/mvc.md) |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
@@ -527,7 +537,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `examples/enterprise-saas` | Two isolated tenants, mock SSO, MFA, API keys, audit verify, admin panel over HTTP |
 | `examples/marketplace-demo` | Publish sample plugin to local registry, search, install (checksum+signature), enable, hooks fire |
 | `examples/plugins` | Sample plugins: hello-world, audit-logger, custom visual component |
-| `examples/advanced` / `advanced2` / `advanced3` / `advanced4` / `advanced5` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin; commerce+booking; CRM+kanban |
+| `examples/advanced` / `advanced2` / `advanced3` / `advanced4` / `advanced5` / `advanced6` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin; commerce+booking; CRM+kanban; invoicing+events |
 | Ready-made templates (optional) | `spanstack templates` lists 6 opt-in full-stack apps (saas/store/booking/lms/helpdesk/social); `spanstack new my-app --template store` generates a complete frontend+backend built with Spanstack, standalone via `python3 run.py` — see [docs/templates.md](docs/templates.md). Default `spanstack new` creates an MVC project (`--api` keeps the previous style) |
 | `examples/ai-chat` | AI demo: chat/stream/RAG/agent/usage endpoints + brand UI importing `@spanstack/ai` from `/sdk`; sample docs ingested at startup; local demo provider by default |
 

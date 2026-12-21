@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-ui"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack UI: accessible server-rendered HTML components with brand CSS (light/dark)"
 requires-python = ">=3.11"
 license = { text = "MIT" }

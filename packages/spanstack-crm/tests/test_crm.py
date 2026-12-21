@@ -361,4 +361,4 @@ def test_deal_links_validated(crm):
 def test_version():
     import spanstack_crm
 
-    assert spanstack_crm.__version__ == "0.23.0-alpha"
+    assert spanstack_crm.__version__ == "0.24.0-alpha"

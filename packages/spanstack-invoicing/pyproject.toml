@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-invoicing"
+version = "0.24.0a0"
+description = "Spanstack invoicing: customers, invoices, payments, credit notes, aging, recurring schedules, HTML rendering"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_invoicing"]
+
+[tool.ruff]
+line-length = 100

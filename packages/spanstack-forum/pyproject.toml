@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-forum"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack Forum: categories/boards, threads/posts, moderation, reputation, watch notifications and search hooks"
 requires-python = ">=3.11"
 license = { text = "MIT" }

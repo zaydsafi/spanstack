@@ -5,7 +5,7 @@ from spanstack_mvc.pages import auth_page, default_engine, error_page, welcome_p
 from spanstack_mvc.routing import Route, attach_views, register_mvc, register_resource
 from spanstack_mvc.view import VIEW_DIRECTIVE, ViewEngine, ViewNotFound, is_view_source
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "VIEW_DIRECTIVE",

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-careers"
+version = "0.24.0a0"
+description = "Spanstack careers: companies, job posts, applications pipeline and job alerts"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_careers"]
+
+[tool.ruff]
+line-length = 100

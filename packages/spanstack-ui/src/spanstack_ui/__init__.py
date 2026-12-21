@@ -26,7 +26,7 @@ from spanstack_ui.components import (
 from spanstack_ui.css import BRAND, brand_css, style_tag
 from spanstack_ui.showcase import showcase_page, template_helpers
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "BRAND",

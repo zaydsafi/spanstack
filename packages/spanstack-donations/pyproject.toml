@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-donations"
+version = "0.24.0a0"
+description = "Spanstack donations: campaigns, one-time and recurring donations, platform fees, receipts and refunds"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_donations"]
+
+[tool.ruff]
+line-length = 100

@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: MVC everywhere (2026-12-21), version 0.23.0-alpha (72 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: Advanced batch 6 (2026-12-21), version 0.24.0-alpha (82 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -506,3 +506,23 @@ codegen output `.html`/`.tsx` (the output format is the point),
 data reports `.html` (standalone report generation), and all
 `.py`/`.css`/`.js` assets (only server-rendered framework pages
 are `.spans`).
+
+## Advanced batch 6 (0.24.0-alpha)
+
+Ten MVC-usable domain packages (82 Python total), stdlib-only,
+global-first (explicit currencies, aware datetimes, Decimal money).
+Docs: advanced.md batch 6 + per-package pages.
+
+| Feature | Status |
+| --- | --- |
+| Invoicing (`spanstack-invoicing`): line items/tax/discounts exact Decimal, payments allocation, credit notes, aging buckets, recurring schedules, print-ready HTML | TESTED (in-memory; HTML not PDF; no gateway/tax lookup) |
+| Inventory (`spanstack-inventory`): warehouses, movements/transfers, batches/expiry FEFO, low-stock alerts, FIFO/weighted-average valuation, stocktake | TESTED (in-memory; one currency per service) |
+| HR (`spanstack-hr`): departments/employees/org chart, leave accrual/requests/balances, attendance/overtime, documents checklist | TESTED (in-memory; no payroll/holiday calendar) |
+| POS (`spanstack-pos`): registers/shifts/variance, sales split payments/change, refunds/restock, receipts, Z report | TESTED (card recorded only, no gateway) |
+| Listings (`spanstack-listings`): listings lifecycle, text/category/price/attribute/geo-radius search, favorites, inquiries, featured/expiry | TESTED (in-memory; substring scan) |
+| Careers (`spanstack-careers`): companies, job posts/search/alerts, applications pipeline/history, resume metadata validation | TESTED (metadata only; host owns uploads) |
+| Events (`spanstack-events`): venues/events/ticket types, capacity holds/expiry, FIFO waitlist promotion, single-use check-in codes, revenue | TESTED (in-memory; bearer codes) |
+| Donations (`spanstack-donations`): campaigns/goals, recurring pledges, exact platform fees, numbered receipts, refunds | TESTED (in-memory; no charging) |
+| Memberships (`spanstack-memberships`): plans/trials, lifecycle, proration, dunning, entitlements, MRR/ARR | TESTED (in-memory; host collects charges) |
+| Loyalty (`spanstack-loyalty`): points lots/FIFO expiry, tiers/multipliers, coupons from points, ledger | TESTED (in-memory; sequential coupon codes) |
+| Example `examples/advanced6` (invoicing + events, MVC `.spans` page) | TESTED |

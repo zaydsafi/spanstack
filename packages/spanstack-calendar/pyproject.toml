@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-calendar"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack Calendar: events, RRULE-subset recurrence, iCalendar (.ics) import/export, free/busy and reminders"
 requires-python = ">=3.11"
 license = { text = "MIT" }

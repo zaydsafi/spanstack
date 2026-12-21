@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-listings"
+version = "0.24.0a0"
+description = "Spanstack listings: marketplace/real-estate listings, geo search, favorites, inquiries and expiry"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_listings"]
+
+[tool.ruff]
+line-length = 100

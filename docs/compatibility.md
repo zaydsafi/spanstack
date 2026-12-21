@@ -136,6 +136,16 @@ is never stronger than its evidence column.
 | Rules engine (spanstack-rules) | TESTED | 0.21 DSL/trace/priority/conflict tests | actions are trusted host callables |
 | Webhooks (spanstack-webhooks) | TESTED-MOCK | 0.21 signing/retry/DLQ/verify tests, mock transport | TESTED-MOCK; no real network |
 | Privacy center (spanstack-privacy) | TESTED | 0.21 consent/export/deletion/retention tests | cookie unsigned; not a compliance claim |
+| Invoicing (spanstack-invoicing) | TESTED | 0.24 totals/payments/credit/aging/recurring/html tests | in-memory; HTML not PDF |
+| Inventory (spanstack-inventory) | TESTED | 0.24 movements/transfer/FEFO/valuation/stocktake tests | in-memory; one currency |
+| HR (spanstack-hr) | TESTED | 0.24 org/leave/attendance/documents tests | in-memory; no payroll |
+| POS (spanstack-pos) | TESTED | 0.24 shifts/split-pay/refund/receipt/Z tests | card recorded only |
+| Listings (spanstack-listings) | TESTED | 0.24 search/geo/favorites/inquiry/expiry tests | in-memory; substring scan |
+| Careers (spanstack-careers) | TESTED | 0.24 jobs/pipeline/alerts/resume-meta tests | metadata only |
+| Events (spanstack-events) | TESTED | 0.24 capacity/holds/waitlist/check-in/revenue tests | in-memory; bearer codes |
+| Donations (spanstack-donations) | TESTED | 0.24 campaign/pledge/fee/receipt/refund tests | in-memory; no charging |
+| Memberships (spanstack-memberships) | TESTED | 0.24 lifecycle/proration/dunning/MRR tests | host collects charges |
+| Loyalty (spanstack-loyalty) | TESTED | 0.24 earn/redeem/tier/expiry/coupon/ledger tests | sequential coupon codes |
 
 ## MVC
 

@@ -1,6 +1,6 @@
 [project]
 name = "spanstack"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack Framework — Build Anything. Connect Everything. (Milestone 12 Production Ecosystem, alpha)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -78,6 +78,16 @@ dependencies = [
     "spanstack-webhooks",
     "spanstack-privacy",
     "spanstack-mvc",
+    "spanstack-invoicing",
+    "spanstack-inventory",
+    "spanstack-hr",
+    "spanstack-pos",
+    "spanstack-listings",
+    "spanstack-careers",
+    "spanstack-events",
+    "spanstack-donations",
+    "spanstack-memberships",
+    "spanstack-loyalty",
 ]
 
 [dependency-groups]
@@ -166,6 +176,16 @@ spanstack-rules = { workspace = true }
 spanstack-webhooks = { workspace = true }
 spanstack-privacy = { workspace = true }
 spanstack-mvc = { workspace = true }
+spanstack-invoicing = { workspace = true }
+spanstack-inventory = { workspace = true }
+spanstack-hr = { workspace = true }
+spanstack-pos = { workspace = true }
+spanstack-listings = { workspace = true }
+spanstack-careers = { workspace = true }
+spanstack-events = { workspace = true }
+spanstack-donations = { workspace = true }
+spanstack-memberships = { workspace = true }
+spanstack-loyalty = { workspace = true }
 
 [tool.uv]
 package = false

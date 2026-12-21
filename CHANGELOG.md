@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.24.0-alpha — Advanced features batch 6
+
+Ten new MVC-usable domain packages (82 Python total), stdlib-only,
+global-first. Still alpha, not production-ready. Docs:
+docs/advanced.md batch 6.
+
+- Invoicing (line items/tax exact Decimal, payments, credit notes,
+  aging, recurring, print-ready HTML), Inventory (warehouses,
+  movements/transfers, batches/FEFO, valuation, stocktake),
+  HR (org chart, leave, attendance, documents), POS (shifts,
+  split payments/change, refunds, Z report), Listings (geo
+  search, favorites, inquiries).
+- Careers (jobs, applications pipeline, alerts), Events (ticket
+  capacity/holds, waitlist, check-in codes), Donations
+  (campaigns, pledges, fees, receipts), Memberships (trials,
+  proration, dunning, entitlements, MRR), Loyalty (points
+  lots/expiry, tiers, coupons, ledger).
+- Example examples/advanced6 (invoicing + events, MVC .spans page).
+- Honest limits: in-memory domain cores (host owns persistence/
+  auth/charging/delivery); see docs/known-limitations.md.
+
 ## 0.23.0-alpha — MVC everywhere
 
 MVC architecture applied across Spanstack projects (still alpha):

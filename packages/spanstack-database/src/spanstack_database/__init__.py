@@ -16,7 +16,7 @@ from .schema import Column, SchemaBuilder, TableBlueprint
 from .seeding import Factory, Fake, Seeder, run_seeders
 from .urls import parse_database_url
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "Column",

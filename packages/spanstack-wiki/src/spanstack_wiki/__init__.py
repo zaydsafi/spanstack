@@ -11,7 +11,7 @@ from .errors import (
 from .markdown import TocEntry, extract_toc, extract_wikilinks, render_markdown, slugify
 from .wiki import Page, PageRevision, Role, SearchResult, Wiki
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "DuplicatePageError",

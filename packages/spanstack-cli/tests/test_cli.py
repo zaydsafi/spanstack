@@ -145,7 +145,7 @@ def test_doctor_command(capsys):
     assert main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "python" in out and "native (Rust)" in out
-    assert "spanstack_mvc" in out and "72" in out
+    assert "spanstack_mvc" in out and "82" in out
 
 
 def test_database_cli_flow(tmp_path, monkeypatch, capsys):

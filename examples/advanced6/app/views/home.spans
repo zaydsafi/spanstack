@@ -1,0 +1,13 @@
+@view
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+</head>
+<body>
+  <h1>Spanstack advanced6</h1>
+  <p>Invoicing + events, rendered from <code>app/views/home.spans</code>.
+  GET <a href="/invoice">/invoice</a>, GET <a href="/event">/event</a>.</p>
+</body>
+</html>

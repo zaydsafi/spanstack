@@ -45,3 +45,15 @@ Example: `examples/advanced4` (e-commerce checkout + booking).
 - [crm](crm.md) · [forum](forum.md) · [wiki](wiki.md) · [surveys](surveys.md) · [kanban](kanban.md) · [reviews](reviews.md) · [media](media.md) · [rules](rules.md) · [webhooks](webhooks.md) · [privacy](privacy.md)
 
 Example: `examples/advanced5` (CRM pipeline + kanban board).
+
+## Batch 6 (0.24.0-alpha)
+
+- [invoicing](invoicing.md) · [inventory](inventory.md) ·
+  [hr](hr.md) · [pos](pos.md) · [listings](listings.md) ·
+  [careers](careers.md) · [events](events.md) ·
+  [donations](donations.md) · [memberships](memberships.md) ·
+  [loyalty](loyalty.md)
+
+Example: `examples/advanced6` (invoicing + events, MVC `.spans` page).
+All batch-6 packages are MVC-usable service cores (wrap them in
+controllers/models; no UI of their own).

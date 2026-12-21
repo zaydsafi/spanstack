@@ -50,7 +50,7 @@ from spanstack_visual.themes import (
     theme_to_css_vars,
 )
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "COMPONENTS",

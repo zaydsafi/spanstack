@@ -22,7 +22,7 @@ from .store import EventStore, InMemoryStore, SQLiteStore
 from .tracker import Analytics
 from .utm import UTMParams, parse_utm
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "DEFAULT_SESSION_TIMEOUT",

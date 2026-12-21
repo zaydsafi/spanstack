@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.23.0-alpha)
+# Known Limitations (consolidated, 0.24.0-alpha)
 
-Spanstack is **0.23.0-alpha** (72 Python packages). Nothing here is production-ready, published,
+Spanstack is **0.24.0-alpha** (82 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -173,3 +173,21 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
 - Enterprise admin keeps inline HTML (zero-dependency package);
   Studio/frontend/visual/report pages keep their own extensions —
   see the audit in feature-status.md.
+
+## Advanced batch 6 limits (0.24.0-alpha)
+
+- Invoicing/inventory/HR/POS/listings/careers/events/donations/
+  memberships/loyalty are single-process in-memory domain cores:
+  host owns persistence, auth, payments/charging, email delivery
+  and UI. IDs and receipt/coupon numbers are process-local
+  sequences (loyalty coupon codes are guessable — supply your own
+  for public use; event check-in codes are bearer tokens).
+- No currency conversion anywhere; totals group per currency.
+  Invoicing HTML is print-ready, not a PDF generator; no tax-rate
+  lookup. Inventory is one currency per service. HR has no
+  payroll/holiday calendar/jurisdiction rules. POS records card
+  amounts only (no gateway/fiscal integration). Listings search
+  is a substring scan; careers resume checks are metadata-only.
+  Donations/memberships compute fees/charges/proration as
+  instructions — the host collects money. Recurring/renewal/
+  dunning/expiry processing is pull-based (host schedules calls).

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-memberships"
+version = "0.24.0a0"
+description = "Spanstack Memberships: plans, subscription lifecycle, trials, proration, renewals, dunning, entitlements and MRR"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_memberships"]
+
+[tool.ruff]
+line-length = 100

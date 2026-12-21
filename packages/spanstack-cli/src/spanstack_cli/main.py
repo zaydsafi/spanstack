@@ -285,6 +285,16 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         "spanstack_rules",
         "spanstack_webhooks",
         "spanstack_privacy",
+        "spanstack_invoicing",
+        "spanstack_inventory",
+        "spanstack_hr",
+        "spanstack_pos",
+        "spanstack_listings",
+        "spanstack_careers",
+        "spanstack_events",
+        "spanstack_donations",
+        "spanstack_memberships",
+        "spanstack_loyalty",
     ):
         try:
             module = __import__(package)
@@ -302,7 +312,7 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         print(f"  native (Rust) {native}")
     except ImportError:
         print("  native (Rust) unknown")
-    print("  packages      72 (core/http/routing/runtime/cli/mvc/validation/templates/")
+    print("  packages      82 (core/http/routing/runtime/cli/mvc/validation/templates/")
     print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
     print("                queues/cache/enterprise/plugins/registry/graphql/search/i18n/")
     print("                oauth/mail/storage/image/api/testing/realtime/notifications/")
@@ -310,7 +320,9 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
     print("                analytics/experiments/errors/backup/uploads/geo/calendar/")
     print("                seo/forms/admin/commerce/booking/lms/helpdesk/social/chat/")
     print("                revisions/etl/ml/spans-tools/crm/forum/wiki/surveys/")
-    print("                kanban/reviews/media/rules/webhooks/privacy)")
+    print("                kanban/reviews/media/rules/webhooks/privacy/mvc/invoicing/")
+    print("                inventory/hr/pos/listings/careers/events/donations/")
+    print("                memberships/loyalty)")
     try:
         from spanstack_cli.ai import configured_provider, key_status
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-ml"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack ML: classical machine learning in pure Python (TF-IDF, naive Bayes, sentiment, kNN, linear regression, recommendations, metrics)"
 requires-python = ">=3.11"
 license = { text = "MIT" }

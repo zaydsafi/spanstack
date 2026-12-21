@@ -36,7 +36,7 @@ from .signing import (
     verify_signature,
 )
 
-__version__ = "0.23.0-alpha"
+__version__ = "0.24.0-alpha"
 
 __all__ = [
     "DEFAULT_TOLERANCE_SECONDS",

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-image"
-version = "0.23.0a0"
+version = "0.24.0a0"
 description = "Spanstack Image: stdlib-only image format detection, PNG/PPM/BMP subset, JPEG EXIF strip, optional Pillow adapter"
 requires-python = ">=3.11"
 license = { text = "MIT" }
