@@ -10,7 +10,7 @@
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
   Built for developers everywhere — worldwide languages, currencies,
   timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
-  Version 0.20.0-alpha · Optional ready-made templates — alpha, not production-ready
+  Version 0.21.0-alpha · Advanced batch 5 (CRM/forum/wiki/surveys/kanban/reviews/media/rules/webhooks/privacy) — alpha, not production-ready
 </p>
 
 ---
@@ -487,6 +487,16 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-etl` | ETL pipelines: connectors, mapping, quality checks, cursors, run history |
 | `packages/spanstack-ml` | ML-lite: TF-IDF, naive Bayes, sentiment en/es/fr/de/ar/fa/ps, kNN, regression, recommend |
 | `packages/spanstack-spans-tools` | .spans formatter (idempotent), linter, doc generator |
+| `packages/spanstack-crm` | CRM: contacts/companies, deals pipeline, activities, lead scoring, import dedupe |
+| `packages/spanstack-forum` | Forum: categories/boards, threads/posts, moderation, reputation, watch/search hooks |
+| `packages/spanstack-wiki` | Wiki: pages, XSS-safe markdown, revisions, backlinks, TOC, search, permissions |
+| `packages/spanstack-surveys` | Polls/surveys: question types, branching, anonymous/token responses, results/export |
+| `packages/spanstack-kanban` | Kanban: boards/lists/cards, fractional ordering, labels, checklists, WIP limits |
+| `packages/spanstack-reviews` | Reviews: ratings, verified flag, helpful votes, moderation, aggregates, abuse reports |
+| `packages/spanstack-media` | Media library: asset registry, folders/tags, variant plans, usage, alt-text checks |
+| `packages/spanstack-rules` | Rules engine: condition DSL, actions registry, trace, priority/conflict handling |
+| `packages/spanstack-webhooks` | Webhooks: subscriptions, HMAC signing, retries/backoff/DLQ, inbound verification |
+| `packages/spanstack-privacy` | Privacy center: consent, cookie state, export/deletion workflows, retention |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
 | `packages/spanstack-orm` | Models/fields/casting, mass-assignment guard, relationships (belongs/has/many-to-many/polymorphic), eager loading, soft deletes, events, optimistic locking, UUID/ULID keys |
@@ -516,7 +526,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `examples/enterprise-saas` | Two isolated tenants, mock SSO, MFA, API keys, audit verify, admin panel over HTTP |
 | `examples/marketplace-demo` | Publish sample plugin to local registry, search, install (checksum+signature), enable, hooks fire |
 | `examples/plugins` | Sample plugins: hello-world, audit-logger, custom visual component |
-| `examples/advanced` / `advanced2` / `advanced3` / `advanced4` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin; commerce+booking |
+| `examples/advanced` / `advanced2` / `advanced3` / `advanced4` / `advanced5` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin; commerce+booking; CRM+kanban |
 | Ready-made templates (optional) | `spanstack templates` lists 6 opt-in full-stack apps (saas/store/booking/lms/helpdesk/social); `spanstack new my-app --template store` generates a complete frontend+backend built with Spanstack, standalone via `python3 run.py` — see [docs/templates.md](docs/templates.md). Default `spanstack new` is unchanged |
 | `examples/ai-chat` | AI demo: chat/stream/RAG/agent/usage endpoints + brand UI importing `@spanstack/ai` from `/sdk`; sample docs ingested at startup; local demo provider by default |
 

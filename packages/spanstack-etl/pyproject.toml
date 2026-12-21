@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-etl"
-version = "0.20.0a0"
+version = "0.21.0a0"
 description = "Spanstack ETL: extract-transform-load pipelines with CSV/JSON/NDJSON/SQLite connectors, schema mapping, data-quality checks and incremental cursors"
 requires-python = ">=3.11"
 license = { text = "MIT" }

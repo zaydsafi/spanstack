@@ -33,7 +33,7 @@ from spanstack_graphql.types import (
     String,
 )
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "ID",

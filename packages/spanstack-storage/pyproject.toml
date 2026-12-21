@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-storage"
-version = "0.20.0a0"
+version = "0.21.0a0"
 description = "Spanstack Storage: local disk + S3-compatible (SigV4) storage, signed temporary URLs, upload validation"
 requires-python = ">=3.11"
 license = { text = "MIT" }

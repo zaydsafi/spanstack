@@ -18,7 +18,7 @@ from spanstack_workflow.core import (
 from spanstack_workflow.diagram import to_dot, to_mermaid
 from spanstack_workflow.store import SqliteWorkflowStore
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "AuditEntry",

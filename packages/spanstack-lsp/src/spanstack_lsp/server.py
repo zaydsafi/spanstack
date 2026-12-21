@@ -15,7 +15,7 @@ from urllib.request import url2pathname
 from spanstack_studio import editor as editor_service
 from spanstack_studio.workspace import Workspace
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 # LSP CompletionItemKind / SymbolKind values for studio kinds.
 _COMPLETION_KINDS = {

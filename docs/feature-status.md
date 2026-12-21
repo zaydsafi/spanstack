@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: Ready-made templates (2026-12-21), version 0.20.0-alpha (61 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: Advanced batch 5 (2026-12-21), version 0.21.0-alpha (71 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -460,3 +460,19 @@ option, generated tests included, vendored standalone
 (`python3 run.py`). TESTED: generated-app test suites + real-HTTP
 smoke per template. Limits: mock billing, single-process,
 JSON document store, bootstrap admin role — see templates.md.
+
+## Advanced features batch 5 (0.21.0-alpha)
+
+| Feature | Status |
+| --- | --- |
+| CRM (`spanstack-crm`): contacts/companies, deals pipeline stages, activities/tasks, notes, tags, explainable lead scoring, import dedupe (skip/merge) | TESTED (in-memory; per-currency totals, no conversion; rule scoring only) |
+| Forum (`spanstack-forum`): categories/boards, threads/posts, moderation (pin/lock/move/soft-delete), reputation/levels, watch notifications, search + index hooks | TESTED (in-memory; substring search; no spam tooling) |
+| Wiki (`spanstack-wiki`): pages, XSS-safe markdown subset, revisions + external-store hook, backlinks/broken links, TOC, ranked search, viewer/editor/admin + lock/protect | TESTED (markdown subset; linear search; last-write-wins) |
+| Surveys (`spanstack-surveys`): polls/surveys, 6 question types, branching, anonymous vs hashed-token responses, aggregation/chart data, CSV/JSON export | TESTED (in-memory; no weighting/cross-tabs) |
+| Kanban (`spanstack-kanban`): boards/lists/cards, fractional-index drag order + rebalance, labels/assignees/due dates, checklists, WIP limits, activity, stats | TESTED (in-memory; archive-only) |
+| Reviews (`spanstack-reviews`): 1-5 ratings (half stars), verified flag, helpful votes, moderation + auto-flag, aggregates incl. Bayesian, abuse reports | TESTED (verified flag caller-asserted; literal auto-flag) |
+| Media (`spanstack-media`): asset registry + checksum dedupe, folders/tags, variant plans, usage tracking/delete protection, alt-text a11y checks, storage protocol | TESTED (variant metadata only; no image processing) |
+| Rules (`spanstack-rules`): condition DSL (and/or/not, comparisons, in/contains/exists/regex), actions registry, evaluation trace, priority + first/all-match conflict handling | TESTED (no eval; actions are trusted host callables) |
+| Webhooks (`spanstack-webhooks`): subscriptions, HMAC-SHA256 signing, retries/backoff, DLQ + replay, delivery log, inbound verification + replay window | TESTED-MOCK (injected transport; no real network; no jitter) |
+| Privacy (`spanstack-privacy`): consent categories/history, cookie consent state, export + deletion request workflows, retention policies, rights summary | TESTED (cookie unsigned; not legal advice/compliance claim) |
+| Example `examples/advanced5` (CRM pipeline + kanban board) | TESTED |

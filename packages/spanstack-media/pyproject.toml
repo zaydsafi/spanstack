@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-media"
+version = "0.21.0a0"
+description = "Spanstack Media: asset registry, folders/tags, variant plans, usage tracking, alt-text checks and storage backends"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_media"]
+
+[tool.ruff]
+line-length = 100

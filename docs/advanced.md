@@ -39,3 +39,9 @@ Example: `examples/advanced3` (analytics + forms + admin).
   [spans-tools](spans-tools.md)
 
 Example: `examples/advanced4` (e-commerce checkout + booking).
+
+## Batch 5 (0.21.0-alpha)
+
+- [crm](crm.md) · [forum](forum.md) · [wiki](wiki.md) · [surveys](surveys.md) · [kanban](kanban.md) · [reviews](reviews.md) · [media](media.md) · [rules](rules.md) · [webhooks](webhooks.md) · [privacy](privacy.md)
+
+Example: `examples/advanced5` (CRM pipeline + kanban board).

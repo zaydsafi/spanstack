@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-crm"
+version = "0.21.0a0"
+description = "Spanstack CRM: contacts/companies, deals pipeline, activities, notes, tags, lead scoring and import dedupe"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_crm"]
+
+[tool.ruff]
+line-length = 100

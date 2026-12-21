@@ -129,9 +129,9 @@ def test_data_errors(tmp_path, capsys):
     assert "unsupported" in capsys.readouterr().err
 
 
-def test_doctor_lists_61_packages(capsys):
+def test_doctor_lists_71_packages(capsys):
     assert main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "spanstack_data" in out
-    assert "packages      61" in out
+    assert "packages      71" in out
     assert __version__ in out

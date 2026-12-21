@@ -20,7 +20,7 @@ from spanstack_validation.core import (
 )
 from spanstack_validation.messages import SUPPORTED_LOCALES, messages_for, resolve_locale
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 # Field-suffix aliases for readers who prefer explicit names.
 StringField = String

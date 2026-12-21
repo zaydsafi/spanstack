@@ -126,6 +126,16 @@ is never stronger than its evidence column.
 | ETL (spanstack-etl) | TESTED | 0.18 connectors/mapping/checks/cursor/history tests | no parallelism/scheduling |
 | ML-lite (spanstack-ml) | TESTED | 0.18 TF-IDF/NB/kNN/regression/recommend/metrics known values | classical ML only; dense, small lexicons |
 | Spans tools (spanstack-spans-tools) | TESTED | 0.18 formatter idempotent on examples/linter/docgen tests | token-based formatter; name-based lint |
+| CRM (spanstack-crm) | TESTED | 0.21 contacts/deals/activities/scoring/import-dedupe tests | in-memory; rule scoring only |
+| Forum (spanstack-forum) | TESTED | 0.21 boards/threads/moderation/reputation/watch/search tests | in-memory; no spam tooling |
+| Wiki (spanstack-wiki) | TESTED | 0.21 markdown XSS/revisions/backlinks/TOC/search/permission tests | markdown subset; linear search |
+| Surveys (spanstack-surveys) | TESTED | 0.21 branching/token/results/export tests | in-memory; no weighting/cross-tabs |
+| Kanban (spanstack-kanban) | TESTED | 0.21 fractional order/WIP/checklist/activity tests | in-memory; archive-only |
+| Reviews (spanstack-reviews) | TESTED | 0.21 ratings/votes/moderation/aggregate/report tests | verified flag caller-asserted |
+| Media library (spanstack-media) | TESTED | 0.21 registry/variant-plan/usage/alt-text/storage tests | variant metadata only, no image processing |
+| Rules engine (spanstack-rules) | TESTED | 0.21 DSL/trace/priority/conflict tests | actions are trusted host callables |
+| Webhooks (spanstack-webhooks) | TESTED-MOCK | 0.21 signing/retry/DLQ/verify tests, mock transport | TESTED-MOCK; no real network |
+| Privacy center (spanstack-privacy) | TESTED | 0.21 consent/export/deletion/retention tests | cookie unsigned; not a compliance claim |
 
 ## Templates
 

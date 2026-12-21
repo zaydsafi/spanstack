@@ -1,6 +1,6 @@
 [project]
 name = "spanstack"
-version = "0.20.0a0"
+version = "0.21.0a0"
 description = "Spanstack Framework — Build Anything. Connect Everything. (Milestone 12 Production Ecosystem, alpha)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -67,6 +67,16 @@ dependencies = [
     "spanstack-etl",
     "spanstack-ml",
     "spanstack-spans-tools",
+    "spanstack-crm",
+    "spanstack-forum",
+    "spanstack-wiki",
+    "spanstack-surveys",
+    "spanstack-kanban",
+    "spanstack-reviews",
+    "spanstack-media",
+    "spanstack-rules",
+    "spanstack-webhooks",
+    "spanstack-privacy",
 ]
 
 [dependency-groups]
@@ -144,6 +154,16 @@ spanstack-revisions = { workspace = true }
 spanstack-etl = { workspace = true }
 spanstack-ml = { workspace = true }
 spanstack-spans-tools = { workspace = true }
+spanstack-crm = { workspace = true }
+spanstack-forum = { workspace = true }
+spanstack-wiki = { workspace = true }
+spanstack-surveys = { workspace = true }
+spanstack-kanban = { workspace = true }
+spanstack-reviews = { workspace = true }
+spanstack-media = { workspace = true }
+spanstack-rules = { workspace = true }
+spanstack-webhooks = { workspace = true }
+spanstack-privacy = { workspace = true }
 
 [tool.uv]
 package = false

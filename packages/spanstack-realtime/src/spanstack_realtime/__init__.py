@@ -27,7 +27,7 @@ from spanstack_realtime.core import (
     validate_channel_name,
 )
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "PRESENCE_MEMBER_ADDED",

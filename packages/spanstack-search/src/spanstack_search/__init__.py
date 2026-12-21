@@ -16,7 +16,7 @@ from spanstack_search.core import (
     sanitize_query,
 )
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "FTS5SearchEngine",

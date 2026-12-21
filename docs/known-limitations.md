@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.18.0-alpha)
+# Known Limitations (consolidated, 0.21.0-alpha)
 
-Spanstack is **0.18.0-alpha** (61 Python packages). Nothing here is production-ready, published,
+Spanstack is **0.21.0-alpha** (71 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -139,3 +139,25 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
   local demo only, never production.
 - Vendored framework in generated apps is a snapshot from generation
   time; regenerate to refresh. No uploads/media, no live payments.
+
+## Advanced batch 5 limits (0.21.0-alpha)
+
+- CRM/forum/wiki/surveys/kanban/reviews/media/rules/webhooks/privacy
+  are single-process in-memory domain cores; the host owns
+  persistence, auth/identity, and delivery. IDs are process-local
+  sequences a persisting host must map/replace.
+- CRM totals never convert currencies; lead scoring is explainable
+  rules, not ML. Forum/wiki search is a scan (wiki markdown is a
+  subset by design). Anonymous surveys cannot prevent repeats;
+  token mode proves token possession only.
+- Reviews `verified_purchase` is caller-asserted; auto-flag is
+  literal word/link matching. Media variant plans are metadata —
+  no image decoding/resizing; alt-text checks are heuristics.
+- Rules actions are trusted host callables (only conditions are
+  data); untrusted regexes carry ReDoS risk. Webhook transport is
+  injected (TESTED-MOCK, deterministic backoff, plain-memory
+  secrets; signing is not encryption — use HTTPS).
+- Privacy consent cookie is unsigned (server record is the source
+  of truth); export/deletion run trusted registered providers/
+  erasers whose real effect cannot be verified; no legal advice
+  or compliance claim for any regime.

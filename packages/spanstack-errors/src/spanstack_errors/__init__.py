@@ -15,7 +15,7 @@ from .sentry import EnvelopeError, event_from_sentry, ingest_envelope, parse_env
 from .store import ErrorStore, InMemoryStore, IssueNotFoundError, SQLiteStore
 from .tracker import AlertHook, ErrorTracker
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "Alert",

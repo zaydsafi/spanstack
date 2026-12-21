@@ -34,7 +34,7 @@ from spanstack_storage.uploads import (
     validate_upload,
 )
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "EXTENSION_CONTENT_TYPES",

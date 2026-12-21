@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 0.21.0-alpha — Advanced features batch 5
+
+Ten new packages (71 Python total), stdlib-first, global-first.
+Still alpha, not production-ready. Docs: docs/advanced.md.
+
+- CRM (contacts/companies, deals pipeline, activities, notes/tags,
+  explainable lead scoring, import dedupe), Forum (boards/threads,
+  moderation, reputation, watch notifications, search hooks), Wiki
+  (XSS-safe markdown, revisions, backlinks, TOC, search,
+  permissions), Surveys (polls, branching, anonymous/token
+  responses, results/export), Kanban (fractional drag order,
+  labels/checklists/WIP limits/activity).
+- Reviews (ratings, verified flag, helpful votes, moderation,
+  Bayesian aggregates, abuse reports), Media library (registry,
+  folders/tags, variant plans, usage tracking, alt-text checks),
+  Rules engine (condition DSL, actions, trace, priority/conflicts),
+  Webhooks (HMAC signing, retries/backoff/DLQ, inbound verification;
+  TESTED-MOCK transport), Privacy center (consent, cookie state,
+  export/deletion workflows, retention).
+- Example examples/advanced5 (CRM pipeline + kanban board).
+- Honest limits: in-memory domain cores (host owns persistence/
+  auth/delivery); see docs/known-limitations.md.
+
 ## 0.20.0-alpha — Optional ready-made templates
 
 Six OPTIONAL full-stack app templates (opt-in only; default

@@ -23,7 +23,7 @@ from spanstack_testing.factory import Factory
 from spanstack_testing.faker import FakerLite
 from spanstack_testing.snapshot import assert_snapshot, snapshot_path
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "Factory",

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-privacy"
+version = "0.21.0a0"
+description = "Spanstack Privacy: consent records/categories and cookie state, consent audit history, data export and deletion request workflows, retention policies, subject rights summary"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_privacy"]
+
+[tool.ruff]
+line-length = 100

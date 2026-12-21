@@ -267,6 +267,16 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         "spanstack_etl",
         "spanstack_ml",
         "spanstack_spans_tools",
+        "spanstack_crm",
+        "spanstack_forum",
+        "spanstack_wiki",
+        "spanstack_surveys",
+        "spanstack_kanban",
+        "spanstack_reviews",
+        "spanstack_media",
+        "spanstack_rules",
+        "spanstack_webhooks",
+        "spanstack_privacy",
     ):
         try:
             module = __import__(package)
@@ -284,14 +294,15 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         print(f"  native (Rust) {native}")
     except ImportError:
         print("  native (Rust) unknown")
-    print("  packages      61 (core/http/routing/runtime/cli/validation/templates/")
+    print("  packages      71 (core/http/routing/runtime/cli/validation/templates/")
     print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
     print("                queues/cache/enterprise/plugins/registry/graphql/search/i18n/")
     print("                oauth/mail/storage/image/api/testing/realtime/notifications/")
     print("                payments/passkeys/qr/money/workflow/importexport/pwa/ui/")
     print("                analytics/experiments/errors/backup/uploads/geo/calendar/")
     print("                seo/forms/admin/commerce/booking/lms/helpdesk/social/chat/")
-    print("                revisions/etl/ml/spans-tools)")
+    print("                revisions/etl/ml/spans-tools/crm/forum/wiki/surveys/")
+    print("                kanban/reviews/media/rules/webhooks/privacy)")
     try:
         from spanstack_cli.ai import configured_provider, key_status
 

@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/nuxt",
-  "version": "0.20.0-alpha",
+  "version": "0.21.0-alpha",
   "description": "Nuxt helpers for Spanstack: plugin template/generator, runtime config, composable wrappers.",
   "type": "module",
   "main": "./src/index.js",
@@ -34,8 +34,8 @@
     "sdk"
   ],
   "peerDependencies": {
-    "@spanstack/client": "0.20.0-alpha",
-    "@spanstack/auth": "0.20.0-alpha",
-    "@spanstack/vue": "0.20.0-alpha"
+    "@spanstack/client": "0.21.0-alpha",
+    "@spanstack/auth": "0.21.0-alpha",
+    "@spanstack/vue": "0.21.0-alpha"
   }
 }

@@ -26,7 +26,7 @@ from spanstack_admin.site import (
     mount_admin,
 )
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "PERMISSION_ACTIONS",

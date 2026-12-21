@@ -21,7 +21,7 @@ from spanstack_helpdesk.core import (
 )
 from spanstack_helpdesk.store import SqliteHelpdeskStore
 
-__version__ = "0.20.0-alpha"
+__version__ = "0.21.0-alpha"
 
 __all__ = [
     "DEFAULT_SLA",

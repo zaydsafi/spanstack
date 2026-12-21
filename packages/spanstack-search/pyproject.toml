@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-search"
-version = "0.20.0a0"
+version = "0.21.0a0"
 description = "Spanstack Search: SQLite FTS5 full-text search with LIKE fallback, highlights, metadata filters and model hooks"
 requires-python = ">=3.11"
 license = { text = "MIT" }
