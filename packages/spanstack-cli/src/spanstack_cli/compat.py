@@ -474,6 +474,55 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
         "0.18 formatter idempotent on examples/linter/docgen tests",
         "token-based formatter; name-based lint",
     ),
+    _row(
+        "Templates",
+        "Ready-made templates CLI (spanstack templates / new --template)",
+        "TESTED",
+        "0.20 registry/generation/CLI tests; default new unchanged",
+        "opt-in only; vendored standalone apps",
+    ),
+    _row(
+        "Templates",
+        "SaaS template (workspaces/roles/mock billing)",
+        "TESTED",
+        "0.20 generated-app tests + real-HTTP smoke",
+        "billing MOCK (FakeGateway); single-process",
+    ),
+    _row(
+        "Templates",
+        "Store template (commerce storefront)",
+        "TESTED",
+        "0.20 generated-app tests + real-HTTP smoke",
+        "no real payments; JSON document store",
+    ),
+    _row(
+        "Templates",
+        "Booking template (slots/appointments)",
+        "TESTED",
+        "0.20 generated-app tests + real-HTTP smoke",
+        "resource timezones; single-process",
+    ),
+    _row(
+        "Templates",
+        "LMS template (courses/quizzes/certificates)",
+        "TESTED",
+        "0.20 generated-app tests + real-HTTP smoke",
+        "text lessons; starter content",
+    ),
+    _row(
+        "Templates",
+        "Helpdesk template (tickets/SLA/CSAT)",
+        "TESTED",
+        "0.20 generated-app tests + real-HTTP smoke",
+        "in-app notifications only",
+    ),
+    _row(
+        "Templates",
+        "Social template (feed/follow/mentions)",
+        "TESTED",
+        "0.20 generated-app tests + real-HTTP smoke",
+        "fan-out on read; no media uploads",
+    ),
 ]
 
 SEMVER_POLICY = """\

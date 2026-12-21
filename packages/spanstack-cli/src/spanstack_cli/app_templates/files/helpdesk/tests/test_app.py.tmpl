@@ -1,0 +1,278 @@
+# Tests for __APP_TITLE__ (helpdesk template).
+from conftest import auth_headers, login, register
+
+
+def _agent(client):
+    # First profile bootstraps to the agent role; profiles are created
+    # lazily, so fetch /api/me (as the frontend does on login) before
+    # any customer touches the app.
+    headers = auth_headers(register(client, email="agent@example.com", name="Agent"))
+    me = client.get("/api/me", headers=headers).json()["data"]["profile"]
+    assert me["role"] == "agent"
+    return headers
+
+
+def _customer(client, email="customer@example.com"):
+    return auth_headers(register(client, email=email, name="Customer"))
+
+
+def _create_ticket(client, headers, **overrides):
+    payload = {"subject": "App crashes on login", "body": "It crashes every time."}
+    payload.update(overrides)
+    response = client.post("/api/tickets", json_data=payload, headers=headers)
+    assert response.status_code == 201, response.text
+    return response.json()["data"]["ticket"]
+
+
+def test_health_frontend_and_sdk(client):
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["data"]["template"] == "helpdesk"
+    assert client.get("/").status_code == 200
+    assert client.get("/main.js").status_code == 200
+    assert client.get("/sdk/client/src/index.js").status_code == 200
+
+
+def test_auth_required_and_bootstrap_roles(client):
+    assert client.get("/api/tickets").status_code == 401
+    agent = register(client, email="first@example.com")
+    me = client.get("/api/me", headers=auth_headers(agent)).json()["data"]["profile"]
+    assert me["role"] == "agent"  # bootstrap: first profile is the agent
+    customer = register(client, email="second@example.com")
+    me = client.get("/api/me", headers=auth_headers(customer)).json()["data"]["profile"]
+    assert me["role"] == "customer"
+
+
+def test_customer_creates_and_tracks_ticket(client):
+    _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer, priority="high", category="technical")
+    assert ticket["status"] == "new"
+    assert ticket["sla"]["due_at"] > ticket["created_at"]
+    assert ticket["sla"]["breached"] is False
+    mine = client.get("/api/tickets", headers=customer).json()["data"]["tickets"]
+    assert [t["id"] for t in mine] == [ticket["id"]]
+
+
+def test_ticket_isolation_other_customer_gets_404(client):
+    _agent(client)
+    owner = _customer(client)
+    stranger = _customer(client, email="stranger@example.com")
+    ticket = _create_ticket(client, owner)
+    assert (
+        client.get(f"/api/tickets/{ticket['id']}", headers=stranger).status_code == 404
+    )
+    reply = client.post(
+        f"/api/tickets/{ticket['id']}/messages",
+        json_data={"body": "hi"},
+        headers=stranger,
+    )
+    assert reply.status_code == 404
+    assert client.get("/api/tickets", headers=stranger).json()["data"]["tickets"] == []
+
+
+def test_internal_notes_invisible_to_customer(client):
+    agent = _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer)
+    note = client.post(
+        f"/api/tickets/{ticket['id']}/internal-notes",
+        json_data={"body": "secret internal note"},
+        headers=agent,
+    )
+    assert note.status_code == 201, note.text
+    client.post(
+        f"/api/tickets/{ticket['id']}/messages",
+        json_data={"body": "public reply"},
+        headers=agent,
+    )
+    customer_view = client.get(f"/api/tickets/{ticket['id']}", headers=customer).json()[
+        "data"
+    ]["ticket"]
+    bodies = [m["body"] for m in customer_view["messages"]]
+    assert bodies == ["public reply"]
+    assert "secret" not in str(customer_view)
+    agent_view = client.get(f"/api/tickets/{ticket['id']}", headers=agent).json()[
+        "data"
+    ]["ticket"]
+    assert [m["visibility"] for m in agent_view["messages"]] == ["internal", "public"]
+    # Customers cannot post internal notes or see the agent queue.
+    assert (
+        client.post(
+            f"/api/tickets/{ticket['id']}/internal-notes",
+            json_data={"body": "nope"},
+            headers=customer,
+        ).status_code
+        == 403
+    )
+    assert client.get("/api/agent/queue", headers=customer).status_code == 403
+
+
+def test_agent_queue_assign_status_and_stats(client):
+    agent = _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer, priority="urgent")
+    queue = client.get("/api/agent/queue?priority=urgent", headers=agent).json()[
+        "data"
+    ]["tickets"]
+    assert [t["id"] for t in queue] == [ticket["id"]]
+    assert (
+        client.get("/api/agent/queue?priority=low", headers=agent).json()["data"][
+            "tickets"
+        ]
+        == []
+    )
+
+    assigned = client.post(
+        f"/api/tickets/{ticket['id']}/assign", json_data={}, headers=agent
+    )
+    assert assigned.status_code == 200, assigned.text
+    assert assigned.json()["data"]["ticket"]["assignee"] is not None
+
+    for status in ("open", "pending", "resolved"):
+        response = client.post(
+            f"/api/tickets/{ticket['id']}/status",
+            json_data={"status": status},
+            headers=agent,
+        )
+        assert response.status_code == 200, response.text
+    # Invalid transition resolved -> pending is rejected by the workflow.
+    bad = client.post(
+        f"/api/tickets/{ticket['id']}/status",
+        json_data={"status": "pending"},
+        headers=agent,
+    )
+    assert bad.status_code == 409
+
+    stats = client.get("/api/agent/stats", headers=agent).json()["data"]["stats"]
+    assert stats["total"] == 1 and stats["resolved"] == 1 and stats["open"] == 0
+
+
+def test_csat_after_resolved_only(client):
+    agent = _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer)
+    early = client.post(
+        f"/api/tickets/{ticket['id']}/rate", json_data={"score": 5}, headers=customer
+    )
+    assert early.status_code == 409
+    client.post(
+        f"/api/tickets/{ticket['id']}/status",
+        json_data={"status": "resolved"},
+        headers=agent,
+    )
+    rated = client.post(
+        f"/api/tickets/{ticket['id']}/rate",
+        json_data={"score": 4, "comment": "Good help"},
+        headers=customer,
+    )
+    assert rated.status_code == 200, rated.text
+    assert rated.json()["data"]["ticket"]["rating"] == 4
+    stats = client.get("/api/agent/stats", headers=agent).json()["data"]["stats"]
+    assert stats["csat_average"] == 4.0 and stats["csat_count"] == 1
+
+
+def test_customer_close_and_reopen(client):
+    _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer)
+    closed = client.post(
+        f"/api/tickets/{ticket['id']}/status",
+        json_data={"status": "closed"},
+        headers=customer,
+    )
+    assert closed.json()["data"]["ticket"]["status"] == "closed"
+    reply = client.post(
+        f"/api/tickets/{ticket['id']}/messages",
+        json_data={"body": "hello?"},
+        headers=customer,
+    )
+    assert reply.status_code == 409
+    reopened = client.post(
+        f"/api/tickets/{ticket['id']}/status",
+        json_data={"status": "open"},
+        headers=customer,
+    )
+    assert reopened.json()["data"]["ticket"]["status"] == "open"
+    assert reopened.json()["data"]["ticket"]["reopen_count"] == 1
+
+
+def test_canned_replies_create_preview_and_use(client):
+    agent = _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer)
+    created = client.post(
+        "/api/canned-replies",
+        json_data={"name": "Greeting", "body": "Hi {requester}, about {subject}…"},
+        headers=agent,
+    )
+    assert created.status_code == 201, created.text
+    canned_id = created.json()["data"]["canned_reply"]["id"]
+    duplicate = client.post(
+        "/api/canned-replies",
+        json_data={"name": "Greeting", "body": "again"},
+        headers=agent,
+    )
+    assert duplicate.status_code == 409
+    preview = client.post(
+        f"/api/tickets/{ticket['id']}/canned-reply/preview",
+        json_data={"canned_id": canned_id},
+        headers=agent,
+    )
+    assert "Customer" in preview.json()["data"]["body"]
+    used = client.post(
+        f"/api/tickets/{ticket['id']}/canned-reply",
+        json_data={"canned_id": canned_id},
+        headers=agent,
+    )
+    assert used.status_code == 201, used.text
+    view = client.get(f"/api/tickets/{ticket['id']}", headers=customer).json()["data"][
+        "ticket"
+    ]
+    assert view["messages"][-1]["body"].startswith("Hi Customer")
+    assert view["status"] == "open"  # first agent reply moves new -> open
+    assert view["first_response_at"] is not None
+
+
+def test_notifications_on_reply(client):
+    agent = _agent(client)
+    customer = _customer(client)
+    ticket = _create_ticket(client, customer)
+    agent_notes = client.get("/api/notifications", headers=agent).json()["data"]
+    assert agent_notes["unread"] >= 1  # new ticket notified agents
+    client.post(
+        f"/api/tickets/{ticket['id']}/messages",
+        json_data={"body": "On it!"},
+        headers=agent,
+    )
+    customer_notes = client.get("/api/notifications", headers=customer).json()["data"]
+    assert any("Reply on ticket" in n["title"] for n in customer_notes["notifications"])
+
+
+def test_validation_errors(client):
+    _agent(client)
+    customer = _customer(client)
+    bad = client.post(
+        "/api/tickets",
+        json_data={"subject": "x", "body": "y", "priority": "whenever"},
+        headers=customer,
+    )
+    assert bad.status_code == 422
+
+
+def test_demo_seed(demo_client):
+    agent = auth_headers(login(demo_client, "agent@demo.local"))
+    queue = demo_client.get("/api/agent/queue", headers=agent).json()["data"]["tickets"]
+    assert len(queue) == 3
+    assert queue[0]["sla"]["breached"] is True  # breached urgent ticket first
+    assert queue[0]["priority"] == "urgent"
+    canned = demo_client.get("/api/canned-replies", headers=agent).json()["data"][
+        "canned_replies"
+    ]
+    assert len(canned) == 2
+    stats = demo_client.get("/api/agent/stats", headers=agent).json()["data"]["stats"]
+    assert stats["breached"] == 1 and stats["csat_average"] == 5.0
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    mine = demo_client.get("/api/tickets", headers=customer).json()["data"]["tickets"]
+    assert len(mine) == 3
+    assert "legacy billing" not in str(mine)

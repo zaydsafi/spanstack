@@ -1,0 +1,357 @@
+# Tests for __APP_TITLE__ (LMS template).
+from __future__ import annotations
+
+from conftest import auth_headers, login, register
+
+COURSE = "spanstack-basics"
+QUIZ = "quiz-spanstack-basics"
+CORRECT = {
+    "q-route": "With the @app.get decorator",
+    "q-auth": "require_auth",
+    "q-build": False,
+    "q-db": "SQLite",
+}
+
+
+def enroll(client, headers, course=COURSE):
+    return client.post(f"/api/courses/{course}/enroll", json_data={}, headers=headers)
+
+
+def complete(client, headers, lesson, completed=True, course=COURSE):
+    return client.post(
+        f"/api/courses/{course}/lessons/{lesson}/complete",
+        json_data={"completed": completed},
+        headers=headers,
+    )
+
+
+def test_health_frontend_and_sdk(client):
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["data"]["template"] == "lms"
+    index = client.get("/")
+    assert index.status_code == 200
+    assert "main.js" in index.text
+    main_js = client.get("/main.js")
+    assert main_js.status_code == 200
+    assert "/api/courses" in main_js.text
+    assert client.get("/shared.js").status_code == 200
+    assert client.get("/sdk/client/src/index.js").status_code == 200
+
+
+def test_public_catalog_and_preview_only_content(demo_client):
+    courses = demo_client.get("/api/courses").json()["data"]["courses"]
+    course = next(c for c in courses if c["id"] == COURSE)
+    assert course["lesson_count"] == 4
+    assert course["quiz_count"] == 1
+    detail = demo_client.get(f"/api/courses/{COURSE}").json()["data"]["course"]
+    lessons = [les for mod in detail["modules"] for les in mod["lessons"]]
+    assert len(lessons) == 4
+    preview = next(les for les in lessons if les["id"] == "les-welcome")
+    assert preview["free_preview"] is True
+    assert preview["content"]
+    paid = next(les for les in lessons if les["id"] == "les-auth")
+    assert "content" not in paid  # paid text never leaks to guests
+    assert detail["quizzes"][0]["question_count"] == 4
+    assert "questions" not in detail["quizzes"][0]
+
+
+def test_enroll_progress_and_lesson_toggle(demo_client):
+    student = auth_headers(register(demo_client))
+    created = enroll(demo_client, student)
+    assert created.status_code == 201, created.text
+    assert enroll(demo_client, student).status_code == 409  # already enrolled
+    done = complete(demo_client, student, "les-auth")
+    assert done.status_code == 200, done.text
+    assert done.json()["data"]["progress"]["percent"] == 25.0
+    undone = complete(demo_client, student, "les-auth", completed=False)
+    assert undone.json()["data"]["progress"]["percent"] == 0.0
+    complete(demo_client, student, "les-welcome")
+    learning = demo_client.get("/api/my-learning", headers=student).json()["data"]
+    entry = next(e for e in learning["learning"] if e["id"] == COURSE)
+    assert entry["progress"]["completed_lesson_ids"] == ["les-welcome"]
+    lesson = demo_client.get(
+        f"/api/courses/{COURSE}/lessons/les-auth", headers=student
+    ).json()["data"]["lesson"]
+    assert lesson["content"]
+    assert lesson["completed"] is False
+
+
+def test_non_enrolled_isolation(demo_client):
+    outsider = auth_headers(register(demo_client))
+    preview = demo_client.get(f"/api/courses/{COURSE}/lessons/les-welcome", headers=outsider)
+    assert preview.status_code == 200
+    paid = demo_client.get(f"/api/courses/{COURSE}/lessons/les-auth", headers=outsider)
+    assert paid.status_code == 403
+    assert demo_client.get(f"/api/quizzes/{QUIZ}", headers=outsider).status_code == 403
+    submit = demo_client.post(
+        f"/api/quizzes/{QUIZ}/submit", json_data={"answers": CORRECT}, headers=outsider
+    )
+    assert submit.status_code == 403
+    assert complete(demo_client, outsider, "les-auth").status_code == 403
+    certificate = demo_client.post(
+        f"/api/courses/{COURSE}/certificate", json_data={}, headers=outsider
+    )
+    assert certificate.status_code == 403
+    learning = demo_client.get("/api/my-learning", headers=outsider).json()["data"]
+    assert learning["learning"] == []
+
+
+def test_quiz_grading_and_attempts_history(demo_client):
+    student = auth_headers(register(demo_client))
+    enroll(demo_client, student)
+    quiz = demo_client.get(f"/api/quizzes/{QUIZ}", headers=student)
+    assert quiz.status_code == 200
+    assert '"answer"' not in quiz.text  # answers never reach the client
+    questions = quiz.json()["data"]["quiz"]["questions"]
+    assert len(questions) == 4
+    assert all("answer" not in q for q in questions)
+
+    weak = demo_client.post(
+        f"/api/quizzes/{QUIZ}/submit",
+        json_data={"answers": {"q-route": CORRECT["q-route"]}},
+        headers=student,
+    )
+    assert weak.status_code == 201, weak.text
+    assert weak.json()["data"]["score_percent"] == 25.0
+    assert weak.json()["data"]["passed"] is False
+
+    strong = demo_client.post(
+        f"/api/quizzes/{QUIZ}/submit", json_data={"answers": CORRECT}, headers=student
+    )
+    assert strong.json()["data"]["score_percent"] == 100.0
+    assert strong.json()["data"]["passed"] is True
+    assert all(strong.json()["data"]["attempt"]["per_question"].values())
+
+    attempts = demo_client.get(f"/api/quizzes/{QUIZ}/attempts", headers=student).json()[
+        "data"
+    ]["attempts"]
+    assert [a["attempt_number"] for a in attempts] == [1, 2]
+    # Another enrolled student sees only their own (empty) history.
+    other = auth_headers(register(demo_client))
+    enroll(demo_client, other)
+    assert (
+        demo_client.get(f"/api/quizzes/{QUIZ}/attempts", headers=other).json()["data"][
+            "attempts"
+        ]
+        == []
+    )
+
+
+def test_certificate_flow_and_public_verify(demo_client):
+    student = auth_headers(login(demo_client, "student@demo.local"))
+    # Demo student starts at 50%; certificate is not earned yet.
+    early = demo_client.post(
+        f"/api/courses/{COURSE}/certificate", json_data={}, headers=student
+    )
+    assert early.status_code == 422
+    complete(demo_client, student, "les-auth")
+    complete(demo_client, student, "les-data")
+    submitted = demo_client.post(
+        f"/api/quizzes/{QUIZ}/submit", json_data={"answers": CORRECT}, headers=student
+    )
+    certificate = submitted.json()["data"]["certificate"]
+    assert certificate is not None  # auto-issued on completion
+    code = certificate["verification_code"]
+    verified = demo_client.get(f"/api/certificates/verify/{code}")
+    assert verified.status_code == 200
+    assert verified.json()["data"]["valid"] is True
+    assert verified.json()["data"]["certificate"]["course_id"] == COURSE
+    assert demo_client.get("/api/certificates/verify/NOPE123").status_code == 404
+    mine = demo_client.get("/api/certificates/mine", headers=student).json()["data"]
+    assert [c["verification_code"] for c in mine["certificates"]] == [code]
+    # Claiming again returns the same certificate.
+    claimed = demo_client.post(
+        f"/api/courses/{COURSE}/certificate", json_data={}, headers=student
+    )
+    assert claimed.json()["data"]["certificate"]["verification_code"] == code
+
+
+def test_instructor_creates_course_end_to_end(demo_client):
+    instructor = auth_headers(login(demo_client, "instructor@demo.local"))
+    created = demo_client.post(
+        "/api/instructor/courses",
+        json_data={
+            "title": "Cooking Basics",
+            "description": "Knife skills and heat.",
+            "level": "Beginner",
+            "category": "Food",
+            "modules": [
+                {
+                    "title": "Foundations",
+                    "lessons": [
+                        {"title": "Knives", "content": "Grip matters.",
+                         "free_preview": True},
+                        {"title": "Heat", "content": "Hot pan, cold oil."},
+                    ],
+                }
+            ],
+            "quiz": {
+                "title": "Kitchen Check",
+                "passing_score": 50,
+                "questions": [
+                    {
+                        "prompt": "A sharp knife is safer than a dull one.",
+                        "type": "true_false",
+                        "answer": True,
+                    },
+                    {
+                        "prompt": "What do you heat first?",
+                        "type": "multiple_choice",
+                        "choices": ["The pan", "The oil"],
+                        "answer": "The pan",
+                    },
+                ],
+            },
+        },
+        headers=instructor,
+    )
+    assert created.status_code == 201, created.text
+    course = created.json()["data"]["course"]
+    quiz_id = course["quizzes"][0]["id"]
+    lessons = [les for mod in course["modules"] for les in mod["lessons"]]
+
+    student = auth_headers(register(demo_client))
+    assert enroll(demo_client, student, course["id"]).status_code == 201
+    for lesson in lessons:
+        complete(demo_client, student, lesson["id"], course=course["id"])
+    submitted = demo_client.post(
+        f"/api/quizzes/{quiz_id}/submit",
+        json_data={"answers": {}},
+        headers=student,
+    )
+    assert submitted.json()["data"]["passed"] is False
+    quiz = demo_client.get(f"/api/quizzes/{quiz_id}", headers=student).json()["data"]["quiz"]
+    answers = {
+        q["id"]: (True if q["type"] == "true_false" else "The pan")
+        for q in quiz["questions"]
+    }
+    passed = demo_client.post(
+        f"/api/quizzes/{quiz_id}/submit", json_data={"answers": answers}, headers=student
+    )
+    assert passed.json()["data"]["score_percent"] == 100.0
+    assert passed.json()["data"]["certificate"] is not None
+
+
+def test_instructor_add_module_lesson_quiz_and_validation(demo_client):
+    instructor = auth_headers(login(demo_client, "instructor@demo.local"))
+    module = demo_client.post(
+        f"/api/instructor/courses/{COURSE}/modules",
+        json_data={"title": "Bonus"},
+        headers=instructor,
+    )
+    assert module.status_code == 201, module.text
+    lesson = demo_client.post(
+        f"/api/instructor/courses/{COURSE}/lessons",
+        json_data={
+            "title": "Deploying",
+            "content": "Ship it.",
+            "module_id": module.json()["data"]["module"]["id"],
+        },
+        headers=instructor,
+    )
+    assert lesson.status_code == 201, lesson.text
+    bad_quiz = demo_client.post(
+        f"/api/instructor/courses/{COURSE}/quizzes",
+        json_data={
+            "title": "Broken",
+            "questions": [
+                {
+                    "prompt": "Pick one",
+                    "type": "multiple_choice",
+                    "choices": ["A", "B"],
+                    "answer": "C",  # not one of the choices
+                }
+            ],
+        },
+        headers=instructor,
+    )
+    assert bad_quiz.status_code == 422
+    good_quiz = demo_client.post(
+        f"/api/instructor/courses/{COURSE}/quizzes",
+        json_data={
+            "title": "Bonus Quiz",
+            "questions": [
+                {"prompt": "Spanstack is full-stack.", "type": "true_false", "answer": True}
+            ],
+        },
+        headers=instructor,
+    )
+    assert good_quiz.status_code == 201, good_quiz.text
+    missing_title = demo_client.post(
+        "/api/instructor/courses", json_data={"description": "x"}, headers=instructor
+    )
+    assert missing_title.status_code == 422
+
+
+def test_role_denial_and_instructor_views(demo_client):
+    student = auth_headers(login(demo_client, "student@demo.local"))
+    assert (
+        demo_client.post(
+            "/api/instructor/courses", json_data={"title": "Nope"}, headers=student
+        ).status_code
+        == 403
+    )
+    assert demo_client.get("/api/instructor/students", headers=student).status_code == 403
+    assert demo_client.get("/api/instructor/overview", headers=student).status_code == 403
+
+    instructor = auth_headers(login(demo_client, "instructor@demo.local"))
+    students = demo_client.get("/api/instructor/students", headers=instructor).json()["data"][
+        "students"
+    ]
+    demo_student = next(s for s in students if s["email"] == "student@demo.local")
+    assert demo_student["progress"]["percent"] == 50.0
+    overview = demo_client.get("/api/instructor/overview", headers=instructor).json()["data"]
+    assert overview["course_count"] >= 1
+    assert overview["enrollment_count"] >= 1
+
+
+def test_demo_seed_accounts_and_progress(demo_client):
+    instructor = login(demo_client, "instructor@demo.local")
+    profile = demo_client.get("/api/me", headers=auth_headers(instructor)).json()["data"][
+        "profile"
+    ]
+    assert profile["role"] == "instructor"
+    student = login(demo_client, "student@demo.local")
+    profile = demo_client.get("/api/me", headers=auth_headers(student)).json()["data"][
+        "profile"
+    ]
+    assert profile["role"] == "student"
+    learning = demo_client.get("/api/my-learning", headers=auth_headers(student)).json()[
+        "data"
+    ]["learning"]
+    entry = next(e for e in learning if e["id"] == COURSE)
+    assert entry["progress"]["percent"] == 50.0
+    assert entry["progress"]["completed_lessons"] == 2
+
+
+def test_bootstrap_first_user_is_instructor(client):
+    first = register(client)
+    profile = client.get("/api/me", headers=auth_headers(first)).json()["data"]["profile"]
+    assert profile["role"] == "instructor"  # bootstrap admin role
+    second = register(client)
+    profile = client.get("/api/me", headers=auth_headers(second)).json()["data"]["profile"]
+    assert profile["role"] == "student"
+    assert client.get("/api/courses").json()["data"]["courses"] == []
+    bad_login = client.post(
+        "/api/auth/login",
+        json_data={"email": "student@demo.local", "password": "wrong-password"},
+    )
+    assert bad_login.status_code == 401
+
+
+def test_validation_and_unknowns(demo_client):
+    student = auth_headers(register(demo_client))
+    assert enroll(demo_client, student, "no-such-course").status_code == 404
+    assert demo_client.get("/api/courses/no-such-course").status_code == 404
+    enroll(demo_client, student)
+    bad_answers = demo_client.post(
+        f"/api/quizzes/{QUIZ}/submit", json_data={"answers": [1, 2]}, headers=student
+    )
+    assert bad_answers.status_code == 422
+    unknown_question = demo_client.post(
+        f"/api/quizzes/{QUIZ}/submit",
+        json_data={"answers": {"q-nope": "x"}},
+        headers=student,
+    )
+    assert unknown_question.status_code == 422

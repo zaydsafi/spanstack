@@ -22,6 +22,28 @@ from spanstack_cli import __version__
 
 
 def _cmd_new(args: argparse.Namespace) -> int:
+    # Ready-made templates are OPTIONAL: only with --template.  The
+    # default `spanstack new <name>` behaviour is unchanged.
+    if getattr(args, "template", None):
+        from spanstack_cli.app_templates import create_from_template
+
+        try:
+            root, spec, _written = create_from_template(
+                args.name,
+                args.template,
+                Path(args.directory) if args.directory else None,
+            )
+        except (ValueError, FileExistsError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"Created {spec.title} app '{args.name}' from template '{spec.id}' in {root}")
+        print("Next steps:")
+        print(f"  cd {args.name}")
+        print("  SPANSTACK_SEED_DEMO=1 python3 run.py   # demo data + accounts (see README)")
+        print("  # or without demo data:  python3 run.py")
+        print("Then open http://127.0.0.1:8000/")
+        return 0
+
     from spanstack_cli.generator import create_project
 
     try:
@@ -33,6 +55,24 @@ def _cmd_new(args: argparse.Namespace) -> int:
     print("Next steps:")
     print(f"  cd {args.name}")
     print("  spanstack dev --app app.main:app")
+    print("Tip: `spanstack templates` lists optional ready-made full-stack apps.")
+    return 0
+
+
+def _cmd_templates(_args: argparse.Namespace) -> int:
+    from spanstack_cli.app_templates import list_templates
+
+    print("Optional ready-made Spanstack templates (opt-in; default `spanstack new`")
+    print("is unchanged). Each is a complete frontend + backend built with")
+    print("Spanstack, runnable standalone with `python3 run.py`:")
+    print()
+    for spec in list_templates():
+        print(f"  {spec.id:<10} {spec.title}")
+        print(f"  {'':<10} {spec.description}")
+        for feature in spec.features:
+            print(f"  {'':<10}   - {feature}")
+        print()
+    print("Usage:  spanstack new my-app --template <id>")
     return 0
 
 
@@ -283,7 +323,18 @@ def build_parser() -> argparse.ArgumentParser:
     new = sub.add_parser("new", help="Create a new Spanstack project")
     new.add_argument("name", help="Project name (also the folder name)")
     new.add_argument("--directory", help="Parent directory (default: current directory)")
+    new.add_argument(
+        "--template",
+        metavar="ID",
+        help="OPTIONAL ready-made full-stack template "
+        "(saas/store/booking/lms/helpdesk/social; see `spanstack templates`)",
+    )
     new.set_defaults(func=_cmd_new)
+
+    templates = sub.add_parser(
+        "templates", help="List optional ready-made full-stack app templates"
+    )
+    templates.set_defaults(func=_cmd_templates)
 
     dev = sub.add_parser("dev", help="Start the development server")
     dev.add_argument("--app", default="app.main:app", help="App spec module:attribute")

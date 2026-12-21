@@ -54,7 +54,7 @@ from spanstack_etl.core import (
     run_pipeline,
 )
 
-__version__ = "0.19.0-alpha"
+__version__ = "0.20.0-alpha"
 
 __all__ = [
     "AddField",

@@ -24,7 +24,7 @@ from .manager import (
     safe_filename,
 )
 
-__version__ = "0.19.0-alpha"
+__version__ = "0.20.0-alpha"
 
 __all__ = [
     "DEFAULT_CHUNK_SIZE",

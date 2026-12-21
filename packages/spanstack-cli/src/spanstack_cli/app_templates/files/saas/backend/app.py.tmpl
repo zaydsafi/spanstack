@@ -1,0 +1,525 @@
+# __APP_TITLE__ — multi-workspace SaaS starter built with Spanstack.
+#
+# Workspaces with owner/admin/member roles, email invites, dashboard
+# stats, an activity feed, workspace settings and MOCK billing through
+# spanstack-payments' FakeGateway (no network, no real charges — swap
+# in a real gateway adapter before charging anyone).  All template
+# data persists in the shared shell's SQLite JSON store (backend/
+# common.py); auth, profiles and notifications come from there too.
+from __future__ import annotations
+
+from contextlib import suppress
+from datetime import UTC, datetime
+from typing import Any
+
+from common import Base, body, create_base, failure, new_id, now_iso, success, validate
+from spanstack_http import Request
+from spanstack_money import Money, format_money
+from spanstack_payments import FakeGateway, LineItem, PaymentsError
+from spanstack_validation import Email, Schema, String
+
+# Billing catalog.  Amounts are integer minor units (cents), the
+# spanstack-payments convention.  member_limit=None means unlimited.
+PLANS: dict[str, dict[str, Any]] = {
+    "free": {
+        "id": "free", "name": "Free", "amount_cents": 0, "currency": "USD",
+        "interval": "month", "member_limit": 5,
+        "features": ["Up to 5 members", "1 workspace", "Activity feed", "Community support"],
+    },
+    "pro": {
+        "id": "pro", "name": "Pro", "amount_cents": 1900, "currency": "USD",
+        "interval": "month", "member_limit": 25,
+        "features": ["Up to 25 members", "Unlimited workspaces", "Priority support",
+                     "Advanced roles"],
+    },
+    "team": {
+        "id": "team", "name": "Team", "amount_cents": 4900, "currency": "USD",
+        "interval": "month", "member_limit": None,
+        "features": ["Unlimited members", "Unlimited workspaces", "SSO (coming soon)",
+                     "Dedicated support"],
+    },
+}
+ROLES = ("owner", "admin", "member")
+MANAGER_ROLES = ("owner", "admin")
+
+
+def plan_view(plan: dict[str, Any]) -> dict[str, Any]:
+    cents = plan["amount_cents"]
+    money = Money(f"{cents // 100}.{cents % 100:02d}", plan["currency"])
+    return {**plan, "price": str(money.amount), "price_formatted": format_money(money)}
+
+
+def create_app(database_url=None, *, secret=None, env=None, seed_demo=None):
+    base = create_base(
+        database_url=database_url, secret=secret, env=env, seed_demo=seed_demo,
+        default_role="member", admin_role="owner",
+    )
+    app = base.app
+    auth = base.require_auth
+    gateway = FakeGateway()  # MOCK gateway: in-memory, never charges.
+
+    # -- store helpers ---------------------------------------------------
+    def members_of(workspace_id: str) -> list[dict[str, Any]]:
+        rows = [m for m in base.store.values("members") if m["workspace_id"] == workspace_id]
+        return sorted(rows, key=lambda m: m["joined_at"])
+
+    def membership(workspace_id: str, user_id: int) -> dict[str, Any] | None:
+        return base.store.get("members", f"{workspace_id}:{user_id}")
+
+    def add_member(workspace_id: str, user_id: int, role: str) -> dict[str, Any]:
+        row = {"workspace_id": workspace_id, "user_id": int(user_id), "role": role,
+               "joined_at": now_iso()}
+        return base.store.put("members", f"{workspace_id}:{user_id}", row)
+
+    def subscription_of(workspace_id: str) -> dict[str, Any]:
+        sub = base.store.get("subscriptions", workspace_id)
+        if sub is None:
+            sub = {"workspace_id": workspace_id, "plan_id": "free", "status": "active",
+                   "gateway_customer_id": None, "gateway_subscription_id": None,
+                   "checkout_session_id": None, "current_period_end": None,
+                   "updated_at": now_iso()}
+        return sub
+
+    def log_activity(workspace_id: str, user_id: int, kind: str, message: str) -> None:
+        entry = {"id": new_id("act"), "workspace_id": workspace_id, "user_id": int(user_id),
+                 "kind": kind, "message": message, "created_at": now_iso()}
+        base.store.put("activity", entry["id"], entry)
+
+    def activity_of(workspace_id: str) -> list[dict[str, Any]]:
+        rows = [a for a in base.store.values("activity") if a["workspace_id"] == workspace_id]
+        rows.sort(key=lambda a: a["created_at"], reverse=True)
+        for row in rows:
+            row["actor"] = base.public_user(row["user_id"])
+        return rows
+
+    def workspace_view(ws: dict[str, Any], user_id: int) -> dict[str, Any]:
+        mine = membership(ws["id"], user_id)
+        sub = subscription_of(ws["id"])
+        return {
+            **ws,
+            "my_role": mine["role"] if mine else None,
+            "member_count": len(members_of(ws["id"])),
+            "plan_id": sub["plan_id"],
+            "plan_name": PLANS[sub["plan_id"]]["name"],
+        }
+
+    def require_member(request: Request, workspace_id: str):
+        """(profile, workspace, membership, error). Non-members get 404
+        so workspace existence is never leaked to outsiders."""
+        profile = base.profile(request)
+        ws = base.store.get("workspaces", workspace_id)
+        mine = membership(workspace_id, profile["user_id"]) if ws else None
+        if ws is None or mine is None:
+            return profile, None, None, failure(404, "Workspace not found")
+        return profile, ws, mine, None
+
+    def require_manager(request: Request, workspace_id: str):
+        profile, ws, mine, error = require_member(request, workspace_id)
+        if error is not None:
+            return profile, ws, mine, error
+        if mine["role"] not in MANAGER_ROLES:
+            return profile, ws, mine, failure(
+                403, "Only workspace owners and admins can do that")
+        return profile, ws, mine, None
+
+    def member_view(row: dict[str, Any]) -> dict[str, Any]:
+        profile = base.store.get("profiles", str(row["user_id"])) or {}
+        return {
+            "user_id": row["user_id"], "role": row["role"], "joined_at": row["joined_at"],
+            "name": profile.get("display_name") or profile.get("name") or "User",
+            "email": profile.get("email", ""),
+        }
+
+    def notify_managers(workspace_id: str, title: str, text: str, exclude: int | None = None):
+        for row in members_of(workspace_id):
+            if row["role"] in MANAGER_ROLES and row["user_id"] != exclude:
+                base.notify(row["user_id"], title, text)
+
+    def accept_pending_invites(profile: dict[str, Any]) -> list[dict[str, Any]]:
+        """Join every workspace with a pending invite for this email."""
+        accepted = []
+        for invite in base.store.values("invites"):
+            if invite["status"] != "pending" or invite["email"] != profile["email"].lower():
+                continue
+            ws = base.store.get("workspaces", invite["workspace_id"])
+            invite["status"] = "accepted"
+            base.store.put("invites", invite["id"], invite)
+            if ws is None or membership(ws["id"], profile["user_id"]):
+                continue
+            add_member(ws["id"], profile["user_id"], invite["role"])
+            log_activity(ws["id"], profile["user_id"], "member_joined",
+                         f"{profile['display_name']} accepted an invite and joined")
+            notify_managers(ws["id"], "New member",
+                            f"{profile['display_name']} joined {ws['name']}.",
+                            exclude=profile["user_id"])
+            accepted.append({"workspace_id": ws["id"], "workspace_name": ws["name"],
+                             "role": invite["role"]})
+        return accepted
+
+    # -- workspaces --------------------------------------------------------
+    @app.get("/api/workspaces", middleware=auth)
+    async def list_workspaces(request: Request):
+        profile = base.profile(request)
+        mine = [m for m in base.store.values("members")
+                if m["user_id"] == profile["user_id"]]
+        workspaces = []
+        for row in mine:
+            ws = base.store.get("workspaces", row["workspace_id"])
+            if ws is not None:
+                workspaces.append(workspace_view(ws, profile["user_id"]))
+        workspaces.sort(key=lambda w: w["created_at"])
+        return success({"workspaces": workspaces})
+
+    @app.post("/api/workspaces", middleware=auth)
+    async def create_workspace(request: Request):
+        profile = base.profile(request)
+        data, error = validate(Schema({
+            "name": String(min_length=1, max_length=80),
+            "description": String(required=False, max_length=300, default=""),
+        }), await body(request))
+        if error is not None:
+            return error
+        ws = {"id": new_id("ws"), "name": data["name"],
+              "description": data.get("description") or "",
+              "owner_id": profile["user_id"],
+              "created_at": now_iso(), "updated_at": now_iso()}
+        base.store.put("workspaces", ws["id"], ws)
+        add_member(ws["id"], profile["user_id"], "owner")
+        base.store.put("subscriptions", ws["id"], subscription_of(ws["id"]))
+        log_activity(ws["id"], profile["user_id"], "workspace_created",
+                     f"{profile['display_name']} created the workspace")
+        return success({"workspace": workspace_view(ws, profile["user_id"])}, status=201)
+
+    @app.get("/api/workspaces/{id}", middleware=auth)
+    async def get_workspace(request: Request, id: str):
+        profile, ws, _mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        return success({"workspace": workspace_view(ws, profile["user_id"])})
+
+    @app.patch("/api/workspaces/{id}", middleware=auth)
+    async def update_workspace(request: Request, id: str):
+        profile, ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        data, error = validate(Schema({
+            "name": String(required=False, min_length=1, max_length=80),
+            "description": String(required=False, max_length=300),
+        }), await body(request))
+        if error is not None:
+            return error
+        for field_name in ("name", "description"):  # explicit fields only
+            if field_name in data:
+                ws[field_name] = data[field_name]
+        ws["updated_at"] = now_iso()
+        base.store.put("workspaces", ws["id"], ws)
+        log_activity(ws["id"], profile["user_id"], "settings_updated",
+                     f"{profile['display_name']} updated workspace settings")
+        return success({"workspace": workspace_view(ws, profile["user_id"])})
+
+    @app.delete("/api/workspaces/{id}", middleware=auth)
+    async def delete_workspace(request: Request, id: str):
+        _profile, _ws, mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        if mine["role"] != "owner":
+            return failure(403, "Only the workspace owner can delete it")
+        for row in members_of(id):
+            base.store.delete("members", f"{id}:{row['user_id']}")
+        for invite in base.store.values("invites"):
+            if invite["workspace_id"] == id:
+                base.store.delete("invites", invite["id"])
+        for entry in base.store.values("activity"):
+            if entry["workspace_id"] == id:
+                base.store.delete("activity", entry["id"])
+        base.store.delete("subscriptions", id)
+        base.store.delete("workspaces", id)
+        return success({"deleted": True})
+
+    @app.get("/api/workspaces/{id}/dashboard", middleware=auth)
+    async def dashboard(request: Request, id: str):
+        profile, ws, mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        sub = subscription_of(id)
+        plan = PLANS[sub["plan_id"]]
+        activity = activity_of(id)
+        pending = [i for i in base.store.values("invites")
+                   if i["workspace_id"] == id and i["status"] == "pending"]
+        return success({
+            "workspace": workspace_view(ws, profile["user_id"]),
+            "my_role": mine["role"],
+            "stats": {
+                "members": len(members_of(id)),
+                "activity_count": len(activity),
+                "pending_invites": len(pending),
+                "plan_id": plan["id"], "plan_name": plan["name"],
+                "member_limit": plan["member_limit"],
+                "subscription_status": sub["status"],
+            },
+            "recent_activity": activity[:10],
+        })
+
+    @app.get("/api/workspaces/{id}/activity", middleware=auth)
+    async def list_activity(request: Request, id: str):
+        _profile, _ws, _mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        return success({"activity": activity_of(id)[:100]})
+
+    # -- members & invites ---------------------------------------------------
+    @app.get("/api/workspaces/{id}/members", middleware=auth)
+    async def list_members(request: Request, id: str):
+        _profile, _ws, mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        pending = []
+        if mine["role"] in MANAGER_ROLES:
+            pending = [
+                {k: i[k] for k in ("id", "email", "role", "created_at")}
+                for i in base.store.values("invites")
+                if i["workspace_id"] == id and i["status"] == "pending"
+            ]
+        return success({
+            "members": [member_view(r) for r in members_of(id)],
+            "pending_invites": pending,
+        })
+
+    @app.post("/api/workspaces/{id}/invites", middleware=auth)
+    async def invite_member(request: Request, id: str):
+        profile, ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        data, error = validate(Schema({
+            "email": Email(max_length=254),
+            "role": String(required=False, choices=["admin", "member"], default="member"),
+        }), await body(request))
+        if error is not None:
+            return error
+        email = data["email"].lower()
+        role = data.get("role") or "member"
+        plan = PLANS[subscription_of(id)["plan_id"]]
+        if plan["member_limit"] is not None and len(members_of(id)) >= plan["member_limit"]:
+            return failure(409, f"The {plan['name']} plan allows "
+                                f"{plan['member_limit']} members; upgrade to invite more")
+        existing = next((p for p in base.store.values("profiles")
+                         if p["email"].lower() == email), None)
+        if existing is not None:
+            if membership(id, existing["user_id"]):
+                return failure(409, "That user is already a member of this workspace")
+            add_member(id, existing["user_id"], role)
+            log_activity(id, profile["user_id"], "member_invited",
+                         f"{profile['display_name']} added {existing['display_name']} "
+                         f"as {role}")
+            base.notify(existing["user_id"], "Workspace invite",
+                        f"You were added to {ws['name']} as {role}.")
+            return success({"status": "added", "email": email, "role": role}, status=201)
+        for invite in base.store.values("invites"):
+            if (invite["workspace_id"] == id and invite["email"] == email
+                    and invite["status"] == "pending"):
+                return failure(409, "An invite for that email is already pending")
+        invite = {"id": new_id("inv"), "workspace_id": id, "email": email, "role": role,
+                  "status": "pending", "invited_by": profile["user_id"],
+                  "created_at": now_iso()}
+        base.store.put("invites", invite["id"], invite)
+        log_activity(id, profile["user_id"], "member_invited",
+                     f"{profile['display_name']} invited {email} as {role}")
+        return success({"status": "pending", "email": email, "role": role,
+                        "invite_id": invite["id"]}, status=201)
+
+    @app.delete("/api/workspaces/{id}/invites/{invite_id}", middleware=auth)
+    async def revoke_invite(request: Request, id: str, invite_id: str):
+        _profile, _ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        invite = base.store.get("invites", invite_id)
+        if invite is None or invite["workspace_id"] != id or invite["status"] != "pending":
+            return failure(404, "Pending invite not found")
+        base.store.delete("invites", invite_id)
+        return success({"revoked": True})
+
+    @app.post("/api/invites/accept-check", middleware=auth)
+    async def accept_check(request: Request):
+        """Call after register/login: joins workspaces that invited
+        this email before the account existed."""
+        profile = base.profile(request)
+        return success({"accepted": accept_pending_invites(profile)})
+
+    @app.patch("/api/workspaces/{id}/members/{user_id:int}", middleware=auth)
+    async def change_member_role(request: Request, id: str, user_id: int):
+        profile, ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        data, error = validate(Schema({
+            "role": String(choices=["admin", "member"]),
+        }), await body(request))
+        if error is not None:
+            return error
+        target = membership(id, user_id)
+        if target is None:
+            return failure(404, "Member not found")
+        if target["role"] == "owner":
+            return failure(409, "The workspace owner's role cannot be changed")
+        target["role"] = data["role"]
+        base.store.put("members", f"{id}:{user_id}", target)
+        log_activity(id, profile["user_id"], "role_changed",
+                     f"{profile['display_name']} set a member's role to {data['role']}")
+        base.notify(user_id, "Role changed",
+                    f"Your role in {ws['name']} is now {data['role']}.")
+        return success({"member": member_view(target)})
+
+    @app.delete("/api/workspaces/{id}/members/{user_id:int}", middleware=auth)
+    async def remove_member(request: Request, id: str, user_id: int):
+        profile, ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        target = membership(id, user_id)
+        if target is None:
+            return failure(404, "Member not found")
+        if target["role"] == "owner":
+            return failure(409, "The workspace owner cannot be removed")
+        if user_id == profile["user_id"]:
+            return failure(409, "Use leave instead of removing yourself")
+        base.store.delete("members", f"{id}:{user_id}")
+        log_activity(id, profile["user_id"], "member_removed",
+                     f"{profile['display_name']} removed a member")
+        base.notify(user_id, "Removed from workspace",
+                    f"You were removed from {ws['name']}.")
+        return success({"removed": True})
+
+    @app.post("/api/workspaces/{id}/leave", middleware=auth)
+    async def leave_workspace(request: Request, id: str):
+        profile, ws, mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        if mine["role"] == "owner":
+            return failure(409, "The owner cannot leave; delete the workspace instead")
+        base.store.delete("members", f"{id}:{profile['user_id']}")
+        log_activity(id, profile["user_id"], "member_left",
+                     f"{profile['display_name']} left the workspace")
+        notify_managers(id, "Member left",
+                        f"{profile['display_name']} left {ws['name']}.")
+        return success({"left": True})
+
+    # -- billing (MOCK via spanstack-payments FakeGateway) -------------------
+    @app.get("/api/billing/plans", middleware=auth)
+    async def list_plans(request: Request):
+        return success({"plans": [plan_view(p) for p in PLANS.values()], "mock": True})
+
+    def billing_view(workspace_id: str) -> dict[str, Any]:
+        sub = subscription_of(workspace_id)
+        return {"subscription": sub, "plan": plan_view(PLANS[sub["plan_id"]]), "mock": True}
+
+    @app.get("/api/workspaces/{id}/billing", middleware=auth)
+    async def get_billing(request: Request, id: str):
+        _profile, _ws, _mine, error = require_member(request, id)
+        if error is not None:
+            return error
+        return success(billing_view(id))
+
+    @app.post("/api/workspaces/{id}/billing/checkout", middleware=auth)
+    async def billing_checkout(request: Request, id: str):
+        """Mock checkout: creates + completes a FakeGateway checkout
+        session and subscription, then persists the resulting state.
+        No card is collected and nothing is charged."""
+        profile, ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        data, error = validate(Schema({
+            "plan_id": String(choices=list(PLANS)),
+        }), await body(request))
+        if error is not None:
+            return error
+        plan = PLANS[data["plan_id"]]
+        try:
+            customer = gateway.create_customer(
+                email=profile["email"], name=profile["display_name"],
+                metadata={"workspace_id": id})
+            gateway_plan = gateway.create_plan(
+                plan["name"], plan["amount_cents"], currency=plan["currency"].lower(),
+                interval=plan["interval"])
+            session = gateway.create_checkout_session(
+                [LineItem(name=f"{plan['name']} plan (mock)",
+                          amount=plan["amount_cents"],
+                          currency=plan["currency"].lower())],
+                success_url="/billing/success", cancel_url="/billing/cancel",
+                mode="subscription", customer_id=customer.id,
+                metadata={"workspace_id": id, "plan_id": plan["id"]})
+            session = gateway.complete_checkout_session(session.id)
+            subscription = gateway.create_subscription(customer.id, gateway_plan)
+        except PaymentsError as exc:
+            return failure(422, f"Mock checkout failed: {exc}")
+        sub = {
+            "workspace_id": id, "plan_id": plan["id"], "status": str(subscription.status),
+            "gateway_customer_id": customer.id,
+            "gateway_subscription_id": subscription.id,
+            "checkout_session_id": session.id,
+            "current_period_end": datetime.fromtimestamp(
+                subscription.current_period_end, UTC).isoformat(),
+            "updated_at": now_iso(),
+        }
+        base.store.put("subscriptions", id, sub)
+        log_activity(id, profile["user_id"], "billing_changed",
+                     f"{profile['display_name']} switched to the {plan['name']} plan (mock)")
+        notify_managers(id, "Billing updated",
+                        f"{ws['name']} is now on the {plan['name']} plan (mock checkout, "
+                        "no charge).", exclude=profile["user_id"])
+        return success({**billing_view(id),
+                        "checkout": {"session_id": session.id,
+                                     "payment_status": session.payment_status,
+                                     "amount_total_cents": session.amount_total}})
+
+    @app.post("/api/workspaces/{id}/billing/cancel", middleware=auth)
+    async def billing_cancel(request: Request, id: str):
+        profile, ws, _mine, error = require_manager(request, id)
+        if error is not None:
+            return error
+        sub = subscription_of(id)
+        if sub["plan_id"] == "free" or sub["status"] == "canceled":
+            return failure(409, "There is no paid subscription to cancel")
+        gateway_id = sub.get("gateway_subscription_id")
+        if gateway_id and gateway_id in gateway.subscriptions:
+            # Persisted state below is the source of truth.
+            with suppress(PaymentsError):
+                gateway.cancel_subscription(gateway_id)
+        sub.update({"plan_id": "free", "status": "canceled", "updated_at": now_iso()})
+        base.store.put("subscriptions", id, sub)
+        log_activity(id, profile["user_id"], "billing_changed",
+                     f"{profile['display_name']} canceled the subscription (mock)")
+        notify_managers(id, "Billing updated",
+                        f"The {ws['name']} subscription was canceled (mock); "
+                        "the workspace is back on Free.", exclude=profile["user_id"])
+        return success(billing_view(id))
+
+    if base.seed_demo:
+        seed(base, add_member, log_activity, subscription_of)
+    base.mount_static()
+    return app
+
+
+def seed(base: Base, add_member, log_activity, subscription_of) -> None:
+    """Demo data (SPANSTACK_SEED_DEMO=1).  Demo users are seeded FIRST
+    so their roles are exactly as documented (see README)."""
+    owner_id = base.seed_user("owner@demo.local", "Demo Owner",
+                              "demo-password-123", role="owner")
+    member_id = base.seed_user("member@demo.local", "Demo Member",
+                               "demo-password-123", role="member")
+    if base.store.get("meta", "seeded"):
+        return
+    ws = {"id": new_id("ws"), "name": "Demo Workspace",
+          "description": "A seeded workspace to explore teams, roles and mock billing.",
+          "owner_id": owner_id, "created_at": now_iso(), "updated_at": now_iso()}
+    base.store.put("workspaces", ws["id"], ws)
+    add_member(ws["id"], owner_id, "owner")
+    add_member(ws["id"], member_id, "member")
+    base.store.put("subscriptions", ws["id"], subscription_of(ws["id"]))
+    log_activity(ws["id"], owner_id, "workspace_created",
+                 "Demo Owner created the workspace")
+    log_activity(ws["id"], owner_id, "member_invited",
+                 "Demo Owner added Demo Member as member")
+    log_activity(ws["id"], member_id, "member_joined", "Demo Member joined the workspace")
+    base.notify(member_id, "Welcome", "You are a member of Demo Workspace.")
+    base.store.put("meta", "seeded", {"at": now_iso()})
+
+
+app = create_app()

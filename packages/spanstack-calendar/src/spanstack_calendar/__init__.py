@@ -20,7 +20,7 @@ from .event import (
 from .ical import escape_text, fold_line, parse_ics, to_ics, unescape_text, unfold_lines
 from .recurrence import DaySpec, Frequency, RecurrenceRule
 
-__version__ = "0.19.0-alpha"
+__version__ = "0.20.0-alpha"
 
 __all__ = [
     "DEFAULT_EXPANSION_CAP",

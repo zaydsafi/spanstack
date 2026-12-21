@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: Global release (2026-12-21), version 0.19.0-alpha (61 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: Ready-made templates (2026-12-21), version 0.20.0-alpha (61 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -445,3 +445,18 @@ chains, 67 world currencies + 14-locale money formatting, 141
 timezone boxes / 140 zones + 70-country reference data, sentiment
 lexicons es/fr/de/ar added, template/Studio language switchers
 with dir=rtl handling, `@spanstack/i18n` JS SDK. See global.md.
+
+## Ready-made templates (0.20.0-alpha)
+
+OPTIONAL full-stack app templates, strictly opt-in (`spanstack
+templates`, `spanstack new <name> --template <id>`; default `new`
+unchanged): saas (workspaces/roles/mock billing), store (commerce),
+booking (slots/appointments), lms (courses/quizzes/certificates),
+helpdesk (tickets/SLA/CSAT), social (feed/follow/mentions). Frontend
+and backend both built with Spanstack (vanilla JS + @spanstack
+client/auth/i18n SDKs, no build step; auth/validation/SQLite +
+domain packages), language switcher en/es/ar/fa + RTL, seeded demo
+option, generated tests included, vendored standalone
+(`python3 run.py`). TESTED: generated-app test suites + real-HTTP
+smoke per template. Limits: mock billing, single-process,
+JSON document store, bootstrap admin role — see templates.md.

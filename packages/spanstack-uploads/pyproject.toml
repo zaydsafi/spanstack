@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-uploads"
-version = "0.19.0a0"
+version = "0.20.0a0"
 description = "Spanstack Uploads: resumable chunked upload protocol with disk-backed sessions, per-chunk and total SHA-256 verification, expiry cleanup and a plain-ESM JS client"
 requires-python = ">=3.11"
 license = { text = "MIT" }

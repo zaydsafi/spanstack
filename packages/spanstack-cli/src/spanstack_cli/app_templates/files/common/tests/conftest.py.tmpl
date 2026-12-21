@@ -1,0 +1,77 @@
+# Test harness for __APP_TITLE__: loads backend/app.py against the
+# vendored framework in vendor/ (exactly what `python3 run.py` runs).
+# Run:  python3 -m pytest tests -q     (pip install pytest first)
+from __future__ import annotations
+
+import importlib.util
+import itertools
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "vendor"))
+sys.path.insert(0, str(ROOT / "backend"))
+os.environ.setdefault("SPANSTACK_AUTH_SECRET", "template-test-secret")
+
+from spanstack_http import TestClient  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location(
+    "template_app___TEMPLATE_ID__", ROOT / "backend" / "app.py"
+)
+assert _spec is not None and _spec.loader is not None
+module = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = module
+_spec.loader.exec_module(module)
+
+_counter = itertools.count(1)
+
+
+@pytest.fixture()
+def client(tmp_path: Path) -> TestClient:
+    """Fresh app + database, no demo seed."""
+    app = module.create_app(
+        f"sqlite:///{tmp_path / 'app.sqlite3'}",
+        secret="template-test-secret",  # noqa: S106 - test-only secret
+        env="development",
+        seed_demo=False,
+    )
+    return TestClient(app)
+
+
+@pytest.fixture()
+def demo_client(tmp_path: Path) -> TestClient:
+    """Fresh app + database WITH demo seed data/accounts."""
+    app = module.create_app(
+        f"sqlite:///{tmp_path / 'demo.sqlite3'}",
+        secret="template-test-secret",  # noqa: S106 - test-only secret
+        env="development",
+        seed_demo=True,
+    )
+    return TestClient(app)
+
+
+def register(client: TestClient, email: str | None = None, name: str = "Test User") -> dict:
+    n = next(_counter)
+    response = client.post(
+        "/api/auth/register",
+        json_data={
+            "name": name,
+            "email": email or f"user{n}@example.com",
+            "password": "secret-password",
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
+
+
+def login(client: TestClient, email: str, password: str = "demo-password-123") -> dict:
+    response = client.post("/api/auth/login", json_data={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def auth_headers(data: dict) -> dict[str, str]:
+    return {"Authorization": f"Bearer {data['access_token']}"}

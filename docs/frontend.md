@@ -372,3 +372,11 @@ JS SDK (`createI18n`, `applyLocale`, switcher helpers) and the Nuxt
 generator plugin provide the same for framework apps, with
 `en es ar fa ps` sample locales. Studio has a shell language
 switcher with RTL handling. See [global.md](global.md).
+
+## Ready-made templates (0.20.0-alpha, optional)
+
+`spanstack templates` / `spanstack new <name> --template <id>`
+generate complete apps (saas/store/booking/lms/helpdesk/social)
+whose frontend is vanilla JS on the `@spanstack/client`/`auth`/`i18n`
+SDKs served by a Spanstack backend — no build step. Opt-in only;
+see [templates.md](templates.md).

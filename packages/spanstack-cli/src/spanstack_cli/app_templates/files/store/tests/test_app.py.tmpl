@@ -1,0 +1,257 @@
+# Tests for __APP_TITLE__ (Store template).  Run: python3 -m pytest tests -q
+from __future__ import annotations
+
+from conftest import auth_headers, login, register
+
+ADDRESS = {"name": "Test Buyer", "address": "12 Market Street",
+           "city": "Springfield", "postal_code": "12345"}
+
+
+def test_health_frontend_and_sdk_serving(client):
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["data"]["template"] == "store"
+    index = client.get("/")
+    assert index.status_code == 200
+    assert "__APP_TITLE__" in index.text
+    assert client.get("/main.js").status_code == 200
+    assert client.get("/shared.js").status_code == 200
+    assert client.get("/sdk/client/src/index.js").status_code == 200
+
+
+def test_register_login_and_me(client):
+    data = register(client, email="shopper@example.com", name="Shopper")
+    me = client.get("/api/me", headers=auth_headers(data))
+    assert me.status_code == 200
+    assert me.json()["data"]["profile"]["email"] == "shopper@example.com"
+    # Bootstrap rule: first profile in a fresh install is the admin.
+    assert me.json()["data"]["profile"]["role"] == "admin"
+    again = login(client, "shopper@example.com", password="secret-password")
+    assert client.get("/api/me", headers=auth_headers(again)).status_code == 200
+    assert client.get("/api/cart").status_code == 401
+
+
+def _seeded_product(client, sku):
+    products = client.get("/api/products").json()["data"]["products"]
+    return next(p for p in products if any(v["sku"] == sku for v in p["variants"]))
+
+
+def test_guest_catalog_search_and_category(demo_client):
+    data = demo_client.get("/api/products").json()["data"]
+    assert len(data["products"]) == 6
+    assert "Apparel" in data["categories"]
+    tee = _seeded_product(demo_client, "TEE-M")
+    assert tee["price_from_formatted"] == "$19.99"
+    assert len(tee["variants"]) == 3
+
+    search = demo_client.get("/api/products?q=mug").json()["data"]["products"]
+    assert [p["name"] for p in search] == ["Ceramic Mug"]
+    home = demo_client.get("/api/products?category=Home").json()["data"]["products"]
+    assert {p["name"] for p in home} == {"Ceramic Mug", "Desk Lamp"}
+
+    detail = demo_client.get(f"/api/products/{tee['id']}")
+    assert detail.status_code == 200
+    assert demo_client.get("/api/products/nope").status_code == 404
+    # Guests cannot use the cart or checkout.
+    assert demo_client.get("/api/cart").status_code == 401
+    assert demo_client.post("/api/checkout", json_data=ADDRESS).status_code == 401
+
+
+def test_cart_coupon_checkout_exact_totals(demo_client):
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    added = demo_client.post("/api/cart/items",
+                             json_data={"sku": "MUG-350", "quantity": 2},
+                             headers=customer)
+    assert added.status_code == 201, added.text
+    cart = added.json()["data"]["cart"]
+    assert cart["item_count"] == 2
+    assert cart["totals"]["subtotal"] == "25.00"
+
+    applied = demo_client.post("/api/cart/coupon", json_data={"code": "welcome10"},
+                               headers=customer)
+    totals = applied.json()["data"]["cart"]["totals"]
+    # 25.00 - 10% = 22.50; shipping 5.00 (under $75); tax 10% of 22.50.
+    assert totals["discount"] == "2.50"
+    assert totals["shipping"] == "5.00"
+    assert totals["tax"] == "2.25"
+    assert totals["total"] == "29.75"
+    assert totals["formatted"]["total"] == "$29.75"
+
+    placed = demo_client.post("/api/checkout", json_data=ADDRESS, headers=customer)
+    assert placed.status_code == 201, placed.text
+    order = placed.json()["data"]["order"]
+    assert order["status"] == "paid"
+    assert order["totals"]["total"] == "29.75"
+    assert order["coupon_code"] == "WELCOME10"
+
+    # Cart cleared, stock decremented (40 -> 38).
+    assert demo_client.get("/api/cart", headers=customer).json()["data"]["cart"]["items"] == []
+    mug = _seeded_product(demo_client, "MUG-350")
+    assert mug["variants"][0]["stock"] == 38
+
+    orders = demo_client.get("/api/orders", headers=customer).json()["data"]["orders"]
+    assert [o["id"] for o in orders] == [order["id"]]
+
+
+def test_cart_update_remove_and_coupon_errors(demo_client):
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    demo_client.post("/api/cart/items", json_data={"sku": "TOTE-1", "quantity": 1},
+                     headers=customer)
+    updated = demo_client.patch("/api/cart/items/TOTE-1", json_data={"quantity": 3},
+                                headers=customer)
+    assert updated.json()["data"]["cart"]["totals"]["subtotal"] == "72.00"
+    # Over-stock quantity is refused.
+    assert demo_client.patch("/api/cart/items/TOTE-1", json_data={"quantity": 999},
+                             headers=customer).status_code == 409
+    assert demo_client.post("/api/cart/coupon", json_data={"code": "NOPE"},
+                            headers=customer).status_code == 404
+    removed = demo_client.delete("/api/cart/items/TOTE-1", headers=customer)
+    assert removed.json()["data"]["cart"]["items"] == []
+    assert demo_client.delete("/api/cart/items/TOTE-1",
+                              headers=customer).status_code == 404
+    # Empty cart cannot check out.
+    assert demo_client.post("/api/checkout", json_data=ADDRESS,
+                            headers=customer).status_code == 409
+
+
+def test_checkout_no_oversell(demo_client):
+    admin = auth_headers(login(demo_client, "admin@demo.local"))
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    lamp = _seeded_product(demo_client, "LAMP-LED")  # stock 8
+    demo_client.post("/api/cart/items", json_data={"sku": "LAMP-LED", "quantity": 4},
+                     headers=customer)
+    # Admin drops stock below the cart quantity before checkout.
+    variant = dict(lamp["variants"][0])
+    demo_client.patch(f"/api/admin/products/{lamp['id']}",
+                      json_data={"variants": [{"sku": "LAMP-LED", "name": variant["name"],
+                                               "price": variant["price"], "stock": 2}]},
+                      headers=admin)
+    response = demo_client.post("/api/checkout", json_data=ADDRESS, headers=customer)
+    assert response.status_code == 409
+    # Stock untouched by the failed checkout.
+    assert _seeded_product(demo_client, "LAMP-LED")["variants"][0]["stock"] == 2
+
+
+def test_order_isolation(demo_client):
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    demo_client.post("/api/cart/items", json_data={"sku": "NOTE-A5-3", "quantity": 1},
+                     headers=customer)
+    order = demo_client.post("/api/checkout", json_data=ADDRESS,
+                             headers=customer).json()["data"]["order"]
+
+    other = auth_headers(register(demo_client, email="other@example.com"))
+    assert demo_client.get(f"/api/orders/{order['id']}", headers=other).status_code == 404
+    assert demo_client.get("/api/orders", headers=other).json()["data"]["orders"] == []
+    assert demo_client.post(f"/api/orders/{order['id']}/cancel",
+                            json_data={}, headers=other).status_code == 404
+    # Carts are per-user too.
+    assert demo_client.get("/api/cart", headers=other).json()["data"]["cart"]["items"] == []
+
+
+def test_customer_cancel_restores_stock(demo_client):
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    demo_client.post("/api/cart/items", json_data={"sku": "EARBUDS-1", "quantity": 2},
+                     headers=customer)
+    order = demo_client.post("/api/checkout", json_data=ADDRESS,
+                             headers=customer).json()["data"]["order"]
+    assert _seeded_product(demo_client, "EARBUDS-1")["variants"][0]["stock"] == 10
+    cancelled = demo_client.post(f"/api/orders/{order['id']}/cancel",
+                                 json_data={}, headers=customer)
+    assert cancelled.json()["data"]["order"]["status"] == "cancelled"
+    assert _seeded_product(demo_client, "EARBUDS-1")["variants"][0]["stock"] == 12
+
+
+def test_admin_product_crud_and_role_denial(demo_client):
+    admin = auth_headers(login(demo_client, "admin@demo.local"))
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    payload = {"name": "Water Bottle", "description": "Steel, 750ml",
+               "category": "Home",
+               "variants": [{"sku": "BOTTLE-750", "name": "750ml",
+                             "price": 15.0, "stock": 10}]}
+    # Customers cannot manage products or see admin orders.
+    assert demo_client.post("/api/admin/products", json_data=payload,
+                            headers=customer).status_code == 403
+    assert demo_client.get("/api/admin/orders", headers=customer).status_code == 403
+    assert demo_client.get("/api/admin/products", headers=customer).status_code == 403
+
+    created = demo_client.post("/api/admin/products", json_data=payload, headers=admin)
+    assert created.status_code == 201, created.text
+    product = created.json()["data"]["product"]
+    assert product["variants"][0]["price"] == "15.00"
+    # Duplicate SKU conflicts.
+    assert demo_client.post("/api/admin/products", json_data=payload,
+                            headers=admin).status_code == 409
+
+    updated = demo_client.patch(
+        f"/api/admin/products/{product['id']}",
+        json_data={"name": "Steel Bottle",
+                   "variants": [{"sku": "BOTTLE-750", "name": "750ml",
+                                 "price": "16.50", "stock": 7}]},
+        headers=admin)
+    assert updated.json()["data"]["product"]["name"] == "Steel Bottle"
+    assert updated.json()["data"]["product"]["total_stock"] == 7
+
+    assert demo_client.delete(f"/api/admin/products/{product['id']}",
+                              headers=admin).status_code == 200
+    assert demo_client.get(f"/api/products/{product['id']}").status_code == 404
+
+
+def test_admin_order_lifecycle(demo_client):
+    admin = auth_headers(login(demo_client, "admin@demo.local"))
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    demo_client.post("/api/cart/items", json_data={"sku": "TEE-M", "quantity": 1},
+                     headers=customer)
+    order = demo_client.post("/api/checkout", json_data=ADDRESS,
+                             headers=customer).json()["data"]["order"]
+
+    listed = demo_client.get("/api/admin/orders", headers=admin).json()["data"]["orders"]
+    assert [o["id"] for o in listed] == [order["id"]]
+    # Delivered straight from paid is illegal.
+    assert demo_client.patch(f"/api/admin/orders/{order['id']}",
+                             json_data={"status": "delivered"},
+                             headers=admin).status_code == 409
+    shipped = demo_client.patch(f"/api/admin/orders/{order['id']}",
+                                json_data={"status": "shipped"}, headers=admin)
+    assert shipped.json()["data"]["order"]["status"] == "shipped"
+    delivered = demo_client.patch(f"/api/admin/orders/{order['id']}",
+                                  json_data={"status": "delivered"}, headers=admin)
+    assert delivered.json()["data"]["order"]["status"] == "delivered"
+    # Terminal: no further transitions; customer sees the final state.
+    assert demo_client.patch(f"/api/admin/orders/{order['id']}",
+                             json_data={"status": "cancelled"},
+                             headers=admin).status_code == 409
+    mine = demo_client.get(f"/api/orders/{order['id']}", headers=customer)
+    assert mine.json()["data"]["order"]["status"] == "delivered"
+
+
+def test_validation_errors(demo_client):
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    bad_qty = demo_client.post("/api/cart/items",
+                               json_data={"sku": "MUG-350", "quantity": 0},
+                               headers=customer)
+    assert bad_qty.status_code == 422
+    assert "quantity" in bad_qty.json()["errors"]
+    assert demo_client.post("/api/cart/items", json_data={"sku": "GHOST-1"},
+                            headers=customer).status_code == 404
+    demo_client.post("/api/cart/items", json_data={"sku": "MUG-350"}, headers=customer)
+    bad_address = demo_client.post("/api/checkout", json_data={"name": "Only Name"},
+                                   headers=customer)
+    assert bad_address.status_code == 422
+    admin = auth_headers(login(demo_client, "admin@demo.local"))
+    bad_product = demo_client.post(
+        "/api/admin/products",
+        json_data={"name": "Broken", "variants": [{"sku": "X-1", "price": "free",
+                                                   "stock": 1}]},
+        headers=admin)
+    assert bad_product.status_code == 422
+
+
+def test_seed_demo_accounts_and_roles(demo_client):
+    admin = auth_headers(login(demo_client, "admin@demo.local"))
+    assert demo_client.get("/api/me", headers=admin).json()["data"]["profile"]["role"] == "admin"
+    customer = auth_headers(login(demo_client, "customer@demo.local"))
+    profile = demo_client.get("/api/me", headers=customer).json()["data"]["profile"]
+    assert profile["role"] == "customer"
+    # A newly registered user is a customer, not an admin.
+    fresh = auth_headers(register(demo_client, email="fresh@example.com"))
+    assert demo_client.get("/api/me", headers=fresh).json()["data"]["profile"]["role"] == "customer"

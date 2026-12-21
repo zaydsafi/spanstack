@@ -1,0 +1,884 @@
+# __APP_TITLE__ — social network built with Spanstack.
+#
+# Domain logic comes from spanstack-social: a SocialGraph is rebuilt
+# from the template store on each request and decides follow status
+# (including private-account pending requests), content visibility
+# (private accounts, blocks), feed ordering (fan-out on read, mutes
+# and blocks hidden), reaction toggling and @mention parsing
+# (parse_mentions).  Persistence (profiles incl. username/privacy,
+# follows, requests, posts, comments, reactions, bookmarks, blocks,
+# mutes, notifications) lives in the shared JSON store on SQLite
+# (common.py); mutations are written back to the store after the
+# graph validates them.
+#
+# Guests only see the landing page with discovery counts — feed,
+# posts and profiles require an account (private by default).
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from spanstack_social import (
+    BlockedError,
+    FollowStatus,
+    NotVisibleError,
+    SocialError,
+    SocialGraph,
+    parse_mentions,
+)
+from spanstack_validation import Boolean, Schema, String
+
+from common import Base, body, create_base, failure, new_id, now_iso, success, validate
+
+USERNAME_PATTERN = r"[A-Za-z0-9_][A-Za-z0-9_.\-]{1,28}[A-Za-z0-9_]|[A-Za-z0-9_]{2,30}"
+MAX_POST_LENGTH = 500
+
+
+# -- profiles / usernames -------------------------------------------------
+def _slug(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9_]+", "_", text.lower()).strip("_")
+    return slug[:24] or "user"
+
+
+def _username_owner(base: Base, username: str) -> int | None:
+    for profile in base.store.values("profiles"):
+        if (profile.get("username") or "").lower() == username.lower():
+            return int(profile["user_id"])
+    return None
+
+
+def _ensure_social_profile(base: Base, profile: dict[str, Any]) -> dict[str, Any]:
+    """Give every profile a unique username + privacy flag (persisted)."""
+    changed = False
+    if "private" not in profile:
+        profile["private"] = False
+        changed = True
+    if not profile.get("username"):
+        base_name = _slug(profile.get("display_name") or profile["name"])
+        candidate, suffix = base_name, 1
+        while True:
+            owner = _username_owner(base, candidate)
+            if owner is None or owner == profile["user_id"]:
+                break
+            suffix += 1
+            candidate = f"{base_name}{suffix}"
+        profile["username"] = candidate
+        changed = True
+    if changed:
+        base.store.put("profiles", str(profile["user_id"]), profile)
+    return profile
+
+
+def _all_profiles(base: Base) -> list[dict[str, Any]]:
+    return [_ensure_social_profile(base, p) for p in base.store.values("profiles")]
+
+
+def _profile_by_id(base: Base, user_id: int) -> dict[str, Any] | None:
+    profile = base.store.get("profiles", str(user_id))
+    return _ensure_social_profile(base, profile) if profile else None
+
+
+# -- store <-> domain bridge ------------------------------------------------
+def _pair(a: int, b: int) -> str:
+    return f"{a}:{b}"
+
+
+def _load_graph(base: Base) -> SocialGraph:
+    """Rebuild the spanstack-social graph from the template store."""
+    graph = SocialGraph()
+    profiles = _all_profiles(base)
+    # Register public first so stored follows link directly, then
+    # apply privacy, then pending requests, then blocks (which sever
+    # follows — persisted state is already severed, so this is safe).
+    for profile in profiles:
+        graph.register_user(int(profile["user_id"]), username=profile["username"])
+    for follow in base.store.values("follows"):
+        try:
+            graph.follow(int(follow["follower_id"]), int(follow["following_id"]))
+        except SocialError:
+            pass
+    for profile in profiles:
+        if profile.get("private"):
+            graph.set_private(int(profile["user_id"]), True)
+    for request_row in base.store.values("follow_requests"):
+        try:
+            graph.follow(
+                int(request_row["follower_id"]), int(request_row["following_id"])
+            )
+        except SocialError:
+            pass
+    for block in base.store.values("blocks"):
+        try:
+            graph.block(int(block["user_id"]), int(block["target_id"]))
+        except SocialError:
+            pass
+    for mute in base.store.values("mutes"):
+        try:
+            graph.mute(int(mute["user_id"]), int(mute["target_id"]))
+        except SocialError:
+            pass
+    for post in sorted(base.store.values("posts"), key=lambda p: p.get("seq", 0)):
+        graph.create_post(
+            int(post["author_id"]),
+            post["content"],
+            post_id=post["id"],
+            created_at=float(post["created_epoch"]),
+        )
+    for reaction in base.store.values("reactions"):
+        try:
+            graph.react(int(reaction["user_id"]), reaction["post_id"], reaction["type"])
+        except SocialError:
+            pass  # e.g. author privatised after the reaction
+    for bookmark in base.store.values("bookmarks"):
+        try:
+            graph.bookmark(int(bookmark["user_id"]), bookmark["post_id"])
+        except SocialError:
+            pass
+    return graph
+
+
+def _next_seq(base: Base) -> int:
+    meta = base.store.get("meta", "post_seq", {"value": 0})
+    meta["value"] = int(meta["value"]) + 1
+    base.store.put("meta", "post_seq", meta)
+    return meta["value"]
+
+
+# -- views --------------------------------------------------------------------
+def _user_view(
+    base: Base, graph: SocialGraph, profile: dict[str, Any], viewer_id: int | None
+) -> dict[str, Any]:
+    user_id = int(profile["user_id"])
+    view = {
+        "user_id": user_id,
+        "username": profile.get("username"),
+        "display_name": profile.get("display_name") or profile["name"],
+        "bio": profile.get("bio", ""),
+        "private": bool(profile.get("private")),
+        "role": profile.get("role"),
+        "follower_count": graph.follower_count(user_id),
+        "following_count": graph.following_count(user_id),
+        "is_self": viewer_id == user_id,
+    }
+    if viewer_id is not None and viewer_id != user_id:
+        view["follow_status"] = graph.follow_status(viewer_id, user_id).value
+        view["blocked_by_me"] = graph.is_blocked(viewer_id, user_id)
+        view["muted_by_me"] = graph.is_muted(viewer_id, user_id)
+        view["can_view_posts"] = graph.can_view(viewer_id, user_id)
+    return view
+
+
+def _post_view(
+    base: Base, graph: SocialGraph, post: dict[str, Any], viewer_id: int
+) -> dict[str, Any]:
+    author = _profile_by_id(base, int(post["author_id"])) or {
+        "user_id": post["author_id"],
+        "name": "User",
+    }
+    counts = graph.reaction_counts(post["id"])
+    my_reaction = graph.user_reaction(viewer_id, post["id"])
+    return {
+        "id": post["id"],
+        "author": _user_view(base, graph, author, viewer_id),
+        "content": post["content"],
+        "mentions": post.get("mentions", []),
+        "created_at": post["created_at"],
+        "like_count": counts.get("like", 0) if isinstance(counts, dict) else 0,
+        "reaction_counts": {str(k): v for k, v in counts.items()},
+        "my_reaction": my_reaction.value if my_reaction else None,
+        "liked_by_me": bool(my_reaction and my_reaction.value == "like"),
+        "comment_count": sum(
+            1 for c in base.store.values("comments") if c["post_id"] == post["id"]
+        ),
+        "bookmarked_by_me": graph.is_bookmarked(viewer_id, post["id"]),
+        "is_mine": int(post["author_id"]) == viewer_id,
+    }
+
+
+def _visible_post(
+    base: Base, graph: SocialGraph, viewer_id: int, post_id: str
+) -> dict[str, Any] | None:
+    """Stored post if the viewer may see it (privacy/blocks), else None."""
+    post = base.store.get("posts", post_id)
+    if post is None or not graph.can_view(viewer_id, int(post["author_id"])):
+        return None
+    return post
+
+
+def _resolve_mentions(base: Base, text: str) -> list[dict[str, Any]]:
+    mentions = []
+    for username in parse_mentions(text):
+        mentions.append(
+            {"username": username, "user_id": _username_owner(base, username)}
+        )
+    return mentions
+
+
+def _notify_mentions(
+    base: Base, graph: SocialGraph, author: dict[str, Any], text: str, context: str
+) -> list[dict[str, Any]]:
+    mentions = _resolve_mentions(base, text)
+    for mention in mentions:
+        target = mention["user_id"]
+        if (
+            target
+            and target != author["user_id"]
+            and graph.can_view(target, author["user_id"])
+        ):
+            base.notify(
+                target,
+                f"@{author['username']} mentioned you",
+                f"{context}: {text[:140]}",
+                kind="mention",
+            )
+    return mentions
+
+
+def _sever_follows(base: Base, a: int, b: int) -> None:
+    for collection in ("follows", "follow_requests"):
+        base.store.delete(collection, _pair(a, b))
+        base.store.delete(collection, _pair(b, a))
+
+
+# -- seed -----------------------------------------------------------------------
+def _seed(base: Base) -> None:
+    demo_id = base.seed_user(
+        "demo@demo.local", "Demo User", "demo-password-123", "member"
+    )
+    sara_id = base.seed_user(
+        "sara@demo.local", "Sara Ahmadi", "demo-password-123", "member"
+    )
+    omar_id = base.seed_user(
+        "omar@demo.local", "Omar Farouk", "demo-password-123", "member"
+    )
+    for user_id, username, bio in (
+        (demo_id, "demo", "Trying out Spanstack Social."),
+        (sara_id, "sara", "Photographer and tea enthusiast."),
+        (omar_id, "omar", "Building small tools with Spanstack."),
+    ):
+        profile = _profile_by_id(base, user_id)
+        if profile is not None and not profile.get("username_set"):
+            profile["username"] = username
+            profile["username_set"] = True
+            profile["bio"] = profile.get("bio") or bio
+            base.store.put("profiles", str(user_id), profile)
+    if base.store.count("posts"):
+        return
+    for follower, following in (
+        (demo_id, sara_id),
+        (sara_id, demo_id),
+        (demo_id, omar_id),
+        (omar_id, sara_id),
+        (sara_id, omar_id),
+    ):
+        base.store.put(
+            "follows",
+            _pair(follower, following),
+            {
+                "follower_id": follower,
+                "following_id": following,
+                "created_at": now_iso(),
+            },
+        )
+    now = datetime.now(UTC)
+    seed_posts = [
+        (sara_id, "Golden hour over the city today — no filter needed. 📷", 5),
+        (
+            omar_id,
+            "Shipped my first Spanstack app this morning. @demo you should try the templates!",
+            4,
+        ),
+        (
+            demo_id,
+            "Hello everyone! Excited to be here. @sara your photos are amazing.",
+            3,
+        ),
+        (sara_id, "Weekend project: a tiny photo journal. Who wants to test it?", 2),
+        (omar_id, "Tip: mention people with @username and they get a notification.", 1),
+    ]
+    post_ids: list[str] = []
+    for author_id, content, hours_ago in seed_posts:
+        created = now - timedelta(hours=hours_ago)
+        post = {
+            "id": new_id("post"),
+            "author_id": author_id,
+            "content": content,
+            "mentions": _resolve_mentions(base, content),
+            "created_at": created.isoformat(),
+            "created_epoch": created.timestamp(),
+            "seq": _next_seq(base),
+        }
+        base.store.put("posts", post["id"], post)
+        post_ids.append(post["id"])
+    for user_id, post_id in (
+        (demo_id, post_ids[0]),
+        (omar_id, post_ids[0]),
+        (sara_id, post_ids[2]),
+    ):
+        base.store.put(
+            "reactions",
+            f"{post_id}:{user_id}",
+            {
+                "post_id": post_id,
+                "user_id": user_id,
+                "type": "like",
+                "created_at": now_iso(),
+            },
+        )
+    for author_id, post_id, content in (
+        (demo_id, post_ids[0], "Beautiful light!"),
+        (sara_id, post_ids[2], "Welcome aboard!"),
+    ):
+        comment = {
+            "id": new_id("comment"),
+            "post_id": post_id,
+            "author_id": author_id,
+            "content": content,
+            "created_at": now_iso(),
+        }
+        base.store.put("comments", comment["id"], comment)
+    base.store.put(
+        "bookmarks",
+        f"{demo_id}:{post_ids[0]}",
+        {"user_id": demo_id, "post_id": post_ids[0], "created_at": now_iso()},
+    )
+
+
+# -- app --------------------------------------------------------------------------
+def create_app(database_url=None, *, secret=None, env=None, seed_demo=None):
+    base = create_base(
+        database_url=database_url,
+        secret=secret,
+        env=env,
+        seed_demo=seed_demo,
+        default_role="member",
+        admin_role="admin",
+    )
+    app = base.app
+    auth = base.require_auth
+
+    def me_profile(request) -> dict[str, Any]:
+        return _ensure_social_profile(base, base.profile(request))
+
+    @app.get("/api/discovery")
+    async def discovery(request):
+        """Public landing counts for guests (no content leaks)."""
+        return success(
+            {
+                "users": base.store.count("profiles"),
+                "posts": base.store.count("posts"),
+            }
+        )
+
+    @app.get("/api/social/me", middleware=auth)
+    async def social_me(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        return success(
+            {"profile": _user_view(base, graph, profile, profile["user_id"])}
+        )
+
+    @app.patch("/api/social/profile", middleware=auth)
+    async def update_profile(request):
+        profile = me_profile(request)
+        data, error = validate(
+            Schema(
+                {
+                    "username": String(
+                        required=False,
+                        min_length=2,
+                        max_length=30,
+                        pattern=USERNAME_PATTERN,
+                    ),
+                    "display_name": String(required=False, min_length=1, max_length=80),
+                    "bio": String(required=False, max_length=300),
+                    "private": Boolean(required=False),
+                }
+            ),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        if "username" in data:
+            owner = _username_owner(base, data["username"])
+            if owner is not None and owner != profile["user_id"]:
+                return failure(409, "That username is already taken")
+            profile["username"] = data.pop("username")
+            profile["username_set"] = True
+        going_public = data.get("private") is False and profile.get("private")
+        profile.update(data)
+        base.store.put("profiles", str(profile["user_id"]), profile)
+        if going_public:
+            # Mirror SocialGraph.set_private(False): pending requests
+            # are approved when an account goes public.
+            for row in list(base.store.values("follow_requests")):
+                if int(row["following_id"]) == profile["user_id"]:
+                    base.store.delete(
+                        "follow_requests",
+                        _pair(int(row["follower_id"]), profile["user_id"]),
+                    )
+                    base.store.put(
+                        "follows",
+                        _pair(int(row["follower_id"]), profile["user_id"]),
+                        {**row, "created_at": now_iso()},
+                    )
+                    base.notify(
+                        int(row["follower_id"]),
+                        f"@{profile['username']} approved your follow request",
+                        "You can now see their posts.",
+                        kind="follow",
+                    )
+        graph = _load_graph(base)
+        return success(
+            {"profile": _user_view(base, graph, profile, profile["user_id"])}
+        )
+
+    @app.get("/api/discover", middleware=auth)
+    async def discover(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        query = (request.query_params.get("q") or "").strip().lower()
+        users = []
+        for other in _all_profiles(base):
+            other_id = int(other["user_id"])
+            if other_id != profile["user_id"] and (
+                graph.is_blocked(profile["user_id"], other_id)
+                or graph.is_blocked(other_id, profile["user_id"])
+            ):
+                continue  # blocked users disappear from discovery
+            if (
+                query
+                and query not in (other.get("username") or "").lower()
+                and query not in (other.get("display_name") or "").lower()
+            ):
+                continue
+            users.append(_user_view(base, graph, other, profile["user_id"]))
+        users.sort(key=lambda u: (not u["is_self"], u["username"] or ""))
+        return success({"users": users})
+
+    @app.get("/api/users/{id:int}", middleware=auth)
+    async def get_user(request, id: int):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        other = _profile_by_id(base, id)
+        if other is None or (
+            id != profile["user_id"]
+            and (
+                graph.is_blocked(profile["user_id"], id)
+                or graph.is_blocked(id, profile["user_id"])
+            )
+        ):
+            return failure(404, "User not found")
+        return success({"user": _user_view(base, graph, other, profile["user_id"])})
+
+    @app.get("/api/users/{id:int}/posts", middleware=auth)
+    async def user_posts(request, id: int):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        other = _profile_by_id(base, id)
+        if other is None or (
+            id != profile["user_id"]
+            and (
+                graph.is_blocked(profile["user_id"], id)
+                or graph.is_blocked(id, profile["user_id"])
+            )
+        ):
+            return failure(404, "User not found")
+        if not graph.can_view(profile["user_id"], id):
+            return success({"posts": [], "locked": True})
+        posts = [p for p in base.store.values("posts") if int(p["author_id"]) == id]
+        posts.sort(key=lambda p: (p["created_epoch"], p.get("seq", 0)), reverse=True)
+        return success(
+            {
+                "posts": [
+                    _post_view(base, graph, p, profile["user_id"]) for p in posts
+                ],
+                "locked": False,
+            }
+        )
+
+    @app.post("/api/users/{id:int}/follow", middleware=auth)
+    async def follow_user(request, id: int):
+        profile = me_profile(request)
+        if _profile_by_id(base, id) is None:
+            return failure(404, "User not found")
+        graph = _load_graph(base)
+        try:
+            status = graph.follow(profile["user_id"], id)
+        except BlockedError:
+            return failure(403, "A block forbids following this user")
+        except SocialError as exc:
+            return failure(422, str(exc))
+        row = {
+            "follower_id": profile["user_id"],
+            "following_id": id,
+            "created_at": now_iso(),
+        }
+        if status is FollowStatus.FOLLOWING:
+            base.store.put("follows", _pair(profile["user_id"], id), row)
+            base.notify(id, f"@{profile['username']} followed you", "", kind="follow")
+        elif status is FollowStatus.PENDING:
+            base.store.put("follow_requests", _pair(profile["user_id"], id), row)
+            base.notify(
+                id, f"@{profile['username']} requested to follow you", "", kind="follow"
+            )
+        return success({"follow_status": status.value})
+
+    @app.delete("/api/users/{id:int}/follow", middleware=auth)
+    async def unfollow_user(request, id: int):
+        profile = me_profile(request)
+        base.store.delete("follows", _pair(profile["user_id"], id))
+        base.store.delete("follow_requests", _pair(profile["user_id"], id))
+        return success({"follow_status": "none"})
+
+    @app.get("/api/follow-requests", middleware=auth)
+    async def follow_requests(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        requests = []
+        for row in base.store.values("follow_requests"):
+            if int(row["following_id"]) == profile["user_id"]:
+                requester = _profile_by_id(base, int(row["follower_id"]))
+                if requester:
+                    requests.append(
+                        {
+                            "user": _user_view(
+                                base, graph, requester, profile["user_id"]
+                            ),
+                            "created_at": row.get("created_at"),
+                        }
+                    )
+        requests.sort(key=lambda r: r["created_at"] or "")
+        return success({"requests": requests})
+
+    @app.post("/api/follow-requests/{id:int}/approve", middleware=auth)
+    async def approve_request(request, id: int):
+        profile = me_profile(request)
+        row = base.store.get("follow_requests", _pair(id, profile["user_id"]))
+        if row is None:
+            return failure(404, "Follow request not found")
+        base.store.delete("follow_requests", _pair(id, profile["user_id"]))
+        base.store.put(
+            "follows", _pair(id, profile["user_id"]), {**row, "created_at": now_iso()}
+        )
+        base.notify(
+            id,
+            f"@{profile['username']} approved your follow request",
+            "You can now see their posts.",
+            kind="follow",
+        )
+        return success({"follow_status": "following"})
+
+    @app.post("/api/follow-requests/{id:int}/reject", middleware=auth)
+    async def reject_request(request, id: int):
+        profile = me_profile(request)
+        if not base.store.delete("follow_requests", _pair(id, profile["user_id"])):
+            return failure(404, "Follow request not found")
+        return success({"follow_status": "none"})
+
+    @app.post("/api/users/{id:int}/block", middleware=auth)
+    async def block_user(request, id: int):
+        profile = me_profile(request)
+        if id == profile["user_id"]:
+            return failure(422, "You cannot block yourself")
+        if _profile_by_id(base, id) is None:
+            return failure(404, "User not found")
+        base.store.put(
+            "blocks",
+            _pair(profile["user_id"], id),
+            {"user_id": profile["user_id"], "target_id": id, "created_at": now_iso()},
+        )
+        _sever_follows(base, profile["user_id"], id)
+        return success({"blocked": True})
+
+    @app.delete("/api/users/{id:int}/block", middleware=auth)
+    async def unblock_user(request, id: int):
+        profile = me_profile(request)
+        base.store.delete("blocks", _pair(profile["user_id"], id))
+        return success({"blocked": False})
+
+    @app.post("/api/users/{id:int}/mute", middleware=auth)
+    async def mute_user(request, id: int):
+        profile = me_profile(request)
+        if id == profile["user_id"]:
+            return failure(422, "You cannot mute yourself")
+        if _profile_by_id(base, id) is None:
+            return failure(404, "User not found")
+        base.store.put(
+            "mutes",
+            _pair(profile["user_id"], id),
+            {"user_id": profile["user_id"], "target_id": id, "created_at": now_iso()},
+        )
+        return success({"muted": True})
+
+    @app.delete("/api/users/{id:int}/mute", middleware=auth)
+    async def unmute_user(request, id: int):
+        profile = me_profile(request)
+        base.store.delete("mutes", _pair(profile["user_id"], id))
+        return success({"muted": False})
+
+    @app.get("/api/blocks", middleware=auth)
+    async def list_blocks(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        users = [
+            _user_view(base, graph, p, profile["user_id"])
+            for p in _all_profiles(base)
+            if graph.is_blocked(profile["user_id"], int(p["user_id"]))
+        ]
+        return success({"users": users})
+
+    @app.get("/api/mutes", middleware=auth)
+    async def list_mutes(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        users = [
+            _user_view(base, graph, p, profile["user_id"])
+            for p in _all_profiles(base)
+            if graph.is_muted(profile["user_id"], int(p["user_id"]))
+        ]
+        return success({"users": users})
+
+    # -- posts ------------------------------------------------------------------
+    @app.post("/api/posts", middleware=auth)
+    async def create_post(request):
+        profile = me_profile(request)
+        data, error = validate(
+            Schema({"content": String(min_length=1, max_length=MAX_POST_LENGTH)}),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        graph = _load_graph(base)
+        mentions = _notify_mentions(base, graph, profile, data["content"], "New post")
+        now = datetime.now(UTC)
+        post = {
+            "id": new_id("post"),
+            "author_id": profile["user_id"],
+            "content": data["content"],
+            "mentions": mentions,
+            "created_at": now.isoformat(),
+            "created_epoch": now.timestamp(),
+            "seq": _next_seq(base),
+        }
+        base.store.put("posts", post["id"], post)
+        graph = _load_graph(base)
+        return success(
+            {"post": _post_view(base, graph, post, profile["user_id"])}, status=201
+        )
+
+    @app.get("/api/feed", middleware=auth)
+    async def feed(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        try:
+            limit = min(max(int(request.query_params.get("limit", 20)), 1), 100)
+            offset = max(int(request.query_params.get("offset", 0)), 0)
+        except ValueError:
+            return failure(422, "limit/offset must be integers")
+        # Graph feed = followed authors (mutes/blocks hidden); merge in
+        # own posts so the timeline shows both, newest first.
+        followed_ids = [p.id for p in graph.feed(profile["user_id"], limit=10000).items]
+        own = [
+            p["id"]
+            for p in base.store.values("posts")
+            if int(p["author_id"]) == profile["user_id"]
+        ]
+        posts = [base.store.get("posts", pid) for pid in followed_ids + own]
+        posts = [p for p in posts if p is not None]
+        posts.sort(key=lambda p: (p["created_epoch"], p.get("seq", 0)), reverse=True)
+        page = posts[offset : offset + limit]
+        return success(
+            {
+                "posts": [_post_view(base, graph, p, profile["user_id"]) for p in page],
+                "has_more": offset + limit < len(posts),
+            }
+        )
+
+    @app.get("/api/posts/{id}", middleware=auth)
+    async def get_post(request, id: str):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        post = _visible_post(base, graph, profile["user_id"], id)
+        if post is None:
+            return failure(404, "Post not found")
+        return success({"post": _post_view(base, graph, post, profile["user_id"])})
+
+    @app.delete("/api/posts/{id}", middleware=auth)
+    async def delete_post(request, id: str):
+        profile = me_profile(request)
+        post = base.store.get("posts", id)
+        if post is None or int(post["author_id"]) != profile["user_id"]:
+            return failure(404, "Post not found")
+        base.store.delete("posts", id)
+        for collection in ("comments", "reactions", "bookmarks"):
+            for key, row in list(base.store.all(collection).items()):
+                if row.get("post_id") == id:
+                    base.store.delete(collection, key)
+        return success({"ok": True})
+
+    @app.post("/api/posts/{id}/like", middleware=auth)
+    async def like_post(request, id: str):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        post = _visible_post(base, graph, profile["user_id"], id)
+        if post is None:
+            return failure(404, "Post not found")
+        data, error = validate(
+            Schema(
+                {
+                    "type": String(
+                        required=False,
+                        default="like",
+                        choices=("like", "love", "laugh", "wow", "sad", "angry"),
+                    )
+                }
+            ),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        try:
+            reaction = graph.react(profile["user_id"], id, data["type"])
+        except (BlockedError, NotVisibleError):
+            return failure(404, "Post not found")
+        key = f"{id}:{profile['user_id']}"
+        if reaction is None:
+            base.store.delete("reactions", key)
+        else:
+            base.store.put(
+                "reactions",
+                key,
+                {
+                    "post_id": id,
+                    "user_id": profile["user_id"],
+                    "type": reaction.type.value,
+                    "created_at": now_iso(),
+                },
+            )
+            if int(post["author_id"]) != profile["user_id"]:
+                base.notify(
+                    int(post["author_id"]),
+                    f"@{profile['username']} reacted to your post",
+                    post["content"][:140],
+                    kind="reaction",
+                )
+        graph = _load_graph(base)
+        return success({"post": _post_view(base, graph, post, profile["user_id"])})
+
+    @app.get("/api/posts/{id}/comments", middleware=auth)
+    async def list_comments(request, id: str):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        if _visible_post(base, graph, profile["user_id"], id) is None:
+            return failure(404, "Post not found")
+        comments = [c for c in base.store.values("comments") if c["post_id"] == id]
+        comments.sort(key=lambda c: c["created_at"])
+        views = []
+        for comment in comments:
+            author = _profile_by_id(base, int(comment["author_id"]))
+            views.append(
+                {
+                    **comment,
+                    "author": _user_view(base, graph, author, profile["user_id"])
+                    if author
+                    else {"display_name": "User"},
+                    "is_mine": int(comment["author_id"]) == profile["user_id"],
+                }
+            )
+        return success({"comments": views})
+
+    @app.post("/api/posts/{id}/comments", middleware=auth)
+    async def create_comment(request, id: str):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        post = _visible_post(base, graph, profile["user_id"], id)
+        if post is None:
+            return failure(404, "Post not found")
+        data, error = validate(
+            Schema({"content": String(min_length=1, max_length=MAX_POST_LENGTH)}),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        comment = {
+            "id": new_id("comment"),
+            "post_id": id,
+            "author_id": profile["user_id"],
+            "content": data["content"],
+            "created_at": now_iso(),
+        }
+        base.store.put("comments", comment["id"], comment)
+        if int(post["author_id"]) != profile["user_id"]:
+            base.notify(
+                int(post["author_id"]),
+                f"@{profile['username']} commented on your post",
+                data["content"][:140],
+                kind="comment",
+            )
+        _notify_mentions(base, graph, profile, data["content"], "Comment")
+        return success(
+            {
+                "comment": {
+                    **comment,
+                    "author": _user_view(base, graph, profile, profile["user_id"]),
+                    "is_mine": True,
+                }
+            },
+            status=201,
+        )
+
+    @app.delete("/api/comments/{id}", middleware=auth)
+    async def delete_comment(request, id: str):
+        profile = me_profile(request)
+        comment = base.store.get("comments", id)
+        if comment is None or int(comment["author_id"]) != profile["user_id"]:
+            return failure(404, "Comment not found")
+        base.store.delete("comments", id)
+        return success({"ok": True})
+
+    @app.post("/api/posts/{id}/bookmark", middleware=auth)
+    async def toggle_bookmark(request, id: str):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        post = _visible_post(base, graph, profile["user_id"], id)
+        if post is None:
+            return failure(404, "Post not found")
+        key = f"{profile['user_id']}:{id}"
+        if graph.is_bookmarked(profile["user_id"], id):
+            base.store.delete("bookmarks", key)
+            bookmarked = False
+        else:
+            base.store.put(
+                "bookmarks",
+                key,
+                {"user_id": profile["user_id"], "post_id": id, "created_at": now_iso()},
+            )
+            bookmarked = True
+        graph = _load_graph(base)
+        return success(
+            {
+                "bookmarked": bookmarked,
+                "post": _post_view(base, graph, post, profile["user_id"]),
+            }
+        )
+
+    @app.get("/api/bookmarks", middleware=auth)
+    async def list_bookmarks(request):
+        profile = me_profile(request)
+        graph = _load_graph(base)
+        posts = []
+        for graph_post in graph.bookmarks(profile["user_id"]):
+            stored = base.store.get("posts", graph_post.id)
+            if stored is not None:
+                posts.append(_post_view(base, graph, stored, profile["user_id"]))
+        return success({"posts": posts})
+
+    if base.seed_demo:
+        _seed(base)
+    base.mount_static()
+    return base.app
+
+
+app = create_app()

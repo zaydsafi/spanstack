@@ -127,3 +127,15 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
   70-country subset with main languages only.
 - Studio/template translation covers shell/sample strings, not
   whole UIs.
+
+## Ready-made template limits (0.20.0-alpha)
+
+- Templates are optional starters, still alpha: single-process dev
+  server, SQLite JSON document store for template records, in-app
+  notifications only (no email/SMS), starter translations.
+- SaaS billing is mock checkout (FakeGateway) — never charges.
+- Bootstrap: first profile in a fresh install gets the
+  admin/owner/agent/instructor role; seeded demo accounts are for
+  local demo only, never production.
+- Vendored framework in generated apps is a snapshot from generation
+  time; regenerate to refresh. No uploads/media, no live payments.

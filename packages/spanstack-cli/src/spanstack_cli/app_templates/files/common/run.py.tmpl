@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Run __APP_TITLE__ with one command:  python3 run.py
+
+The Spanstack framework packages this app needs are vendored under
+vendor/ (copied from the framework at generation time), so this works
+anywhere with Python 3.11+ — no installs, no build step.
+Then open http://127.0.0.1:8000/  (HOST/PORT env vars override).
+Demo data:  SPANSTACK_SEED_DEMO=1 python3 run.py
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+_vendor = HERE / "vendor"
+if _vendor.is_dir():
+    sys.path.insert(0, str(_vendor))
+sys.path.insert(0, str(HERE / "backend"))
+
+
+def main() -> None:
+    from app import app  # backend/app.py
+    from spanstack_cli.devserver import run_dev_server
+
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"__APP_TITLE__ running at http://{host}:{port}/  (Ctrl+C to stop)")
+    run_dev_server(app, host, port)
+
+
+if __name__ == "__main__":
+    main()

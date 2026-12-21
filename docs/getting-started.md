@@ -1,6 +1,6 @@
 # Getting Started
 
-Spanstack 0.14.0-alpha — **alpha software, not production-ready.** It is
+Spanstack 0.20.0-alpha — **alpha software, not production-ready.** It is
 not published to PyPI/npm and the name/trademark/domain/namespace are
 not checked or cleared (see [release-checklist.md](release-checklist.md)).
 
@@ -19,6 +19,17 @@ uv run spanstack dev --app app.main:app
 ```
 
 Then open `http://127.0.0.1:8000/`.
+
+Optional ready-made full-stack apps (saas/store/booking/lms/helpdesk/
+social) are available opt-in — the default `new` above is unchanged:
+
+```bash
+uv run spanstack templates
+uv run spanstack new my-store --template store
+cd my-store && SPANSTACK_SEED_DEMO=1 python3 run.py
+```
+
+See [templates.md](templates.md).
 
 ## A minimal app
 
@@ -43,7 +54,7 @@ app.include_router(router)
 
 - Backend: [architecture.md](architecture.md), [database.md](database.md)
 - Language: [language.md](language.md)
-- Frontend: [frontend.md](frontend.md)
+- Frontend: [frontend.md](frontend.md) · Ready-made templates (optional): [templates.md](templates.md)
 - AI: [ai.md](ai.md) (live providers NOT verified; local provider is
   an offline stand-in, not a real model)
 - Studio: [studio.md](studio.md) · Visual: [visual-builder.md](visual-builder.md)

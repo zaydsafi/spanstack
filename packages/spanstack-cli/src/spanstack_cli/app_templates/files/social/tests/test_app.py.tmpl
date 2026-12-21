@@ -1,0 +1,297 @@
+# Tests for __APP_TITLE__ (social template).
+from conftest import auth_headers, login, register
+
+
+def _user(client, email, name):
+    data = register(client, email=email, name=name)
+    headers = auth_headers(data)
+    profile = client.get("/api/social/me", headers=headers).json()["data"]["profile"]
+    return headers, profile
+
+
+def _post(client, headers, content):
+    response = client.post(
+        "/api/posts", json_data={"content": content}, headers=headers
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["data"]["post"]
+
+
+def test_health_frontend_sdk_and_guest_discovery(client):
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["data"]["template"] == "social"
+    assert client.get("/").status_code == 200
+    assert client.get("/main.js").status_code == 200
+    assert client.get("/sdk/client/src/index.js").status_code == 200
+    discovery = client.get("/api/discovery")
+    assert discovery.status_code == 200
+    assert discovery.json()["data"] == {"users": 0, "posts": 0}
+    # Content itself is auth-only.
+    assert client.get("/api/feed").status_code == 401
+    assert client.get("/api/discover").status_code == 401
+
+
+def test_username_derived_unique_and_settable(client):
+    headers_a, profile_a = _user(client, "a@example.com", "Sam Smith")
+    _headers_b, profile_b = _user(client, "b@example.com", "Sam Smith")
+    assert profile_a["username"] == "sam_smith"
+    assert profile_b["username"] != profile_a["username"]
+    taken = client.patch(
+        "/api/social/profile", json_data={"username": "sam_smith"}, headers=_headers_b
+    )
+    assert taken.status_code == 409
+    renamed = client.patch(
+        "/api/social/profile", json_data={"username": "sammy"}, headers=headers_a
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["data"]["profile"]["username"] == "sammy"
+    bad = client.patch(
+        "/api/social/profile", json_data={"username": "no spaces!"}, headers=headers_a
+    )
+    assert bad.status_code == 422
+
+
+def test_follow_feed_and_unfollow(client):
+    author, author_profile = _user(client, "author@example.com", "Author")
+    fan, _fan_profile = _user(client, "fan@example.com", "Fan")
+    post = _post(client, author, "First post!")
+    assert client.get("/api/feed", headers=fan).json()["data"]["posts"] == []
+    followed = client.post(
+        f"/api/users/{author_profile['user_id']}/follow", json_data={}, headers=fan
+    )
+    assert followed.json()["data"]["follow_status"] == "following"
+    feed = client.get("/api/feed", headers=fan).json()["data"]["posts"]
+    assert [p["id"] for p in feed] == [post["id"]]
+    # Own posts appear in the author's feed too.
+    own_feed = client.get("/api/feed", headers=author).json()["data"]["posts"]
+    assert [p["id"] for p in own_feed] == [post["id"]]
+    client.delete(f"/api/users/{author_profile['user_id']}/follow", headers=fan)
+    assert client.get("/api/feed", headers=fan).json()["data"]["posts"] == []
+
+
+def test_private_account_follow_request_flow(client):
+    owner, owner_profile = _user(client, "owner@example.com", "Owner")
+    guest, _guest_profile = _user(client, "guest@example.com", "Guest")
+    client.patch("/api/social/profile", json_data={"private": True}, headers=owner)
+    post = _post(client, owner, "Private thoughts")
+    # Posts are locked for non-followers.
+    locked = client.get(
+        f"/api/users/{owner_profile['user_id']}/posts", headers=guest
+    ).json()["data"]
+    assert locked == {"posts": [], "locked": True}
+    assert client.get(f"/api/posts/{post['id']}", headers=guest).status_code == 404
+
+    requested = client.post(
+        f"/api/users/{owner_profile['user_id']}/follow", json_data={}, headers=guest
+    )
+    assert requested.json()["data"]["follow_status"] == "pending"
+    requests = client.get("/api/follow-requests", headers=owner).json()["data"][
+        "requests"
+    ]
+    assert len(requests) == 1
+    requester_id = requests[0]["user"]["user_id"]
+    approved = client.post(
+        f"/api/follow-requests/{requester_id}/approve", json_data={}, headers=owner
+    )
+    assert approved.status_code == 200, approved.text
+    visible = client.get(
+        f"/api/users/{owner_profile['user_id']}/posts", headers=guest
+    ).json()["data"]
+    assert [p["id"] for p in visible["posts"]] == [post["id"]]
+    feed = client.get("/api/feed", headers=guest).json()["data"]["posts"]
+    assert [p["id"] for p in feed] == [post["id"]]
+
+
+def test_follow_request_reject_and_going_public_approves(client):
+    owner, owner_profile = _user(client, "owner@example.com", "Owner")
+    one, _ = _user(client, "one@example.com", "One")
+    two, _ = _user(client, "two@example.com", "Two")
+    client.patch("/api/social/profile", json_data={"private": True}, headers=owner)
+    client.post(
+        f"/api/users/{owner_profile['user_id']}/follow", json_data={}, headers=one
+    )
+    client.post(
+        f"/api/users/{owner_profile['user_id']}/follow", json_data={}, headers=two
+    )
+    requests = client.get("/api/follow-requests", headers=owner).json()["data"][
+        "requests"
+    ]
+    first_id = requests[0]["user"]["user_id"]
+    client.post(f"/api/follow-requests/{first_id}/reject", json_data={}, headers=owner)
+    assert (
+        len(
+            client.get("/api/follow-requests", headers=owner).json()["data"]["requests"]
+        )
+        == 1
+    )
+    # Going public approves the remaining request.
+    client.patch("/api/social/profile", json_data={"private": False}, headers=owner)
+    assert (
+        client.get("/api/follow-requests", headers=owner).json()["data"]["requests"]
+        == []
+    )
+    owner_view = client.get(
+        f"/api/users/{owner_profile['user_id']}", headers=two
+    ).json()["data"]["user"]
+    assert owner_view["follow_status"] == "following"
+    assert owner_view["follower_count"] == 1
+
+
+def test_mention_notifies_mentioned_user(client):
+    author, _ = _user(client, "author@example.com", "Author")
+    _sara, sara_profile = _user(client, "sara@example.com", "Sara")
+    post = _post(client, author, f"Hello @{sara_profile['username']} and @nobody!")
+    assert post["mentions"][0]["user_id"] == sara_profile["user_id"]
+    assert post["mentions"][1]["user_id"] is None
+    notes = client.get("/api/notifications", headers=_sara).json()["data"][
+        "notifications"
+    ]
+    assert any("mentioned you" in n["title"] for n in notes)
+
+
+def test_like_comment_bookmark_and_delete(client):
+    author, _ = _user(client, "author@example.com", "Author")
+    fan, _ = _user(client, "fan@example.com", "Fan")
+    post = _post(client, author, "Like me")
+    liked = client.post(f"/api/posts/{post['id']}/like", json_data={}, headers=fan)
+    assert liked.json()["data"]["post"]["like_count"] == 1
+    assert liked.json()["data"]["post"]["liked_by_me"] is True
+    unliked = client.post(f"/api/posts/{post['id']}/like", json_data={}, headers=fan)
+    assert unliked.json()["data"]["post"]["like_count"] == 0
+
+    comment = client.post(
+        f"/api/posts/{post['id']}/comments", json_data={"content": "Nice!"}, headers=fan
+    )
+    assert comment.status_code == 201, comment.text
+    comment_id = comment.json()["data"]["comment"]["id"]
+    comments = client.get(f"/api/posts/{post['id']}/comments", headers=author).json()[
+        "data"
+    ]["comments"]
+    assert [c["content"] for c in comments] == ["Nice!"]
+    # Only the comment author can delete it.
+    assert (
+        client.delete(f"/api/comments/{comment_id}", headers=author).status_code == 404
+    )
+    assert client.delete(f"/api/comments/{comment_id}", headers=fan).status_code == 200
+
+    marked = client.post(f"/api/posts/{post['id']}/bookmark", json_data={}, headers=fan)
+    assert marked.json()["data"]["bookmarked"] is True
+    bookmarks = client.get("/api/bookmarks", headers=fan).json()["data"]["posts"]
+    assert [p["id"] for p in bookmarks] == [post["id"]]
+    client.post(f"/api/posts/{post['id']}/bookmark", json_data={}, headers=fan)
+    assert client.get("/api/bookmarks", headers=fan).json()["data"]["posts"] == []
+
+    # Only the author can delete the post.
+    assert client.delete(f"/api/posts/{post['id']}", headers=fan).status_code == 404
+    assert client.delete(f"/api/posts/{post['id']}", headers=author).status_code == 200
+    assert client.get(f"/api/posts/{post['id']}", headers=author).status_code == 404
+
+
+def test_block_enforced_everywhere(client):
+    author, author_profile = _user(client, "author@example.com", "Author")
+    troll, troll_profile = _user(client, "troll@example.com", "Troll")
+    post = _post(client, author, "Public post")
+    client.post(
+        f"/api/users/{author_profile['user_id']}/follow", json_data={}, headers=troll
+    )
+    client.post(
+        f"/api/users/{troll_profile['user_id']}/block", json_data={}, headers=author
+    )
+    # Follow severed; troll can no longer view, follow, like or comment.
+    assert client.get("/api/feed", headers=troll).json()["data"]["posts"] == []
+    assert (
+        client.get(f"/api/users/{author_profile['user_id']}", headers=troll).status_code
+        == 404
+    )
+    assert client.get(f"/api/posts/{post['id']}", headers=troll).status_code == 404
+    assert (
+        client.post(
+            f"/api/users/{author_profile['user_id']}/follow",
+            json_data={},
+            headers=troll,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            f"/api/posts/{post['id']}/like", json_data={}, headers=troll
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/api/posts/{post['id']}/comments",
+            json_data={"content": "boo"},
+            headers=troll,
+        ).status_code
+        == 404
+    )
+    discover = client.get("/api/discover", headers=troll).json()["data"]["users"]
+    assert all(u["user_id"] != author_profile["user_id"] for u in discover)
+    # Unblock restores discoverability (but not the old follow).
+    client.delete(f"/api/users/{troll_profile['user_id']}/block", headers=author)
+    assert (
+        client.get(f"/api/users/{author_profile['user_id']}", headers=troll).status_code
+        == 200
+    )
+
+
+def test_mute_hides_from_feed_but_keeps_follow(client):
+    author, author_profile = _user(client, "author@example.com", "Author")
+    fan, _ = _user(client, "fan@example.com", "Fan")
+    _post(client, author, "Muted post")
+    client.post(
+        f"/api/users/{author_profile['user_id']}/follow", json_data={}, headers=fan
+    )
+    assert len(client.get("/api/feed", headers=fan).json()["data"]["posts"]) == 1
+    client.post(
+        f"/api/users/{author_profile['user_id']}/mute", json_data={}, headers=fan
+    )
+    assert client.get("/api/feed", headers=fan).json()["data"]["posts"] == []
+    view = client.get(f"/api/users/{author_profile['user_id']}", headers=fan).json()[
+        "data"
+    ]["user"]
+    assert view["follow_status"] == "following" and view["muted_by_me"] is True
+    client.delete(f"/api/users/{author_profile['user_id']}/mute", headers=fan)
+    assert len(client.get("/api/feed", headers=fan).json()["data"]["posts"]) == 1
+
+
+def test_discover_search_and_post_length_validation(client):
+    _user(client, "ada@example.com", "Ada Lovelace")
+    seeker, _ = _user(client, "seeker@example.com", "Seeker")
+    found = client.get("/api/discover?q=ada", headers=seeker).json()["data"]["users"]
+    assert [u["username"] for u in found] == ["ada_lovelace"]
+    too_long = client.post(
+        "/api/posts", json_data={"content": "x" * 501}, headers=seeker
+    )
+    assert too_long.status_code == 422
+    empty = client.post("/api/posts", json_data={"content": "   "}, headers=seeker)
+    assert empty.status_code == 422
+
+
+def test_demo_seed(demo_client):
+    demo = auth_headers(login(demo_client, "demo@demo.local"))
+    me = demo_client.get("/api/social/me", headers=demo).json()["data"]["profile"]
+    assert me["username"] == "demo"
+    feed = demo_client.get("/api/feed", headers=demo).json()["data"]["posts"]
+    assert len(feed) == 5  # own + sara's + omar's seeded posts
+    assert feed[0]["created_at"] >= feed[-1]["created_at"]
+    bookmarks = demo_client.get("/api/bookmarks", headers=demo).json()["data"]["posts"]
+    assert len(bookmarks) == 1
+    sara = auth_headers(login(demo_client, "sara@demo.local"))
+    assert (
+        demo_client.get("/api/social/me", headers=sara).json()["data"]["profile"][
+            "username"
+        ]
+        == "sara"
+    )
+    omar = auth_headers(login(demo_client, "omar@demo.local"))
+    assert (
+        demo_client.get("/api/social/me", headers=omar).json()["data"]["profile"][
+            "username"
+        ]
+        == "omar"
+    )
+    discovery = demo_client.get("/api/discovery").json()["data"]
+    assert discovery == {"users": 3, "posts": 5}

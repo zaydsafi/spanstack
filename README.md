@@ -10,7 +10,7 @@
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
   Built for developers everywhere — worldwide languages, currencies,
   timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
-  Version 0.19.0-alpha · Global release — alpha, not production-ready
+  Version 0.20.0-alpha · Optional ready-made templates — alpha, not production-ready
 </p>
 
 ---
@@ -517,6 +517,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `examples/marketplace-demo` | Publish sample plugin to local registry, search, install (checksum+signature), enable, hooks fire |
 | `examples/plugins` | Sample plugins: hello-world, audit-logger, custom visual component |
 | `examples/advanced` / `advanced2` / `advanced3` / `advanced4` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin; commerce+booking |
+| Ready-made templates (optional) | `spanstack templates` lists 6 opt-in full-stack apps (saas/store/booking/lms/helpdesk/social); `spanstack new my-app --template store` generates a complete frontend+backend built with Spanstack, standalone via `python3 run.py` — see [docs/templates.md](docs/templates.md). Default `spanstack new` is unchanged |
 | `examples/ai-chat` | AI demo: chat/stream/RAG/agent/usage endpoints + brand UI importing `@spanstack/ai` from `/sdk`; sample docs ingested at startup; local demo provider by default |
 
 Runtime dependencies: **none** — Spanstack is standard-library-first.

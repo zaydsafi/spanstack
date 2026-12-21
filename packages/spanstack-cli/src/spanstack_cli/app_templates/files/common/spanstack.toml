@@ -1,0 +1,9 @@
+# __APP_TITLE__ — generated from the Spanstack "__TEMPLATE_ID__" template.
+# Templates are optional starters: this app is yours to change.
+[app]
+name = "__APP_NAME__"
+template = "__TEMPLATE_ID__"
+
+[frontend]
+framework = "vanilla"
+directory = "frontend"

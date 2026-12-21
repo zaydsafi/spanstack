@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/frontend-js",
-  "version": "0.19.0-alpha",
+  "version": "0.20.0-alpha",
   "private": true,
   "type": "module",
   "description": "Spanstack frontend JS SDKs (unpublished; use file: references).",

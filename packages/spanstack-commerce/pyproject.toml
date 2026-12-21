@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-commerce"
-version = "0.19.0a0"
+version = "0.20.0a0"
 description = "Spanstack Commerce: products/variants/SKU, inventory reservations, cart, coupons, tax/shipping, checkout totals and order lifecycle"
 requires-python = ">=3.11"
 license = { text = "MIT" }

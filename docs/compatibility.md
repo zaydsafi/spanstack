@@ -127,6 +127,18 @@ is never stronger than its evidence column.
 | ML-lite (spanstack-ml) | TESTED | 0.18 TF-IDF/NB/kNN/regression/recommend/metrics known values | classical ML only; dense, small lexicons |
 | Spans tools (spanstack-spans-tools) | TESTED | 0.18 formatter idempotent on examples/linter/docgen tests | token-based formatter; name-based lint |
 
+## Templates
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| Ready-made templates CLI (spanstack templates / new --template) | TESTED | 0.20 registry/generation/CLI tests; default new unchanged | opt-in only; vendored standalone apps |
+| SaaS template (workspaces/roles/mock billing) | TESTED | 0.20 generated-app tests + real-HTTP smoke | billing MOCK (FakeGateway); single-process |
+| Store template (commerce storefront) | TESTED | 0.20 generated-app tests + real-HTTP smoke | no real payments; JSON document store |
+| Booking template (slots/appointments) | TESTED | 0.20 generated-app tests + real-HTTP smoke | resource timezones; single-process |
+| LMS template (courses/quizzes/certificates) | TESTED | 0.20 generated-app tests + real-HTTP smoke | text lessons; starter content |
+| Helpdesk template (tickets/SLA/CSAT) | TESTED | 0.20 generated-app tests + real-HTTP smoke | in-app notifications only |
+| Social template (feed/follow/mentions) | TESTED | 0.20 generated-app tests + real-HTTP smoke | fan-out on read; no media uploads |
+
 ## Versioning, deprecation, LTS
 
 Semver policy (applies from 1.0.0; alpha rules until then):

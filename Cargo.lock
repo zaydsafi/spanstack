@@ -138,11 +138,11 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "spanstack-compression"
-version = "0.19.0-alpha"
+version = "0.20.0-alpha"
 
 [[package]]
 name = "spanstack-native"
-version = "0.19.0-alpha"
+version = "0.20.0-alpha"
 dependencies = [
  "pyo3",
  "spanstack-compression",
@@ -152,11 +152,11 @@ dependencies = [
 
 [[package]]
 name = "spanstack-serialization"
-version = "0.19.0-alpha"
+version = "0.20.0-alpha"
 
 [[package]]
 name = "spanstack-watcher"
-version = "0.19.0-alpha"
+version = "0.20.0-alpha"
 
 [[package]]
 name = "syn"

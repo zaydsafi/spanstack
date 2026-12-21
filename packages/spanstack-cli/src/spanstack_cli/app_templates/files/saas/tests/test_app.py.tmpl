@@ -1,0 +1,222 @@
+# Tests for __APP_TITLE__ (SaaS template).  Run: python3 -m pytest tests -q
+from __future__ import annotations
+
+from conftest import auth_headers, login, register
+
+
+def test_health_frontend_and_sdk_serving(client):
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["data"]["template"] == "saas"
+    index = client.get("/")
+    assert index.status_code == 200
+    assert "__APP_TITLE__" in index.text
+    assert client.get("/main.js").status_code == 200
+    assert client.get("/shared.js").status_code == 200
+    assert client.get("/sdk/client/src/index.js").status_code == 200
+
+
+def test_register_login_and_me(client):
+    data = register(client, email="ada@example.com", name="Ada")
+    me = client.get("/api/me", headers=auth_headers(data))
+    assert me.status_code == 200
+    profile = me.json()["data"]["profile"]
+    assert profile["email"] == "ada@example.com"
+    # Bootstrap rule: first profile in a fresh install gets the admin
+    # role ("owner" for this template).
+    assert profile["role"] == "owner"
+    again = login(client, "ada@example.com", password="secret-password")
+    assert client.get("/api/me", headers=auth_headers(again)).status_code == 200
+    assert client.get("/api/me").status_code == 401
+
+
+def _workspace(client, headers, name="Acme"):
+    response = client.post("/api/workspaces", json_data={"name": name}, headers=headers)
+    assert response.status_code == 201, response.text
+    return response.json()["data"]["workspace"]
+
+
+def test_workspace_crud_dashboard_and_settings(client):
+    owner = auth_headers(register(client, email="owner@example.com"))
+    ws = _workspace(client, owner)
+    assert ws["my_role"] == "owner" and ws["plan_id"] == "free"
+
+    listed = client.get("/api/workspaces", headers=owner).json()["data"]["workspaces"]
+    assert [w["id"] for w in listed] == [ws["id"]]
+
+    dashboard = client.get(f"/api/workspaces/{ws['id']}/dashboard", headers=owner)
+    stats = dashboard.json()["data"]["stats"]
+    assert stats["members"] == 1 and stats["plan_name"] == "Free"
+    assert stats["activity_count"] >= 1
+
+    updated = client.patch(
+        f"/api/workspaces/{ws['id']}",
+        json_data={"name": "Acme Inc.", "description": "Widgets"},
+        headers=owner,
+    )
+    assert updated.json()["data"]["workspace"]["name"] == "Acme Inc."
+
+    activity = client.get(f"/api/workspaces/{ws['id']}/activity", headers=owner)
+    kinds = [a["kind"] for a in activity.json()["data"]["activity"]]
+    assert "workspace_created" in kinds and "settings_updated" in kinds
+
+    assert client.delete(f"/api/workspaces/{ws['id']}", headers=owner).status_code == 200
+    assert client.get(f"/api/workspaces/{ws['id']}", headers=owner).status_code == 404
+
+
+def test_invite_existing_user_role_change_and_remove(client):
+    owner = auth_headers(register(client, email="boss@example.com"))
+    teammate = register(client, email="mate@example.com", name="Mate")
+    mate = auth_headers(teammate)
+    client.get("/api/me", headers=mate)  # create profile so invite finds the user
+    ws = _workspace(client, owner)
+
+    invite = client.post(f"/api/workspaces/{ws['id']}/invites",
+                         json_data={"email": "mate@example.com", "role": "member"},
+                         headers=owner)
+    assert invite.status_code == 201
+    assert invite.json()["data"]["status"] == "added"
+    members = client.get(f"/api/workspaces/{ws['id']}/members", headers=mate)
+    assert {m["email"] for m in members.json()["data"]["members"]} == {
+        "boss@example.com", "mate@example.com"}
+
+    mate_id = client.get("/api/me", headers=mate).json()["data"]["profile"]["user_id"]
+    promoted = client.patch(f"/api/workspaces/{ws['id']}/members/{mate_id}",
+                            json_data={"role": "admin"}, headers=owner)
+    assert promoted.json()["data"]["member"]["role"] == "admin"
+
+    removed = client.delete(f"/api/workspaces/{ws['id']}/members/{mate_id}", headers=owner)
+    assert removed.status_code == 200
+    assert client.get(f"/api/workspaces/{ws['id']}", headers=mate).status_code == 404
+
+
+def test_pending_invite_accepted_on_register(client):
+    owner = auth_headers(register(client, email="founder@example.com"))
+    ws = _workspace(client, owner)
+    invite = client.post(f"/api/workspaces/{ws['id']}/invites",
+                         json_data={"email": "newbie@example.com"}, headers=owner)
+    assert invite.json()["data"]["status"] == "pending"
+
+    newbie = auth_headers(register(client, email="newbie@example.com", name="Newbie"))
+    accepted = client.post("/api/invites/accept-check", json_data={}, headers=newbie)
+    assert accepted.json()["data"]["accepted"][0]["workspace_id"] == ws["id"]
+    listed = client.get("/api/workspaces", headers=newbie).json()["data"]["workspaces"]
+    assert [w["id"] for w in listed] == [ws["id"]]
+    assert listed[0]["my_role"] == "member"
+
+
+def test_isolation_non_member_gets_404(client):
+    owner = auth_headers(register(client, email="a@example.com"))
+    outsider = auth_headers(register(client, email="b@example.com"))
+    ws = _workspace(client, owner, name="Private")
+    for path in ("", "/dashboard", "/members", "/activity", "/billing"):
+        response = client.get(f"/api/workspaces/{ws['id']}{path}", headers=outsider)
+        assert response.status_code == 404, path
+    assert client.get("/api/workspaces", headers=outsider).json()["data"]["workspaces"] == []
+
+
+def test_member_cannot_change_roles_billing_or_settings(client):
+    owner = auth_headers(register(client, email="lead@example.com"))
+    member_data = register(client, email="worker@example.com")
+    member = auth_headers(member_data)
+    client.get("/api/me", headers=member)
+    ws = _workspace(client, owner)
+    client.post(f"/api/workspaces/{ws['id']}/invites",
+                json_data={"email": "worker@example.com"}, headers=owner)
+    member_id = client.get("/api/me", headers=member).json()["data"]["profile"]["user_id"]
+
+    assert client.patch(f"/api/workspaces/{ws['id']}/members/{member_id}",
+                        json_data={"role": "admin"}, headers=member).status_code == 403
+    assert client.post(f"/api/workspaces/{ws['id']}/billing/checkout",
+                       json_data={"plan_id": "pro"}, headers=member).status_code == 403
+    assert client.post(f"/api/workspaces/{ws['id']}/billing/cancel",
+                       json_data={}, headers=member).status_code == 403
+    assert client.patch(f"/api/workspaces/{ws['id']}",
+                        json_data={"name": "Hijacked"}, headers=member).status_code == 403
+    assert client.post(f"/api/workspaces/{ws['id']}/invites",
+                       json_data={"email": "x@example.com"},
+                       headers=member).status_code == 403
+    # ...but members can read billing and leave.
+    assert client.get(f"/api/workspaces/{ws['id']}/billing",
+                      headers=member).status_code == 200
+    assert client.post(f"/api/workspaces/{ws['id']}/leave",
+                       json_data={}, headers=member).status_code == 200
+    assert client.get(f"/api/workspaces/{ws['id']}", headers=member).status_code == 404
+
+
+def test_mock_billing_checkout_and_cancel(client):
+    owner = auth_headers(register(client, email="payer@example.com"))
+    ws = _workspace(client, owner)
+    plans = client.get("/api/billing/plans", headers=owner).json()["data"]["plans"]
+    assert [p["id"] for p in plans] == ["free", "pro", "team"]
+    assert plans[1]["price_formatted"] == "$19.00"
+
+    checkout = client.post(f"/api/workspaces/{ws['id']}/billing/checkout",
+                           json_data={"plan_id": "pro"}, headers=owner)
+    assert checkout.status_code == 200, checkout.text
+    data = checkout.json()["data"]
+    assert data["mock"] is True
+    assert data["checkout"]["payment_status"] == "paid"
+    assert data["checkout"]["amount_total_cents"] == 1900
+    assert data["subscription"]["plan_id"] == "pro"
+    assert data["subscription"]["status"] == "active"
+    assert data["subscription"]["gateway_subscription_id"].startswith("sub_test_")
+
+    billing = client.get(f"/api/workspaces/{ws['id']}/billing", headers=owner)
+    assert billing.json()["data"]["plan"]["name"] == "Pro"
+
+    cancelled = client.post(f"/api/workspaces/{ws['id']}/billing/cancel",
+                            json_data={}, headers=owner)
+    assert cancelled.json()["data"]["subscription"]["plan_id"] == "free"
+    assert cancelled.json()["data"]["subscription"]["status"] == "canceled"
+    # Cancelling again conflicts.
+    assert client.post(f"/api/workspaces/{ws['id']}/billing/cancel",
+                       json_data={}, headers=owner).status_code == 409
+
+
+def test_validation_errors(client):
+    owner = auth_headers(register(client, email="valid@example.com"))
+    bad = client.post("/api/workspaces", json_data={"name": ""}, headers=owner)
+    assert bad.status_code == 422
+    assert "name" in bad.json()["errors"]
+    ws = _workspace(client, owner)
+    bad_invite = client.post(f"/api/workspaces/{ws['id']}/invites",
+                             json_data={"email": "not-an-email"}, headers=owner)
+    assert bad_invite.status_code == 422
+    bad_plan = client.post(f"/api/workspaces/{ws['id']}/billing/checkout",
+                           json_data={"plan_id": "enterprise"}, headers=owner)
+    assert bad_plan.status_code == 422
+    # Mass assignment is ignored: owner_id cannot be set by the client.
+    sneaky = client.post("/api/workspaces",
+                         json_data={"name": "Sneaky", "owner_id": 99999}, headers=owner)
+    assert sneaky.json()["data"]["workspace"]["owner_id"] != 99999
+
+
+def test_notifications_on_invite_and_role_change(client):
+    owner = auth_headers(register(client, email="notify-owner@example.com"))
+    mate = auth_headers(register(client, email="notify-mate@example.com"))
+    client.get("/api/me", headers=mate)
+    ws = _workspace(client, owner)
+    client.post(f"/api/workspaces/{ws['id']}/invites",
+                json_data={"email": "notify-mate@example.com"}, headers=owner)
+    notes = client.get("/api/notifications", headers=mate).json()["data"]
+    assert notes["unread"] >= 1
+    assert any("added to" in n["body"] for n in notes["notifications"])
+
+
+def test_seed_demo_login_and_workspace(demo_client):
+    owner = auth_headers(login(demo_client, "owner@demo.local"))
+    me = demo_client.get("/api/me", headers=owner).json()["data"]["profile"]
+    assert me["role"] == "owner"
+    workspaces = demo_client.get("/api/workspaces", headers=owner).json()["data"]["workspaces"]
+    assert len(workspaces) == 1
+    assert workspaces[0]["name"] == "Demo Workspace"
+    assert workspaces[0]["member_count"] == 2
+
+    member = auth_headers(login(demo_client, "member@demo.local"))
+    member_me = demo_client.get("/api/me", headers=member).json()["data"]["profile"]
+    assert member_me["role"] == "member"
+    dashboard = demo_client.get(
+        f"/api/workspaces/{workspaces[0]['id']}/dashboard", headers=member)
+    assert dashboard.status_code == 200
+    assert dashboard.json()["data"]["stats"]["activity_count"] >= 3

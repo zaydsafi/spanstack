@@ -46,7 +46,7 @@ from spanstack_ml.text import (
     tokenize,
 )
 
-__version__ = "0.19.0-alpha"
+__version__ = "0.20.0-alpha"
 
 __all__ = [
     "LEXICONS",

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-realtime"
-version = "0.19.0a0"
+version = "0.20.0a0"
 description = "Spanstack Realtime: public/private/presence channel pub/sub, in-memory broker, WebSocket + SSE helpers"
 requires-python = ">=3.11"
 license = { text = "MIT" }

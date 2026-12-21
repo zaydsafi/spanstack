@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 0.20.0-alpha — Optional ready-made templates
+
+Six OPTIONAL full-stack app templates (opt-in only; default
+`spanstack new` unchanged). `spanstack templates` lists them;
+`spanstack new <name> --template <id>` generates a complete app whose
+frontend and backend are both built with Spanstack, standalone via
+vendored framework + `python3 run.py`. Docs: docs/templates.md.
+Still alpha, not production-ready.
+
+- Templates: saas (workspaces/teams/roles, dashboard, settings, mock
+  billing via payments FakeGateway, notifications), store (commerce
+  catalog/cart/coupons/checkout/orders + admin), booking (services/
+  resources/availability/slot picker/cancel/admin schedule), lms
+  (courses/lessons/enrollment/progress/quizzes/certificates),
+  helpdesk (tickets/agent queue/internal notes/SLA/CSAT), social
+  (profiles/follow/feed/likes/comments/bookmarks/mentions).
+- Shared shell: auth (scrypt/JWT/refresh), validation, SQLite
+  persistence, security headers/CORS/rate limiting, brand UI with
+  language switcher en/es/ar/fa + RTL, seeded demo option
+  (SPANSTACK_SEED_DEMO=1), generated tests included.
+- Honest limits: mock billing, single-process, JSON document store,
+  bootstrap admin role, in-app notifications only.
+
 ## 0.19.0-alpha — Global release
 
 Spanstack is a global framework, built for developers everywhere.

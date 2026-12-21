@@ -53,7 +53,7 @@ from spanstack_forms.wizard import (
     WizardStep,
 )
 
-__version__ = "0.19.0-alpha"
+__version__ = "0.20.0-alpha"
 
 __all__ = [
     "ACTION_FIELD",

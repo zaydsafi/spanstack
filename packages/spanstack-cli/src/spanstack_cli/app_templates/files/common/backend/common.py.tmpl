@@ -1,0 +1,380 @@
+# Shared shell for the __TEMPLATE_TITLE__ template (__APP_NAME__).
+#
+# Built with Spanstack: spanstack-core Application + spanstack-auth
+# (register/login/refresh/logout, scrypt hashing, JWT) +
+# spanstack-database/orm (SQLite) + spanstack-validation +
+# spanstack-http middleware (security headers, CORS, rate limiting) +
+# spanstack-frontend static serving.  Template data lives in a small
+# JSON document store on the same SQLite database (table app_kv), so
+# everything persists across restarts in one file.
+#
+# Environment:
+#   DATABASE_URL           default: data/app.sqlite3 next to the app
+#   SPANSTACK_AUTH_SECRET  set in production (tokens survive restarts)
+#   SPANSTACK_ENV          default "development"
+#   SPANSTACK_SEED_DEMO    "1" seeds demo accounts/data (local demo only)
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+import secrets
+import sqlite3
+import threading
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from spanstack_auth import AuthConfig, User, current_user, hash_password, mount_auth
+from spanstack_core import Application
+from spanstack_database import Database
+from spanstack_frontend import mount_frontend
+from spanstack_http import (
+    CORSMiddleware,
+    JSONResponse,
+    RateLimitMiddleware,
+    Request,
+    Response,
+    SecurityHeadersMiddleware,
+)
+from spanstack_orm import Model
+from spanstack_validation import Schema, String, ValidationError
+
+APP_NAME = "__APP_NAME__"
+APP_TITLE = "__APP_TITLE__"
+TEMPLATE_ID = "__TEMPLATE_ID__"
+
+BASE_DIR = Path(__file__).resolve().parent
+APP_DIR = BASE_DIR.parent
+FRONTEND_DIR = APP_DIR / "frontend"
+SDK_DIR = APP_DIR / "sdk"
+DATA_DIR = APP_DIR / "data"
+
+
+def now_iso() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}_{secrets.token_hex(6)}"
+
+
+def success(data: Any, status: int = 200) -> JSONResponse:
+    return JSONResponse({"success": True, "data": data}, status_code=status)
+
+
+def failure(status: int, message: str, errors: dict[str, list[str]] | None = None) -> JSONResponse:
+    body: dict[str, Any] = {"success": False, "error": {"status": status, "message": message}}
+    if errors is not None:
+        body["errors"] = errors
+    return JSONResponse(body, status_code=status)
+
+
+async def body(request: Request) -> dict[str, Any]:
+    try:
+        data = await request.json()
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def validate(schema: Schema, data: dict[str, Any]) -> tuple[dict[str, Any], JSONResponse | None]:
+    try:
+        return schema.validate(data), None
+    except ValidationError as exc:
+        return {}, failure(422, "Validation failed", exc.errors)
+
+
+class Store:
+    """JSON document store on SQLite (one row per collection/key).
+
+    Single-process friendly: a lock serializes access.  Swap this for
+    ORM models when you outgrow the template (see README).
+    """
+
+    def __init__(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(str(path), check_same_thread=False)
+        self._conn.execute(
+            "CREATE TABLE IF NOT EXISTS app_kv ("
+            "collection TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, "
+            "PRIMARY KEY (collection, key))"
+        )
+        self._conn.commit()
+        self._lock = threading.RLock()
+
+    def get(self, collection: str, key: str, default: Any = None) -> Any:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT value FROM app_kv WHERE collection = ? AND key = ?",
+                (collection, key),
+            ).fetchone()
+        return json.loads(row[0]) if row else default
+
+    def put(self, collection: str, key: str, value: Any) -> Any:
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO app_kv (collection, key, value) VALUES (?, ?, ?) "
+                "ON CONFLICT(collection, key) DO UPDATE SET value = excluded.value",
+                (collection, key, json.dumps(value)),
+            )
+            self._conn.commit()
+        return value
+
+    def delete(self, collection: str, key: str) -> bool:
+        with self._lock:
+            cursor = self._conn.execute(
+                "DELETE FROM app_kv WHERE collection = ? AND key = ?", (collection, key)
+            )
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def all(self, collection: str) -> dict[str, Any]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT key, value FROM app_kv WHERE collection = ?", (collection,)
+            ).fetchall()
+        return {key: json.loads(value) for key, value in rows}
+
+    def values(self, collection: str) -> list[Any]:
+        return list(self.all(collection).values())
+
+    def count(self, collection: str) -> int:
+        return len(self.all(collection))
+
+
+def _sqlite_path(database_url: str) -> Path:
+    if database_url.startswith("sqlite:///"):
+        return Path(database_url[len("sqlite:///") :])
+    if database_url.startswith("sqlite://"):
+        return Path(database_url[len("sqlite://") :])
+    return DATA_DIR / "app.sqlite3"
+
+
+@dataclass
+class Base:
+    """Everything a template backend needs from the shared shell."""
+
+    app: Application
+    auth: Any
+    db: Database
+    store: Store
+    require_auth: list[Any]
+    default_role: str = "member"
+    admin_role: str = "admin"
+    seed_demo: bool = False
+    _static_mounted: bool = field(default=False, repr=False)
+
+    # -- identity / profiles -------------------------------------------
+    def user_id(self, request: Request) -> int | None:
+        user = current_user(request)
+        return getattr(user, "id", None) if user is not None else None
+
+    def profile(self, request: Request) -> dict[str, Any] | None:
+        """The caller's profile, created lazily on first use.
+
+        Bootstrap rule (documented in the README): the very first
+        profile in a fresh install receives the admin role so the app
+        is usable without seed data; everyone after gets the default
+        role.  Seeded demo admins therefore keep their role.
+        """
+        user = current_user(request)
+        if user is None:
+            return None
+        return self.ensure_profile(user.id, user.name, user.email)
+
+    def ensure_profile(
+        self, user_id: int, name: str, email: str, role: str | None = None
+    ) -> dict[str, Any]:
+        existing = self.store.get("profiles", str(user_id))
+        if existing is not None:
+            if role is not None and existing.get("role") != role:
+                existing["role"] = role
+                self.store.put("profiles", str(user_id), existing)
+            return existing
+        if role is None:
+            role = self.admin_role if self.store.count("profiles") == 0 else self.default_role
+        profile = {
+            "user_id": user_id,
+            "name": name,
+            "email": email,
+            "role": role,
+            "display_name": name,
+            "bio": "",
+            "created_at": now_iso(),
+        }
+        return self.store.put("profiles", str(user_id), profile)
+
+    def public_user(self, user_id: int | str) -> dict[str, Any]:
+        profile = self.store.get("profiles", str(user_id))
+        if profile is None:
+            return {"user_id": int(user_id), "name": "User", "display_name": "User"}
+        return {
+            "user_id": profile["user_id"],
+            "name": profile["name"],
+            "display_name": profile.get("display_name") or profile["name"],
+            "bio": profile.get("bio", ""),
+            "role": profile["role"],
+        }
+
+    def require_role(
+        self, request: Request, *roles: str
+    ) -> tuple[dict[str, Any] | None, JSONResponse | None]:
+        profile = self.profile(request)
+        if profile is None:
+            return None, failure(401, "Authentication required")
+        if roles and profile["role"] not in roles:
+            return None, failure(403, "You do not have permission to do that")
+        return profile, None
+
+    def seed_user(self, email: str, name: str, password: str, role: str) -> int:
+        """Create a demo account if absent (hashed password, profile)."""
+        user = User.query().where("email", email).first()
+        if user is None:
+            user = User.create(name=name, email=email, password_hash=hash_password(password))
+        self.ensure_profile(user.id, name, email, role=role)
+        return int(user.id)
+
+    # -- notifications --------------------------------------------------
+    def notify(self, user_id: int | str, title: str, text: str, kind: str = "info") -> None:
+        note = {
+            "id": new_id("note"),
+            "user_id": int(user_id),
+            "title": title,
+            "body": text,
+            "kind": kind,
+            "read": False,
+            "created_at": now_iso(),
+        }
+        self.store.put("notifications", note["id"], note)
+
+    def notifications_for(self, user_id: int) -> list[dict[str, Any]]:
+        notes = [n for n in self.store.values("notifications") if n["user_id"] == user_id]
+        return sorted(notes, key=lambda n: n["created_at"], reverse=True)
+
+    # -- static ---------------------------------------------------------
+    def mount_static(self) -> None:
+        """Serve /sdk/... and the frontend. Call LAST, after API routes."""
+        if self._static_mounted:
+            return
+        self._static_mounted = True
+        app = self.app
+
+        @app.get("/sdk/{path:path}")
+        async def serve_sdk(path: str) -> Response:
+            root = SDK_DIR.resolve()
+            candidate = (root / path.lstrip("/")).resolve()
+            if (candidate != root and root not in candidate.parents) or not candidate.is_file():
+                return failure(404, "Not Found")
+            media_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+            if candidate.suffix == ".js":
+                media_type = "text/javascript; charset=utf-8"
+            return Response(
+                candidate.read_bytes(),
+                headers={"content-type": media_type, "cache-control": "no-cache"},
+            )
+
+        mount_frontend(app, FRONTEND_DIR)
+
+
+def create_base(
+    *,
+    database_url: str | None = None,
+    secret: str | None = None,
+    env: str | None = None,
+    seed_demo: bool | None = None,
+    default_role: str = "member",
+    admin_role: str = "admin",
+) -> Base:
+    env = env or os.environ.get("SPANSTACK_ENV", "development")
+    database_url = database_url or os.environ.get(
+        "DATABASE_URL", f"sqlite:///{DATA_DIR / 'app.sqlite3'}"
+    )
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    db = Database(database_url)
+    Model.set_database(db)
+
+    app = Application(APP_NAME, env=env)
+    # Bearer-token API (no auth cookies), so CSRF does not apply.
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(CORSMiddleware, allow_origins=["*"])
+    app.add_middleware(RateLimitMiddleware, limit=600, window=60)
+
+    auth = mount_auth(
+        app,
+        db,
+        config=AuthConfig(
+            secret=secret if secret is not None else os.environ.get("SPANSTACK_AUTH_SECRET"),
+            env=env,
+            send_verification_email=False,
+        ),
+    )
+    if seed_demo is None:
+        seed_demo = os.environ.get("SPANSTACK_SEED_DEMO") == "1"
+    base = Base(
+        app=app,
+        auth=auth,
+        db=db,
+        store=Store(_sqlite_path(database_url)),
+        require_auth=[auth.require_auth()],
+        default_role=default_role,
+        admin_role=admin_role,
+        seed_demo=seed_demo,
+    )
+
+    @app.get("/api/health")
+    async def health() -> JSONResponse:
+        return success({"status": "ok", "app": APP_NAME, "template": TEMPLATE_ID})
+
+    @app.get("/api/me", middleware=base.require_auth)
+    async def me(request: Request) -> JSONResponse:
+        profile = base.profile(request)
+        return success({"profile": profile})
+
+    @app.patch("/api/me", middleware=base.require_auth)
+    async def update_me(request: Request) -> JSONResponse:
+        profile = base.profile(request)
+        data, error = validate(
+            Schema(
+                {
+                    "display_name": String(required=False, min_length=1, max_length=80),
+                    "bio": String(required=False, max_length=300),
+                }
+            ),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        profile.update(data)
+        base.store.put("profiles", str(profile["user_id"]), profile)
+        return success({"profile": profile})
+
+    @app.get("/api/notifications", middleware=base.require_auth)
+    async def notifications(request: Request) -> JSONResponse:
+        notes = base.notifications_for(base.user_id(request) or 0)
+        return success(
+            {"notifications": notes, "unread": sum(1 for n in notes if not n["read"])}
+        )
+
+    @app.post("/api/notifications/{id}/read", middleware=base.require_auth)
+    async def read_notification(request: Request, id: str) -> JSONResponse:
+        note = base.store.get("notifications", id)
+        if note is None or note["user_id"] != base.user_id(request):
+            return failure(404, "Notification not found")
+        note["read"] = True
+        base.store.put("notifications", id, note)
+        return success({"notification": note})
+
+    @app.post("/api/notifications/read-all", middleware=base.require_auth)
+    async def read_all_notifications(request: Request) -> JSONResponse:
+        for note in base.notifications_for(base.user_id(request) or 0):
+            if not note["read"]:
+                note["read"] = True
+                base.store.put("notifications", note["id"], note)
+        return success({"ok": True})
+
+    app.state["db"] = db
+    app.state["auth"] = auth
+    app.state["base"] = base
+    return base

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-social"
-version = "0.19.0a0"
+version = "0.20.0a0"
 description = "Spanstack Social: follows, typed reactions, bookmarks, mentions, fan-out-on-read feed, blocks/mutes, private accounts"
 requires-python = ">=3.11"
 license = { text = "MIT" }
