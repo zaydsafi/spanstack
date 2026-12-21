@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-importexport"
-version = "0.16.0a0"
+version = "0.17.0a0"
 description = "Spanstack Import/Export: streaming CSV/JSON/NDJSON import with validation reports and streaming export"
 requires-python = ">=3.11"
 license = { text = "MIT" }

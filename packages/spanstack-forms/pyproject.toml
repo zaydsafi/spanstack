@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-forms"
+version = "0.17.0a0"
+description = "Spanstack Forms: declarative form schemas, UI-kit HTML rendering, validation binding, multi-step wizards, CSRF and submission storage/export"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["spanstack-ui"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_forms"]
+
+[tool.uv.sources]
+spanstack-ui = { workspace = true }
+
+[tool.ruff]
+line-length = 100

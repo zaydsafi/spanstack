@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-uploads"
+version = "0.17.0a0"
+description = "Spanstack Uploads: resumable chunked upload protocol with disk-backed sessions, per-chunk and total SHA-256 verification, expiry cleanup and a plain-ESM JS client"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design. spanstack-storage is integrated through a
+# structural protocol (ObjectStore), not a hard dependency.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_uploads"]
+
+[tool.ruff]
+line-length = 100

@@ -37,7 +37,7 @@ from spanstack_orm.model import (
     model_binder,
 )
 
-__version__ = "0.16.0-alpha"
+__version__ = "0.17.0-alpha"
 
 __all__ = [
     "BelongsTo",

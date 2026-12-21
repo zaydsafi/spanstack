@@ -8,7 +8,7 @@
 
 <p align="center">
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
-  Version 0.16.0-alpha · Advanced features batch — alpha, not production-ready
+  Version 0.17.0-alpha · Advanced features batch 3 — alpha, not production-ready
 </p>
 
 ---
@@ -424,7 +424,7 @@ uv run spanstack tenant create acme --name "Acme Inc"
 uv run spanstack audit verify
 uv run spanstack keys create ci --scope notes.read
 uv run spanstack sso            # honest SSO matrix (mock-tested / subset / planned)
-uv run spanstack doctor         # now checks 41 packages
+uv run spanstack doctor         # now checks 51 packages
 ```
 
 External identity providers are **mock-tested, never live-verified**;
@@ -465,6 +465,16 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-importexport` | Streaming CSV/JSON/NDJSON import/export, validation reports |
 | `packages/spanstack-pwa` | Manifest/service-worker generators, offline fallback, VAPID push helpers |
 | `packages/spanstack-ui` | Accessible server-rendered UI components, brand CSS dark/light, showcase |
+| `packages/spanstack-analytics` | Event analytics: sessions, funnels, retention, UTM, privacy modes |
+| `packages/spanstack-experiments` | A/B/n experiments, flag targeting, significance tests |
+| `packages/spanstack-errors` | Error tracking: grouping, lifecycle, Sentry-envelope subset |
+| `packages/spanstack-backup` | Backup/restore: checksums, encryption, retention, CLI |
+| `packages/spanstack-uploads` | Resumable chunked uploads + JS client |
+| `packages/spanstack-geo` | Geo: geohash, distance, GeoJSON, radius queries |
+| `packages/spanstack-calendar` | Calendar: RRULE subset, iCalendar, free-busy |
+| `packages/spanstack-seo` | SEO: sitemap, robots, meta/JSON-LD, audit |
+| `packages/spanstack-forms` | Declarative form builder, wizard, CSRF, submissions |
+| `packages/spanstack-admin` | Model-driven CRUD admin with permissions/audit |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
 | `packages/spanstack-orm` | Models/fields/casting, mass-assignment guard, relationships (belongs/has/many-to-many/polymorphic), eager loading, soft deletes, events, optimistic locking, UUID/ULID keys |
@@ -494,6 +504,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `examples/enterprise-saas` | Two isolated tenants, mock SSO, MFA, API keys, audit verify, admin panel over HTTP |
 | `examples/marketplace-demo` | Publish sample plugin to local registry, search, install (checksum+signature), enable, hooks fire |
 | `examples/plugins` | Sample plugins: hello-world, audit-logger, custom visual component |
+| `examples/advanced` / `advanced2` / `advanced3` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin |
 | `examples/ai-chat` | AI demo: chat/stream/RAG/agent/usage endpoints + brand UI importing `@spanstack/ai` from `/sdk`; sample docs ingested at startup; local demo provider by default |
 
 Runtime dependencies: **none** — Spanstack is standard-library-first.

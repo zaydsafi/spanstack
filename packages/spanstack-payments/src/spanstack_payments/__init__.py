@@ -36,7 +36,7 @@ from .models import (
 from .stripe_adapter import MockTransport, StripeAdapter
 from .webhooks import EventStore, WebhookHandler, sign_payload, verify_stripe_signature
 
-__version__ = "0.16.0-alpha"
+__version__ = "0.17.0-alpha"
 
 __all__ = [
     "TEST_CARDS",

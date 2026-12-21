@@ -1,4 +1,4 @@
-# Advanced features (0.16.0-alpha)
+# Advanced features
 
 - [graphql](graphql.md)
 - [search](search.md)
@@ -21,3 +21,12 @@ Example: `examples/advanced` (GraphQL + search + i18n + idempotency + health).
   [importexport](importexport.md) · [pwa](pwa.md) · [ui](ui.md)
 
 Example: `examples/advanced2` (realtime + notifications + UI kit).
+
+## Batch 3 (0.17.0-alpha)
+
+- [analytics](analytics.md) · [experiments](experiments.md) ·
+  [errors](errors.md) · [backup](backup.md) · [uploads](uploads.md) ·
+  [geo](geo.md) · [calendar](calendar.md) · [seo](seo.md) ·
+  [forms](forms.md) · [admin](admin.md)
+
+Example: `examples/advanced3` (analytics + forms + admin).

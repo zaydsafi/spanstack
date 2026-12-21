@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: advanced-features batch 2 (2026-12-21), version 0.16.0-alpha. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: advanced-features batch 3 (2026-12-21), version 0.17.0-alpha (51 Python packages). CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -403,3 +403,19 @@ fastest-framework claim is made (brief §4.4).
 | PWA (`spanstack-pwa`): manifest + service-worker generators, offline fallback, head tags, VAPID/push helpers | TESTED (SW node --check; push TESTED-MOCK, no aes128gcm encryption) |
 | UI kit (`spanstack-ui`): accessible server-rendered components, brand CSS dark/light, showcase page | TESTED (render + a11y assertions) |
 | Example `examples/advanced2` (realtime + notifications + UI kit) | TESTED |
+
+## Advanced features batch 3 (0.17.0-alpha)
+
+| Feature | Status |
+| --- | --- |
+| Analytics (`spanstack-analytics`): events/pageviews, sessions, funnels, retention cohorts, UTM, privacy (IP anonymize/DNT/cookieless), dashboard aggregates, SQLite store | TESTED (aggregation in-memory over queried events) |
+| Experiments (`spanstack-experiments`): A/B/n, deterministic bucketing, flag targeting/rollout, exposure/conversion, z-test + chi-square | TESTED vs known statistical values (tracking in-memory) |
+| Error tracking (`spanstack-errors`): capture, breadcrumbs, fingerprint grouping, lifecycle/regression, alert hooks, ASGI middleware | TESTED; Sentry envelope ingest SUBSET (not a Sentry server) |
+| Backup (`spanstack-backup`): SQLite + file-tree snapshots, SHA-256 manifest, retention rotation, encrypted archives, verified restore, CLI | TESTED round-trip (stdlib crypto construction, unaudited; manifest plaintext) |
+| Chunked uploads (`spanstack-uploads`): resumable init/chunk/complete/abort, per-chunk + total checksums, expiry, storage protocol, JS client | TESTED incl. resume-after-restart (single-process lock) |
+| Geo (`spanstack-geo`): haversine/bearing, geohash, bbox, point-in-polygon, GeoJSON, SQLite radius queries | TESTED; timezone-by-coordinates coarse SUBSET (~37 boxes, None outside) |
+| Calendar (`spanstack-calendar`): events, RRULE expansion, iCalendar import/export, free-busy, reminders | TESTED; RRULE SUBSET matrix in docs/calendar.md |
+| SEO (`spanstack-seo`): sitemap/index, robots.txt, meta/OG/Twitter, JSON-LD, audit checks | TESTED (audit takes caller-supplied facts) |
+| Form builder (`spanstack-forms`): declarative schema, UI-kit rendering, validation, wizard, conditional fields, CSRF, submission storage/export | TESTED incl. XSS escaping |
+| Admin generator (`spanstack-admin`): model-driven CRUD, search/filter/sort/paginate, bulk actions, per-resource permissions, audit, dashboard | TESTED incl. permission denial (no built-in auth — supply callback) |
+| Example `examples/advanced3` (analytics + forms + admin) | TESTED |

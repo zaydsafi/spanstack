@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-calendar"
+version = "0.17.0a0"
+description = "Spanstack Calendar: events, RRULE-subset recurrence, iCalendar (.ics) import/export, free/busy and reminders"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_calendar"]
+
+[tool.ruff]
+line-length = 100

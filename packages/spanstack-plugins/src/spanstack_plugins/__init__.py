@@ -32,7 +32,7 @@ from spanstack_plugins.manifest import (
 )
 from spanstack_plugins.version import Version, satisfies
 
-__version__ = "0.16.0-alpha"
+__version__ = "0.17.0-alpha"
 
 __all__ = [
     "ENTRY_POINT_GROUP",

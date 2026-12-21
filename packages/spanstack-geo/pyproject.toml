@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-geo"
+version = "0.17.0a0"
+description = "Spanstack Geo: haversine/bearing/destination, geohash, bounding boxes, point-in-polygon, GeoJSON helpers, SQLite radius queries and a coarse timezone-by-coordinates subset"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design (sqlite3 included).
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_geo"]
+
+[tool.ruff]
+line-length = 100

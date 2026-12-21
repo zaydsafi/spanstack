@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.16.0-alpha)
+# Known Limitations (consolidated, 0.17.0-alpha)
 
-Spanstack is **0.16.0-alpha** (31 Python packages). Nothing here is production-ready, published,
+Spanstack is **0.17.0-alpha** (51 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -72,3 +72,23 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
   table, not full CLDR.
 - PWA push has no RFC 8291 payload encryption or HTTP delivery.
 - UI kit has no hydration; native HTML + small tabs script.
+
+## Batch 3 limits (0.17.0-alpha)
+
+- Analytics aggregation is in-memory over queried events; no bot
+  filtering/geo/streaming. Experiments tracking is in-memory; no
+  sequential-testing correction.
+- Error tracking: Sentry envelope ingest is a SUBSET (event items
+  only); single-process stores; breadcrumbs/scope tracker-global.
+- Backup encryption is a documented stdlib construction (scrypt +
+  HMAC-CTR + encrypt-then-MAC), unaudited, not a standardized AEAD;
+  manifest stays plaintext; no incremental/remote backups.
+- Chunked uploads: per-manager lock only; expiry reaped on access.
+- Geo: spherical earth (~0.5% vs geodesic); timezone lookup is a
+  coarse rectangle dataset, wrong near borders, None outside coverage.
+- Calendar RRULE is a subset (no BYSETPOS/BYWEEKNO/BYMONTH/WKST);
+  weeks start Monday.
+- SEO audit does not fetch/parse HTML; sitemap 50MB limit unenforced.
+- Forms: no client-side conditional toggling; wizard state must stay
+  server-side. Admin: no built-in auth (permission callback required
+  for safety); list operations run in Python over repository records.

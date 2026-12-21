@@ -25,7 +25,7 @@ from spanstack_queues.core import (
     parse_cron,
 )
 
-__version__ = "0.16.0-alpha"
+__version__ = "0.17.0-alpha"
 
 __all__ = [
     "COMPLETED",

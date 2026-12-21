@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-admin"
+version = "0.17.0a0"
+description = "Spanstack Admin: model-driven CRUD admin over dict-record repositories, with search/filter/sort/pagination, permissions, bulk actions, audit log and dashboard"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "spanstack-forms",
+    "spanstack-http",
+    "spanstack-routing",
+    "spanstack-ui",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_admin"]
+
+[tool.uv.sources]
+spanstack-forms = { workspace = true }
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }
+spanstack-ui = { workspace = true }
+
+[tool.ruff]
+line-length = 100

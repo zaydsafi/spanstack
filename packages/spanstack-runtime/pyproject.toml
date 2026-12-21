@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-runtime"
-version = "0.16.0a0"
+version = "0.17.0a0"
 description = "Spanstack runtime utilities with optional Rust native acceleration"
 requires-python = ">=3.11"
 license = { text = "MIT" }

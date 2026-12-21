@@ -106,6 +106,16 @@ is never stronger than its evidence column.
 | Import/export (spanstack-importexport) | TESTED | 0.16 streaming/report tests | JSON import whole-document |
 | PWA (spanstack-pwa) | TESTED | 0.16 manifest/SW node --check tests | push TESTED-MOCK, no payload encryption |
 | UI kit (spanstack-ui) | TESTED | 0.16 render/a11y tests | no hydration |
+| Analytics (spanstack-analytics) | TESTED | 0.17 events/sessions/funnel/retention/privacy tests | in-memory aggregation |
+| Experiments (spanstack-experiments) | TESTED | 0.17 bucketing/flags/z-test/chi-square known values | in-memory tracking |
+| Error tracking (spanstack-errors) | SUBSET | 0.17 grouping/lifecycle/Sentry-envelope subset tests | not a Sentry server |
+| Backup (spanstack-backup) | TESTED | 0.17 round-trip/checksum/encryption/rotation tests | stdlib crypto construction, unaudited |
+| Chunked uploads (spanstack-uploads) | TESTED | 0.17 resume/checksum/expiry + JS client tests | single-process lock |
+| Geo (spanstack-geo) | SUBSET | 0.17 geohash/distance/GeoJSON/SQLite radius tests | timezone coarse subset; spherical earth |
+| Calendar (spanstack-calendar) | SUBSET | 0.17 RRULE/ICS/free-busy/DST tests | RRULE subset matrix in docs |
+| SEO (spanstack-seo) | TESTED | 0.17 sitemap/robots/meta/JSON-LD/audit tests | audit takes caller facts |
+| Form builder (spanstack-forms) | TESTED | 0.17 schema/render/wizard/CSRF/XSS tests | no client JS toggling |
+| Admin generator (spanstack-admin) | TESTED | 0.17 CRUD/search/bulk/permission/audit tests | no built-in auth; supply permission callback |
 
 ## Versioning, deprecation, LTS
 

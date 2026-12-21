@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-experiments"
+version = "0.17.0a0"
+description = "Spanstack Experiments: A/B/n tests, deterministic bucketing, feature-flag targeting and pure-Python significance tests"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_experiments"]
+
+[tool.ruff]
+line-length = 100

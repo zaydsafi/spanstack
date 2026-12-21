@@ -1,4 +1,4 @@
-# Roadmap Beyond 0.16.0-alpha
+# Roadmap Beyond 0.17.0-alpha
 
 All 12 brief milestones are implemented at alpha quality. Everything
 below is PLANNED — none of it exists yet.
@@ -22,7 +22,7 @@ below is PLANNED — none of it exists yet.
 - Hosted package registry + marketplace with public-key signing,
   plugin sandboxing, abuse/moderation process.
 - Language: IR/optimization, native/WASM backends, user generics.
-- Database visual manager, gRPC, SEO toolkit; GraphQL subscriptions/interfaces, i18n Jalali/ICU.
+- Database visual manager, gRPC; GraphQL subscriptions/interfaces, i18n Jalali/ICU; analytics/experiments persistence, Sentry-server parity, backup AEAD + remote storage, geo boundary dataset, full RRULE.
 - LTS policy, deprecation cycle enforcement, upgrade automation.
 
 Versioning follows semver; alpha releases may break APIs. See

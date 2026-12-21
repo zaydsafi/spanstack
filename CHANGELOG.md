@@ -10,6 +10,36 @@
   locally and in CI (Frontend run #1 green 2026-12-21, 50798652370).
   `node_modules/` and the JS workspace lockfile are now gitignored.
 
+## 0.17.0-alpha — Advanced features batch 3
+
+Ten new packages (51 total), stdlib-first, honest labels; still alpha,
+not production-ready, not published. Docs: docs/advanced.md.
+
+- Analytics (`spanstack-analytics`, TESTED): events/pageviews,
+  sessions, funnels, retention cohorts, UTM, privacy modes
+  (IP anonymize, DNT, cookieless), dashboard aggregates, SQLite store.
+- Experiments (`spanstack-experiments`, TESTED): A/B/n, deterministic
+  bucketing, flag targeting/rollout, exposure/conversion, z-test and
+  chi-square vs known values.
+- Error tracking (`spanstack-errors`, TESTED; Sentry ingest SUBSET):
+  capture, breadcrumbs, fingerprint grouping, lifecycle/regression,
+  alert hooks, ASGI middleware.
+- Backup (`spanstack-backup`, TESTED): SQLite/file snapshots, SHA-256
+  manifest, retention rotation, encrypted archives, verified restore, CLI.
+- Chunked uploads (`spanstack-uploads`, TESTED): resumable protocol,
+  per-chunk/total checksums, expiry, storage protocol, JS client.
+- Geo (`spanstack-geo`, TESTED; timezone SUBSET): haversine/bearing,
+  geohash, bbox, point-in-polygon, GeoJSON, SQLite radius queries.
+- Calendar (`spanstack-calendar`, SUBSET): RRULE subset expansion,
+  iCalendar import/export, free-busy, reminders.
+- SEO (`spanstack-seo`, TESTED): sitemap/index, robots.txt,
+  meta/OG/Twitter, JSON-LD, audit checks.
+- Form builder (`spanstack-forms`, TESTED): declarative schema,
+  rendering, validation, wizard, conditional fields, CSRF, submissions.
+- Admin generator (`spanstack-admin`, TESTED): model-driven CRUD,
+  search/filter/sort/paginate, bulk actions, permissions, audit.
+- Example `examples/advanced3` (analytics + forms + admin).
+
 ## 0.16.0-alpha — Advanced features batch 2
 
 Ten new packages (41 total) + `@spanstack/realtime` JS SDK, stdlib-first,

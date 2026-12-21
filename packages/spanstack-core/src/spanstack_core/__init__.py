@@ -8,7 +8,7 @@ from spanstack_core.logging import configure_logging, get_logger
 from spanstack_core.openapi import docs_html, generate_openapi, generate_typescript_client
 from spanstack_core.providers import ServiceProvider
 
-__version__ = "0.16.0-alpha"
+__version__ = "0.17.0-alpha"
 
 __all__ = [
     "Application",

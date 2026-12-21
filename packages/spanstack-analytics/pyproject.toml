@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-analytics"
+version = "0.17.0a0"
+description = "Spanstack Analytics: privacy-aware event tracking, sessions, funnels, retention cohorts and dashboard aggregates"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_analytics"]
+
+[tool.ruff]
+line-length = 100

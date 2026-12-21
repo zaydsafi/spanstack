@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-seo"
+version = "0.17.0a0"
+description = "Spanstack SEO: sitemaps, robots.txt, meta/OpenGraph/Twitter tags, JSON-LD builders and an SEO audit"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_seo"]
+
+[tool.ruff]
+line-length = 100

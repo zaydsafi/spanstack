@@ -3,7 +3,7 @@
 > **Unpublished.** The `@spanstack` npm scope has **not** been verified or
 > claimed, and these packages are not on npm. Use them via `file:`
 > references to this repository (see `../README.md`) until publishing is
-> sorted out. Version `0.16.0-alpha`.
+> sorted out. Version `0.17.0-alpha`.
 
 Zero-dependency ESM client for the Spanstack Studio Data API (Milestone 9):
 workbook import (csv/tsv/json/xlsx/ods), spreadsheet cell edits with
