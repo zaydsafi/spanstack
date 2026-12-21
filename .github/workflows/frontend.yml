@@ -1,0 +1,33 @@
+name: Frontend
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.leg }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [react, vue, next, nuxt, sdk]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/spanstack-frontend/js/package.json
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync workspace (generator CLI)
+        run: uv sync
+      - name: Build ${{ matrix.leg }}
+        run: bash scripts/ci-frontend.sh ${{ matrix.leg }}
