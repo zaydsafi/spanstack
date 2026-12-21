@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-mail"
+version = "0.15.0a0"
+description = "Spanstack Mail: Message/Mailable, SMTP/array/log mailers, queued sending, password-reset and email-verification builders"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design. spanstack-templates / spanstack-queues are used
+# opportunistically when importable, never required.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_mail"]

@@ -632,8 +632,18 @@ class ModelQuery:
             low, high = low
         return self._add("AND", "between", column, low, high)
 
-    def where_like(self, column: str, pattern: str) -> ModelQuery:
-        return self._add("AND", "cmp", column, "like", pattern)
+    def where_like(self, column: str, pattern: str, *, escape: str | None = None) -> ModelQuery:
+        return self._add_like("AND", column, pattern, escape)
+
+    def or_where_like(self, column: str, pattern: str, *, escape: str | None = None) -> ModelQuery:
+        return self._add_like("OR", column, pattern, escape)
+
+    def _add_like(
+        self, connector: str, column: str, pattern: str, escape: str | None
+    ) -> ModelQuery:
+        if escape is not None and (len(escape) != 1 or escape in "'\\\""):
+            raise OrmError("LIKE escape must be a single character other than a quote")
+        return self._add(connector, "cmp", column, "like", pattern, escape)
 
     def where_null(self, column: str) -> ModelQuery:
         return self._add("AND", "null", column, False)
@@ -767,7 +777,8 @@ class ModelQuery:
         for index, condition in enumerate(self._conditions):
             connector, kind = condition[0], condition[1]
             if kind == "cmp":
-                _, _, col, op, value = condition
+                _, _, col, op, value = condition[:5]
+                escape = condition[5] if len(condition) > 5 else None
                 if op == "is" or value is None:
                     fragment = f"{_quote(conn, col)} IS NULL"
                 else:
@@ -779,6 +790,8 @@ class ModelQuery:
                         else op
                     )
                     fragment = f"{_quote(conn, col)} {sql_op} {ph}"
+                    if escape is not None:
+                        fragment += f" ESCAPE '{escape}'"
                     params.append(_convert(self.model, col, value))
             elif kind == "in":
                 _, _, col, values, negate = condition

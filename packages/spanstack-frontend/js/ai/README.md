@@ -3,7 +3,7 @@
 > **Unpublished.** The `@spanstack` npm scope has **not** been verified or
 > claimed, and these packages are not on npm. Use them via `file:`
 > references to this repository (see `../README.md`) until publishing is
-> sorted out. Version `0.14.0-alpha`.
+> sorted out. Version `0.15.0-alpha`.
 
 Zero-dependency ESM client for the Spanstack AI endpoints (Milestone 6).
 Provider API keys stay on the server — this client never sees them. The

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-oauth"
+version = "0.15.0a0"
+description = "Spanstack OAuth: OAuth2 authorization-code + PKCE social login (generic provider, Google/GitHub presets, account linking)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design. HTTP goes through an injectable transport.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_oauth"]

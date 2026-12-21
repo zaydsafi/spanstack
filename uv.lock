@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "spanstack",
     "spanstack-ai",
+    "spanstack-api",
     "spanstack-auth",
     "spanstack-cache",
     "spanstack-cli",
@@ -18,17 +19,25 @@ members = [
     "spanstack-database",
     "spanstack-enterprise",
     "spanstack-frontend",
+    "spanstack-graphql",
     "spanstack-http",
+    "spanstack-i18n",
+    "spanstack-image",
     "spanstack-language",
     "spanstack-lsp",
+    "spanstack-mail",
+    "spanstack-oauth",
     "spanstack-orm",
     "spanstack-plugins",
     "spanstack-queues",
     "spanstack-registry",
     "spanstack-routing",
     "spanstack-runtime",
+    "spanstack-search",
+    "spanstack-storage",
     "spanstack-studio",
     "spanstack-templates",
+    "spanstack-testing",
     "spanstack-validation",
     "spanstack-visual",
 ]
@@ -578,10 +587,11 @@ wheels = [
 
 [[package]]
 name = "spanstack"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { virtual = "." }
 dependencies = [
     { name = "spanstack-ai" },
+    { name = "spanstack-api" },
     { name = "spanstack-auth" },
     { name = "spanstack-cache" },
     { name = "spanstack-cli" },
@@ -590,17 +600,25 @@ dependencies = [
     { name = "spanstack-database" },
     { name = "spanstack-enterprise" },
     { name = "spanstack-frontend" },
+    { name = "spanstack-graphql" },
     { name = "spanstack-http" },
+    { name = "spanstack-i18n" },
+    { name = "spanstack-image" },
     { name = "spanstack-language" },
     { name = "spanstack-lsp" },
+    { name = "spanstack-mail" },
+    { name = "spanstack-oauth" },
     { name = "spanstack-orm" },
     { name = "spanstack-plugins" },
     { name = "spanstack-queues" },
     { name = "spanstack-registry" },
     { name = "spanstack-routing" },
     { name = "spanstack-runtime" },
+    { name = "spanstack-search" },
+    { name = "spanstack-storage" },
     { name = "spanstack-studio" },
     { name = "spanstack-templates" },
+    { name = "spanstack-testing" },
     { name = "spanstack-validation" },
     { name = "spanstack-visual" },
 ]
@@ -618,6 +636,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "spanstack-ai", editable = "packages/spanstack-ai" },
+    { name = "spanstack-api", editable = "packages/spanstack-api" },
     { name = "spanstack-auth", editable = "packages/spanstack-auth" },
     { name = "spanstack-cache", editable = "packages/spanstack-cache" },
     { name = "spanstack-cli", editable = "packages/spanstack-cli" },
@@ -626,17 +645,25 @@ requires-dist = [
     { name = "spanstack-database", editable = "packages/spanstack-database" },
     { name = "spanstack-enterprise", editable = "packages/spanstack-enterprise" },
     { name = "spanstack-frontend", editable = "packages/spanstack-frontend" },
+    { name = "spanstack-graphql", editable = "packages/spanstack-graphql" },
     { name = "spanstack-http", editable = "packages/spanstack-http" },
+    { name = "spanstack-i18n", editable = "packages/spanstack-i18n" },
+    { name = "spanstack-image", editable = "packages/spanstack-image" },
     { name = "spanstack-language", editable = "packages/spanstack-language" },
     { name = "spanstack-lsp", editable = "packages/spanstack-lsp" },
+    { name = "spanstack-mail", editable = "packages/spanstack-mail" },
+    { name = "spanstack-oauth", editable = "packages/spanstack-oauth" },
     { name = "spanstack-orm", editable = "packages/spanstack-orm" },
     { name = "spanstack-plugins", editable = "packages/spanstack-plugins" },
     { name = "spanstack-queues", editable = "packages/spanstack-queues" },
     { name = "spanstack-registry", editable = "packages/spanstack-registry" },
     { name = "spanstack-routing", editable = "packages/spanstack-routing" },
     { name = "spanstack-runtime", editable = "packages/spanstack-runtime" },
+    { name = "spanstack-search", editable = "packages/spanstack-search" },
+    { name = "spanstack-storage", editable = "packages/spanstack-storage" },
     { name = "spanstack-studio", editable = "packages/spanstack-studio" },
     { name = "spanstack-templates", editable = "packages/spanstack-templates" },
+    { name = "spanstack-testing", editable = "packages/spanstack-testing" },
     { name = "spanstack-validation", editable = "packages/spanstack-validation" },
     { name = "spanstack-visual", editable = "packages/spanstack-visual" },
 ]
@@ -653,12 +680,17 @@ dev = [
 
 [[package]]
 name = "spanstack-ai"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-ai" }
 
 [[package]]
+name = "spanstack-api"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-api" }
+
+[[package]]
 name = "spanstack-auth"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-auth" }
 dependencies = [
     { name = "spanstack-core" },
@@ -681,12 +713,12 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-cache"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-cache" }
 
 [[package]]
 name = "spanstack-cli"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-cli" }
 dependencies = [
     { name = "spanstack-ai" },
@@ -725,7 +757,7 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-core"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-core" }
 dependencies = [
     { name = "spanstack-http" },
@@ -744,12 +776,12 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-data"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-data" }
 
 [[package]]
 name = "spanstack-database"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-database" }
 
 [package.optional-dependencies]
@@ -769,12 +801,12 @@ provides-extras = ["postgres", "mysql"]
 
 [[package]]
 name = "spanstack-enterprise"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-enterprise" }
 
 [[package]]
 name = "spanstack-frontend"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-frontend" }
 dependencies = [
     { name = "spanstack-core" },
@@ -790,18 +822,33 @@ requires-dist = [
 ]
 
 [[package]]
+name = "spanstack-graphql"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-graphql" }
+
+[[package]]
 name = "spanstack-http"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-http" }
 
 [[package]]
+name = "spanstack-i18n"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-i18n" }
+
+[[package]]
+name = "spanstack-image"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-image" }
+
+[[package]]
 name = "spanstack-language"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-language" }
 
 [[package]]
 name = "spanstack-lsp"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-lsp" }
 dependencies = [
     { name = "spanstack-language" },
@@ -815,8 +862,18 @@ requires-dist = [
 ]
 
 [[package]]
+name = "spanstack-mail"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-mail" }
+
+[[package]]
+name = "spanstack-oauth"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-oauth" }
+
+[[package]]
 name = "spanstack-orm"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-orm" }
 dependencies = [
     { name = "spanstack-database" },
@@ -831,22 +888,22 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-plugins"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-plugins" }
 
 [[package]]
 name = "spanstack-queues"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-queues" }
 
 [[package]]
 name = "spanstack-registry"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-registry" }
 
 [[package]]
 name = "spanstack-routing"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-routing" }
 dependencies = [
     { name = "spanstack-http" },
@@ -857,12 +914,22 @@ requires-dist = [{ name = "spanstack-http", editable = "packages/spanstack-http"
 
 [[package]]
 name = "spanstack-runtime"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-runtime" }
 
 [[package]]
+name = "spanstack-search"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-search" }
+
+[[package]]
+name = "spanstack-storage"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-storage" }
+
+[[package]]
 name = "spanstack-studio"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-studio" }
 dependencies = [
     { name = "spanstack-core" },
@@ -889,17 +956,28 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-templates"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-templates" }
 
 [[package]]
+name = "spanstack-testing"
+version = "0.15.0a0"
+source = { editable = "packages/spanstack-testing" }
+dependencies = [
+    { name = "spanstack-http" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "spanstack-http", editable = "packages/spanstack-http" }]
+
+[[package]]
 name = "spanstack-validation"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-validation" }
 
 [[package]]
 name = "spanstack-visual"
-version = "0.14.0a0"
+version = "0.15.0a0"
 source = { editable = "packages/spanstack-visual" }
 
 [[package]]

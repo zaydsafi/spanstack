@@ -37,7 +37,7 @@ from spanstack_frontend.styling import (
     remove_styling,
 )
 
-__version__ = "0.14.0-alpha"
+__version__ = "0.15.0-alpha"
 
 __all__ = [
     "ADAPTERS",

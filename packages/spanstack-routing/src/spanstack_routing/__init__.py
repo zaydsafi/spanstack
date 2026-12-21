@@ -3,7 +3,7 @@
 from spanstack_routing.controllers import ApiController, Controller, action
 from spanstack_routing.router import Route, RouteMiddleware, Router, WebSocketRoute, coerce_response
 
-__version__ = "0.14.0-alpha"
+__version__ = "0.15.0-alpha"
 
 __all__ = [
     "ApiController",

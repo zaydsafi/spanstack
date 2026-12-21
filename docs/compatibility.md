@@ -81,6 +81,22 @@ is never stronger than its evidence column.
 | GitHub Actions / GitLab CI workflows | STRUCTURAL | M12 generated workflows; CI never run (no push authorized) |  |
 | Backup/restore (SQLite + files tar) | TESTED | spanstack_cli.deploy round-trip tests with checksum verification |  |
 
+## Advanced
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| GraphQL (spanstack-graphql) | TESTED | 0.15 package tests + examples/advanced HTTP | no subscriptions/interfaces/unions/SDL |
+| OAuth2 social login (spanstack-oauth) | TESTED-MOCK | 0.15 recorded-shape transport fixtures | no live provider; id_token unverified |
+| Mail SMTP (spanstack-mail) | TESTED-MOCK | 0.15 fake smtp_factory tests | no live SMTP |
+| Storage local disk (spanstack-storage) | TESTED | 0.15 local tests incl. signed URLs |  |
+| Storage S3-compatible | TESTED-MOCK | 0.15 SigV4 recomputed + mock transport | no live bucket |
+| Search FTS5 (spanstack-search) | TESTED | 0.15 live SQLite FTS5 + LIKE fallback | term-AND/prefix only |
+| i18n en/fa/ps (spanstack-i18n) | TESTED | 0.15 catalog/negotiation/format tests | Gregorian only |
+| Image (spanstack-image) | SUBSET | 0.15 PNG-subset/EXIF/dimension tests | Pillow adapter TESTED-MOCK |
+| API toolkit (spanstack-api) | TESTED | 0.15 middleware/health tests | idempotency store process-local |
+| CLI make:* generators | TESTED | 0.15 generate+compile tests |  |
+| Testing toolkit (spanstack-testing) | TESTED | 0.15 factory/snapshot/DB tests |  |
+
 ## Versioning, deprecation, LTS
 
 Semver policy (applies from 1.0.0; alpha rules until then):

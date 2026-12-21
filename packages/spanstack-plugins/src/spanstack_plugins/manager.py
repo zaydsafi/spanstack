@@ -42,7 +42,7 @@ __all__ = [
 logger = logging.getLogger("spanstack.plugins")
 
 ENTRY_POINT_GROUP = "spanstack.plugins"
-HOST_VERSION = "0.14.0-alpha"
+HOST_VERSION = "0.15.0-alpha"
 _IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".spanstack")
 
 

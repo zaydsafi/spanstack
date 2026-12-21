@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.15.0-alpha — Advanced features batch
+
+Nine new packages (31 total), stdlib-first, honest labels; still alpha,
+not production-ready, not published. Docs: docs/advanced.md.
+
+- GraphQL (`spanstack-graphql`, TESTED): schema/resolvers, query+mutation,
+  variables, fragments, @skip/@include, validation, introspection subset,
+  HTTP mount + playground. No subscriptions/interfaces/unions/SDL.
+- OAuth2 social login (`spanstack-oauth`, TESTED-MOCK): code+PKCE,
+  Google/GitHub presets, state/nonce, userinfo, account linking.
+  id_token unverified; no live provider contacted.
+- Mail (`spanstack-mail`, TESTED-MOCK): SMTP/array/log, mailables,
+  queue hook, password-reset/verify emails. No live SMTP.
+- Storage (`spanstack-storage`): local TESTED (signed URLs, traversal
+  defence), S3-compatible TESTED-MOCK (SigV4/presigned), upload validation.
+- Search (`spanstack-search`, TESTED): SQLite FTS5 bm25/highlight/filters
+  + LIKE fallback, model hooks.
+- i18n (`spanstack-i18n`, TESTED): catalogs, Accept-Language negotiation,
+  plurals, number/date formatting, en/fa/ps samples. Gregorian only.
+- Image (`spanstack-image`, SUBSET): detect/dimensions, JPEG EXIF strip,
+  PNG-subset resize/thumbnail, PPM/BMP, Pillow adapter TESTED-MOCK.
+- API toolkit (`spanstack-api`, TESTED): versioning, idempotency keys,
+  request-id + JSON access log, health probes.
+- CLI generators `make:controller|model|migration|resource|policy|job|
+  mail|notification|test` with --dry-run (TESTED, generated code compiles).
+- Testing (`spanstack-testing`, TESTED): FakerLite, factories, snapshots,
+  DB refresh/rollback, assertions.
+- Example `examples/advanced`; doctor now checks 31 packages.
+
 ## 0.14.0-alpha — Hardening: templates & live tests
 
 CI is green on the private GitHub repo (Python + Rust workflows,

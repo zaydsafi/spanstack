@@ -236,3 +236,20 @@ def test_sql_injection_identifiers_rejected(db):
     with pytest.raises(DatabaseError):
         db.table("users").insert({"name); DROP TABLE users;--": "x"})
     assert db.table("users").count() == 4
+
+
+def test_where_like_escape_and_or(db):
+    db.table("users").insert(
+        {"name": "100%_done!", "email": "pct@example.com", "city": "Kabul", "age": 20}
+    )
+    # Escaped % and _ match literally, not as wildcards.
+    assert db.table("users").where_like("name", "%100!%!_done!!%", escape="!").count() == 1
+    assert db.table("users").where_like("name", "%100!%x%", escape="!").count() == 0
+    rows = (
+        db.table("users")
+        .where_group(
+            lambda q: q.where_like("name", "Ahmad").or_where_like("name", "100!%%", escape="!")
+        )
+        .get()
+    )
+    assert {row["name"] for row in rows} == {"Ahmad", "100%_done!"}

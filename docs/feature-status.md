@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: hardening pass (2026-12-21), version 0.14.0-alpha. CI green on private GitHub repo (Python + Rust workflows).
+Last updated: advanced-features pass (2026-12-21), version 0.15.0-alpha. CI green on private GitHub repo (Python + Rust workflows).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -132,6 +132,8 @@ floor division, not a comment. No language performance claims.
 | Generators: `create frontend` (5 frameworks × styling × TS/JS), `create fullstack`, `frontend detect/adopt` | IMPLEMENTED, TESTED-BUILT for TS React/Next/Vue/Nuxt (+styling variants above); JS variants generation-tested only |
 | Unified dev server: backend + frontend subprocess, prefixed logs, port/env coordination, `/api` proxy, graceful shutdown, `--backend-only/--frontend-only/--install`, missing-deps guidance | IMPLEMENTED, TESTED (fake-command orchestration + vanilla real-HTTP smoke) |
 | Examples: `fullstack-vanilla` zero-install end-to-end; `fullstack-react`, `fullstack-vue` | Vanilla IMPLEMENTED, TESTED; React/Vue templates TESTED-BUILT via generator (examples themselves not separately npm-built) |
+| Example `examples/spanstack-crud-app` (Spanstack Tasks): auth + owner-isolated task CRUD + search/filter/sort/pagination + validation + ORM/SQLite persistence + brand UI, one-command run | IMPLEMENTED, TESTED (pytest + real-HTTP smoke; dev-server example, not a production deployment) |
+| Example `examples/spanstack-cms` (Spanstack CMS): public site/blog + admin panel, RBAC roles, posts/pages/taxonomy/media/comments/menus/settings/activity, XSS-safe Markdown, RSS/sitemap/SEO, one-command run | IMPLEMENTED, TESTED (pytest + real-HTTP smoke from standalone zip; dev-server example, not a production deployment) |
 | `@spanstack` npm scope / PyPI names | NOT verified, NOT published — `file:` paths used |
 
 Known Milestone 5 limitations (honest status): no MFA/passkeys/WebAuthn/
@@ -358,7 +360,7 @@ trademark/domain/namespace NOT checked or cleared (gate remains).
 | Public launch (trademark/domain/namespace/CI/hosting) | PLANNED — gates in docs/release-checklist.md |
 | Live verification (PG/MySQL, AI providers, IdPs, Redis, LDAP, WebAuthn) | PLANNED |
 | Desktop Studio binary, npm-built frontends, hosted registry | PLANNED |
-| Language native/WASM/JIT, generics; GraphQL/gRPC; DB visual manager | PLANNED |
+| Language native/WASM/JIT, generics; gRPC; DB visual manager | PLANNED |
 
 Full list: docs/roadmap.md. Consolidated limits:
 docs/known-limitations.md.
@@ -368,3 +370,19 @@ benchmarks/RESULTS.md (one machine, methodology in
 docs/benchmarks.md). Spanstack has not been benchmarked against Django,
 FastAPI, Flask or Starlette — they are not installed here — and no
 fastest-framework claim is made (brief §4.4).
+
+## Advanced features (0.15.0-alpha)
+
+| Feature | Status |
+| --- | --- |
+| GraphQL (`spanstack-graphql`): schema/types/resolvers, query+mutation, variables, fragments, directives, validation, introspection subset, HTTP mount + playground | TESTED (incl. real HTTP via example) |
+| OAuth2 social login (`spanstack-oauth`): code+PKCE, Google/GitHub presets, state/nonce, userinfo, account linking | TESTED-MOCK (no live provider; id_token unverified) |
+| Mail (`spanstack-mail`): SMTP/array/log mailers, mailables/templates, queue hook, reset/verify emails | TESTED-MOCK (no live SMTP) |
+| Storage (`spanstack-storage`): local disk + signed URLs, S3-compatible SigV4/presigned, upload validation | TESTED local; TESTED-MOCK S3 |
+| Search (`spanstack-search`): SQLite FTS5 rank/highlight/filters + LIKE fallback, model hooks | TESTED (live SQLite) |
+| i18n (`spanstack-i18n`): catalogs, negotiation, plurals, number/date formatting, en/fa/ps | TESTED |
+| Image (`spanstack-image`): detect/dimensions, JPEG EXIF strip, PNG-subset resize/thumbnail, PPM/BMP, Pillow adapter | SUBSET, TESTED; Pillow TESTED-MOCK |
+| API toolkit (`spanstack-api`): versioning, idempotency, request-id/JSON log, health probes | TESTED |
+| CLI generators `make:*` (controller/model/migration/resource/policy/job/mail/notification/test, --dry-run) | TESTED (generated code compiles) |
+| Testing (`spanstack-testing`): FakerLite, factories, snapshots, DB refresh/rollback, assertions | TESTED |
+| Example `examples/advanced` (GraphQL+search+i18n+idempotency+health) | TESTED |

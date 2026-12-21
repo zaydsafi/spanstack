@@ -43,7 +43,7 @@ from spanstack_http.websocket import (
     WebSocketDisconnect,
 )
 
-__version__ = "0.14.0-alpha"
+__version__ = "0.15.0-alpha"
 
 __all__ = [
     "ASGIApp",

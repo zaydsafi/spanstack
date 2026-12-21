@@ -172,8 +172,21 @@ class QueryBuilder:
         self._wheres.append(_Condition("AND", "between", (column, low, high, True)))
         return self
 
-    def where_like(self, column: str, pattern: str) -> QueryBuilder:
-        return self._add_where("AND", (column, "like", pattern))
+    def where_like(self, column: str, pattern: str, *, escape: str | None = None) -> QueryBuilder:
+        return self._add_like("AND", column, pattern, escape)
+
+    def or_where_like(
+        self, column: str, pattern: str, *, escape: str | None = None
+    ) -> QueryBuilder:
+        return self._add_like("OR", column, pattern, escape)
+
+    def _add_like(
+        self, connector: str, column: str, pattern: str, escape: str | None
+    ) -> QueryBuilder:
+        if escape is not None and (len(escape) != 1 or escape in "'\\\""):
+            raise DatabaseError("LIKE escape must be a single character other than a quote")
+        self._wheres.append(_Condition(connector, "like", (column, pattern, escape)))
+        return self
 
     def where_null(self, column: str) -> QueryBuilder:
         self._wheres.append(_Condition("AND", "null", (column, False)))
@@ -270,6 +283,12 @@ class QueryBuilder:
         if kind == "basic":
             column, operator, value = data
             return f"{q(column)} {operator} {ph}", [value]
+        if kind == "like":
+            column, pattern, escape = data
+            sql = f"{q(column)} LIKE {ph}"
+            if escape is not None:
+                sql += f" ESCAPE '{escape}'"
+            return sql, [pattern]
         if kind == "null":
             column, negated = data
             return f"{q(column)} IS {'NOT ' if negated else ''}NULL", []

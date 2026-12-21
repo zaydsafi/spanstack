@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-graphql"
+version = "0.15.0a0"
+description = "Spanstack GraphQL: schema definition, query/mutation execution, introspection subset, HTTP mounting with playground"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_graphql"]

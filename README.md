@@ -8,7 +8,7 @@
 
 <p align="center">
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
-  Version 0.14.0-alpha · Milestone 12 (Production Ecosystem) — alpha, not production-ready
+  Version 0.15.0-alpha · Advanced features batch — alpha, not production-ready
 </p>
 
 ---
@@ -424,7 +424,7 @@ uv run spanstack tenant create acme --name "Acme Inc"
 uv run spanstack audit verify
 uv run spanstack keys create ci --scope notes.read
 uv run spanstack sso            # honest SSO matrix (mock-tested / subset / planned)
-uv run spanstack doctor         # now checks 22 packages
+uv run spanstack doctor         # now checks 31 packages
 ```
 
 External identity providers are **mock-tested, never live-verified**;
@@ -446,6 +446,15 @@ SAML is a documented subset; LDAP/passkeys are PLANNED. Full guide:
 | `packages/spanstack-enterprise` | Enterprise: multi-tenancy + isolation, OIDC/SAML-subset/SCIM/MFA/sessions, RBAC/ABAC, API keys, field encryption, audit hash chain + GDPR helpers, admin panel, SLO/alerts/tracing, scaling + k8s templates (external IdPs mock-tested; LDAP/passkeys PLANNED) |
 | `packages/spanstack-plugins` | Plugin system: manifest, discovery, lifecycle + rollback, hooks with priority/error isolation, permission contract (not a sandbox), settings, generator |
 | `packages/spanstack-registry` | Local/private package registry (publish/yank/search/download/stats, immutability, checksum+HMAC signing, API keys), client install with semver resolution + lockfile, marketplace model (hosted public registry PLANNED) |
+| `packages/spanstack-graphql` | GraphQL schema/execution/introspection/playground (no subscriptions/interfaces) |
+| `packages/spanstack-oauth` | OAuth2 social login code+PKCE, Google/GitHub presets (TESTED-MOCK) |
+| `packages/spanstack-mail` | SMTP/array/log mailers, mailables, queue hook, auth emails (TESTED-MOCK) |
+| `packages/spanstack-storage` | Local/S3-compatible storage, signed URLs, upload validation |
+| `packages/spanstack-search` | SQLite FTS5 search + LIKE fallback, model indexing hooks |
+| `packages/spanstack-i18n` | Catalogs, negotiation, plurals, en/fa/ps formatting |
+| `packages/spanstack-image` | Image detect/dimensions/EXIF-strip/PNG-subset resize (SUBSET) |
+| `packages/spanstack-api` | API versioning, idempotency, request-id/JSON log, health probes |
+| `packages/spanstack-testing` | FakerLite, factories, snapshots, DB refresh/rollback |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
 | `packages/spanstack-orm` | Models/fields/casting, mass-assignment guard, relationships (belongs/has/many-to-many/polymorphic), eager loading, soft deletes, events, optimistic locking, UUID/ULID keys |
@@ -467,6 +476,8 @@ SAML is a documented subset; LDAP/passkeys are PLANNED. Full guide:
 | `examples/blog` | Blog on SQLite ORM: JSON API + template pages + validation + CSRF form + migrations/seeder |
 | `examples/language` | `.spans` examples (hello, fibonacci, classes, collections, async/interop, errors) + web controller served by the framework |
 | `examples/fullstack-vanilla` | Zero-install full-stack demo: auth + protected notes API + websocket echo + SSE + brand UI, served by the backend |
+| `examples/spanstack-crud-app` | **Spanstack Tasks**: complete full-stack CRUD app on Spanstack itself — register/login/refresh auth, owner-isolated tasks (search/filter/sort/pagination), validation, ORM on persistent SQLite, brand UI, no build step |
+| `examples/spanstack-cms` | **Spanstack CMS**: large full-stack CMS on Spanstack itself — public site + blog (search/filter/pagination, RSS, sitemap, SEO), admin panel, admin/editor/author/subscriber roles, posts/pages/categories/tags, media library, comment moderation, menus, settings, activity log, XSS-safe Markdown, no build step |
 | `examples/fullstack-react` / `examples/fullstack-vue` | React/Vue frontends using the SDKs against the auth API (template level; `npm install` to run) |
 | `examples/visual-site` | Visual project (landing + login + dashboard, custom component, form + data binding) with committed generated HTML/React/Vue output |
 | `examples/data-analytics` | Deterministic sales dataset, formula workbook, analytics/charts/reports with committed outputs |

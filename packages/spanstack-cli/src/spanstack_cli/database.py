@@ -219,7 +219,11 @@ def cmd_database(args: argparse.Namespace) -> int:
         db.close()
 
 
-def add_database_commands(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+def add_database_commands(
+    sub: argparse._SubParsersAction,
+    *,
+    include_make_migration: bool = True,  # type: ignore[type-arg]
+) -> None:
     def common(parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
             "--database", help="Database URL (default: DATABASE_URL / spanstack.toml)"
@@ -244,10 +248,13 @@ def add_database_commands(sub: argparse._SubParsersAction) -> None:  # type: ign
     fresh.add_argument("--force", action="store_true", help="Confirm dropping all tables")
     fresh.set_defaults(func=cmd_migrate_fresh)
 
-    make = sub.add_parser("make:migration", help="Create a new migration file")
-    make.add_argument("name", help="Migration name, e.g. create_users_table")
-    make.add_argument("--migrations", help="Migrations directory")
-    make.set_defaults(func=cmd_make_migration)
+    if include_make_migration:
+        # main.py registers make:migration via spanstack_cli.generators
+        # instead (adds --path/--dry-run/--force, keeps --migrations).
+        make = sub.add_parser("make:migration", help="Create a new migration file")
+        make.add_argument("name", help="Migration name, e.g. create_users_table")
+        make.add_argument("--migrations", help="Migrations directory")
+        make.set_defaults(func=cmd_make_migration)
 
     seed = sub.add_parser("seed", help="Run database seeders")
     common(seed)

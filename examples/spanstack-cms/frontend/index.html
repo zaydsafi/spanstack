@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanstack CMS — Admin</title>
+<link rel="stylesheet" href="/admin/styles.css">
+</head>
+<body>
+<div id="toast" hidden></div>
+
+<section id="auth-view" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">Spanstack <span>CMS</span></div>
+    <h1 id="auth-title">Welcome back</h1>
+    <p class="muted" id="auth-subtitle">Log in to manage your site.</p>
+    <div class="tabs">
+      <button id="tab-login" class="tab is-active" type="button">Log in</button>
+      <button id="tab-register" class="tab" type="button">Register</button>
+    </div>
+    <form id="auth-form">
+      <label id="name-field" hidden>Full name
+        <input name="name" autocomplete="name" placeholder="Your name">
+      </label>
+      <label>Email
+        <input name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+      </label>
+      <p class="error" id="auth-error"></p>
+      <button class="primary block" id="auth-submit" type="submit">Log in</button>
+    </form>
+    <p class="muted small">First registered user becomes admin. Demo seed:
+      <code>admin@spanstack.local</code> / <code>admin-password-123</code> (local only).</p>
+    <p class="muted small"><a href="/">← View public site</a></p>
+  </div>
+</section>
+
+<div id="app-view" hidden>
+  <aside class="sidebar">
+    <div class="brand">Spanstack <span>CMS</span></div>
+    <div class="who"><strong id="who-name"></strong><br>
+      <span class="badge" id="who-role"></span></div>
+    <nav id="side-nav"></nav>
+    <div class="side-foot">
+      <a href="/" target="_blank" rel="noopener">View site ↗</a>
+      <button id="logout" type="button">Log out</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button id="menu-toggle" type="button" aria-label="Menu">☰</button>
+      <h1 id="view-title">Dashboard</h1>
+      <button class="primary" id="new-post-btn" type="button">+ New post</button>
+    </header>
+    <section id="view"></section>
+  </main>
+</div>
+
+<script type="module" src="/admin/main.js"></script>
+</body>
+</html>

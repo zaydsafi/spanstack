@@ -188,6 +188,15 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         "spanstack_enterprise",
         "spanstack_plugins",
         "spanstack_registry",
+        "spanstack_graphql",
+        "spanstack_search",
+        "spanstack_i18n",
+        "spanstack_oauth",
+        "spanstack_mail",
+        "spanstack_storage",
+        "spanstack_image",
+        "spanstack_api",
+        "spanstack_testing",
     ):
         try:
             module = __import__(package)
@@ -205,9 +214,10 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         print(f"  native (Rust) {native}")
     except ImportError:
         print("  native (Rust) unknown")
-    print("  packages      22 (core/http/routing/runtime/cli/validation/templates/")
+    print("  packages      31 (core/http/routing/runtime/cli/validation/templates/")
     print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
-    print("                queues/cache/enterprise/plugins/registry)")
+    print("                queues/cache/enterprise/plugins/registry/graphql/search/i18n/")
+    print("                oauth/mail/storage/image/api/testing)")
     try:
         from spanstack_cli.ai import configured_provider, key_status
 
@@ -272,13 +282,17 @@ def build_parser() -> argparse.ArgumentParser:
     from spanstack_cli.database import add_database_commands
     from spanstack_cli.enterprise import add_enterprise_commands
     from spanstack_cli.frontend import add_frontend_commands
+    from spanstack_cli.generators import add_generator_commands
     from spanstack_cli.language import add_language_commands
     from spanstack_cli.production import add_production_commands
     from spanstack_cli.queues import add_queue_commands, add_worker_commands
     from spanstack_cli.studio import add_studio_commands
     from spanstack_cli.visual import add_visual_commands
 
-    add_database_commands(sub)
+    # make:migration is registered by the generators (same timestamped
+    # naming and --migrations alias, plus --path/--dry-run/--force).
+    add_database_commands(sub, include_make_migration=False)
+    add_generator_commands(sub)
     add_language_commands(sub)
     add_frontend_commands(sub)
     add_ai_commands(sub)

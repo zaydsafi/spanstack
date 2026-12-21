@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-cli"
-version = "0.14.0a0"
+version = "0.15.0a0"
 description = "Spanstack command-line interface"
 requires-python = ">=3.11"
 license = { text = "MIT" }

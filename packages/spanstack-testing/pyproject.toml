@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-testing"
+version = "0.15.0a0"
+description = "Spanstack Testing: FakerLite, factories, snapshots, SQLite refresh helpers, response assertions"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Only for the re-exported TestClient (spanstack_http); the rest of the
+# package is stdlib-only and imports without it (lazy re-export).
+dependencies = ["spanstack-http"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_testing"]
+
+[tool.uv.sources]
+spanstack-http = { workspace = true }

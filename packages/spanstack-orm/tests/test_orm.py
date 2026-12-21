@@ -312,3 +312,25 @@ def test_to_dict_include_relations(db):
     data = loaded.to_dict(include_relations=True)
     assert data["books"][0]["title"] == "Notes"
     assert "books" not in loaded.to_dict()
+
+
+def test_where_like_escape_and_or(db):
+    class Note(Model):
+        table = "like_notes"
+        fillable = ["title"]
+        id = IntegerField(primary_key=True, auto_increment=True)
+        title = StringField()
+
+    Note.create_table()
+    Note.create(title="100%_done!")
+    Note.create(title="1000 done")
+    Note.create(title="other")
+    assert Note.query().where_like("title", "%100!%!_done!!%", escape="!").count() == 1
+    rows = (
+        Note.query()
+        .where_group(
+            lambda q: q.where_like("title", "other").or_where_like("title", "100!%%", escape="!")
+        )
+        .get()
+    )
+    assert {row.title for row in rows} == {"other", "100%_done!"}

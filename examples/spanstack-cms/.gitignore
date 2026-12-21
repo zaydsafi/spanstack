@@ -1,0 +1,4 @@
+backend/media/*
+!backend/media/.gitkeep
+*.sqlite3
+__pycache__/

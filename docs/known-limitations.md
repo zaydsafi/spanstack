@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.14.0-alpha hardening)
+# Known Limitations (consolidated, 0.15.0-alpha)
 
-Spanstack is **0.14.0-alpha**. Nothing here is production-ready, published,
+Spanstack is **0.15.0-alpha** (31 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -45,6 +45,12 @@ or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md)
   generics, unions, or operator overloading (PLANNED).
 - Dev server is stdlib-based (GIL-bound); production needs a real
   ASGI server, which is not bundled/verified here.
+
+- Advanced batch (0.15): OAuth2/mail/S3/Pillow are TESTED-MOCK (no live
+  provider/SMTP/bucket); OAuth id_token unverified; GraphQL has no
+  subscriptions/interfaces/unions/SDL; search is term-AND/prefix only;
+  i18n Gregorian-only; image is a documented SUBSET; idempotency store
+  process-local by default.
 
 ## Path to 1.0
 

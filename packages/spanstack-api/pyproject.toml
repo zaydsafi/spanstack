@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-api"
+version = "0.15.0a0"
+description = "Spanstack API: ASGI middleware bundle (versioning, idempotency, request IDs, health probes), duck-typed, no dependencies"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design; ASGI apps are duck-typed.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_api"]

@@ -305,7 +305,7 @@ def build_docs(
     out_dir: str | Path,
     *,
     site_name: str = "Spanstack",
-    version: str = "0.14.0-alpha",
+    version: str = "0.15.0-alpha",
     packages_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Build the static docs site. Returns {pages, api_pages, out_dir,

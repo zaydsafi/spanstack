@@ -1,0 +1,60 @@
+# Spanstack Mail: Message/Mailable, SMTP/array/log mailers, queued
+# sending (spanstack-queues duck-typed), auth email builders.
+# Accepts spanstack-auth EmailMessage-shaped objects in mailer.send().
+from spanstack_mail.auth_emails import password_reset_email, verify_email
+from spanstack_mail.core import (
+    MAIL_JOB_NAME,
+    Address,
+    ArrayMailer,
+    Attachment,
+    BaseMailer,
+    LogMailer,
+    Mailable,
+    MailDeliveryError,
+    Mailer,
+    MailError,
+    MailTemplateError,
+    MailValidationError,
+    Message,
+    SendResult,
+    SMTPConfig,
+    SmtpFactory,
+    SMTPMailer,
+    TemplateMailable,
+    make_mail_handler,
+    normalize_message,
+    register_mail_handler,
+    render_template,
+    send_later,
+)
+
+__version__ = "0.15.0-alpha"
+
+__all__ = [
+    "MAIL_JOB_NAME",
+    "Address",
+    "ArrayMailer",
+    "Attachment",
+    "BaseMailer",
+    "LogMailer",
+    "Mailable",
+    "MailDeliveryError",
+    "MailError",
+    "MailTemplateError",
+    "MailValidationError",
+    "Mailer",
+    "Message",
+    "SMTPConfig",
+    "SMTPMailer",
+    "SendResult",
+    "SmtpFactory",
+    "TemplateMailable",
+    "__version__",
+    "make_mail_handler",
+    "normalize_message",
+    "password_reset_email",
+    "register_mail_handler",
+    "render_template",
+    "send_later",
+    "verify_email",
+]
