@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Run Spanstack CMS with one command.
+"""Spanstack CMS — run with one command.
 
 From the Spanstack repo root:
     uv run python examples/spanstack-cms/run.py
 or with the framework CLI:
-    uv run spanstack dev --app examples/spanstack-cms/backend/app.py:app
+    uv run spanstack dev --app examples/spanstack-cms/routes.py:app
 
 From the standalone zip (framework vendored under vendor/):
     python3 run.py
@@ -27,11 +27,24 @@ if _vendor.is_dir():
         if entry.is_dir():
             sys.path.insert(0, str(entry))
 
-sys.path.insert(0, str(HERE / "backend"))
+# Example root on sys.path so ``routes`` and the ``app`` MVC package
+# (app/models, app/controllers, app/views) import from here.
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
 
 def main() -> None:
-    from app import app  # backend/app.py
+    # Evict another example's ``routes``/``app`` if this process already
+    # imported one (both examples use the same MVC module names).
+    for name in ("routes", "app"):
+        module = sys.modules.get(name)
+        if module is not None:
+            module_file = getattr(module, "__file__", None)
+            if module_file is None or HERE not in Path(module_file).resolve().parents:
+                for stale in [n for n in sys.modules if n == name or n.startswith(name + ".")]:
+                    del sys.modules[stale]
+
+    from routes import app  # routes.py -> app.controllers.main.create_app()
     from spanstack_cli.devserver import run_dev_server
 
     host = os.environ.get("HOST", "127.0.0.1")

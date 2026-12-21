@@ -30,6 +30,7 @@ from spanstack_http import (
     SSEResponse,
     WebSocketDisconnect,
 )
+from spanstack_mvc import ViewEngine
 
 BASE_DIR = Path(__file__).resolve().parent
 EXAMPLE_DIR = BASE_DIR.parent
@@ -198,9 +199,9 @@ async def events(request: Request) -> SSEResponse:
 # ---------------------------------------------------------------------------
 # INTEGRATION POINT (frontend serving): /sdk exposes the JS SDK sources so
 # the vanilla frontend can `import ... from '/sdk/client/src/index.js'`
-# with no install. The frontend directory itself is served with SPA
-# fallback via spanstack_frontend.mount_frontend when available, else the
-# plain file-serving fallback below. Mounted last, after the API routes.
+# with no install. The app shell (frontend/index.spans) is rendered as a
+# .spans view with SPA fallback; static assets are served as files.
+# Mounted last, after the API routes.
 # ---------------------------------------------------------------------------
 def _serve_file(root: Path, url_path: str) -> Response:
     root = root.resolve()
@@ -225,21 +226,34 @@ async def serve_sdk(path: str) -> Response:
     return _serve_file(JS_SDK_DIR, path)
 
 
-try:
-    from spanstack_frontend import mount_frontend
+# The app shell is a .spans view (frontend/index.spans), rendered by
+# the ViewEngine; main.js/styles.css stay static files.  (This replaces
+# spanstack_frontend.mount_frontend, which serves a static index.html;
+# the SPA-fallback semantics below are the same.)
+views = ViewEngine(FRONTEND_DIR)
+app.set_views(views)
 
-    mount_frontend(app, FRONTEND_DIR)
-except ImportError:  # pragma: no cover - plain fallback
 
-    @app.get("/")
-    async def _index() -> Response:
-        return _serve_file(FRONTEND_DIR, "index.html")
+def _render_index(request: Request) -> Response:
+    return views.render_response(
+        "index",
+        {"title": "Spanstack — Fullstack Vanilla Example"},
+        request=request,
+        headers={"cache-control": "no-cache"},
+    )
 
-    @app.get("/{path:path}")
-    async def _spa_fallback(path: str) -> Response:
-        if path.startswith("api/"):
-            return failure(404, "Not Found")
-        response = _serve_file(FRONTEND_DIR, path)
-        if response.status_code == 404 and "." not in Path(path).name:
-            return _serve_file(FRONTEND_DIR, "index.html")
-        return response
+
+@app.get("/")
+async def _index(request: Request) -> Response:
+    return _render_index(request)
+
+
+@app.get("/{path:path}")
+async def _spa_fallback(request: Request, path: str) -> Response:
+    if path.startswith("api/") or path.endswith(".spans"):
+        # API misses stay JSON 404s; view source is never served raw.
+        return failure(404, "Not Found")
+    response = _serve_file(FRONTEND_DIR, path)
+    if response.status_code == 404 and "." not in Path(path).name:
+        return _render_index(request)
+    return response

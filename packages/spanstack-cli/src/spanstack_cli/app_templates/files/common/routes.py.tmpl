@@ -1,0 +1,12 @@
+# Routes for __APP_TITLE__.
+#
+# The application is built by the main controller
+# (app/controllers/main.py), which registers the JSON API plus the
+# MVC shell: GET / and SPA fallbacks render app/views/home.spans,
+# /styles.css, /main.js and /shared.js come from public/, and the
+# @spanstack JS SDKs are served from sdk/.  run.py serves `app`.
+from __future__ import annotations
+
+from app.controllers.main import create_app
+
+app = create_app()

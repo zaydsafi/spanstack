@@ -341,4 +341,4 @@ def test_unknown_entities(forum):
 def test_version():
     import spanstack_forum
 
-    assert spanstack_forum.__version__ == "0.22.0-alpha"
+    assert spanstack_forum.__version__ == "0.23.0-alpha"

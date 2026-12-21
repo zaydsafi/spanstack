@@ -30,10 +30,10 @@ Optional environment:
   `/api/auth/*`), protected `GET /api/profile`, notes CRUD
   (`/api/notes`, in-memory per user), WebSocket echo (`/ws`), SSE
   (`/api/events`), `/sdk/*` static mount of `packages/spanstack-frontend/js`,
-  frontend served with SPA fallback via `spanstack_frontend.mount_frontend`
-  (plain file-serving fallback if unavailable). The auth and frontend
+  app shell rendered from `frontend/index.spans` (`.spans` view) with
+  SPA fallback, static assets served as files. The auth and frontend
   integration points are single, clearly marked sections.
-- `frontend/` — `index.html` + `main.js` + `styles.css`, Spanstack brand
+- `frontend/` — `index.spans` (app-shell view) + `main.js` + `styles.css`, Spanstack brand
   (Midnight Navy `#101426`, Indigo `#6366F1`, Violet `#8B5CF6`, Cyan
   `#06B6D4`, Connected-S inline SVG). Imports:
   `import { createClient } from '/sdk/client/src/index.js'`.

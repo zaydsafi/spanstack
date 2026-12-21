@@ -151,13 +151,13 @@ is never stronger than its evidence column.
 
 | Item | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| Ready-made templates CLI (spanstack templates / new --template) | TESTED | 0.20 registry/generation/CLI tests; templates remain opt-in, default new is MVC (0.22), --api keeps the previous style | opt-in only; vendored standalone apps |
-| SaaS template (workspaces/roles/mock billing) | TESTED | 0.20 generated-app tests + real-HTTP smoke | billing MOCK (FakeGateway); single-process |
-| Store template (commerce storefront) | TESTED | 0.20 generated-app tests + real-HTTP smoke | no real payments; JSON document store |
-| Booking template (slots/appointments) | TESTED | 0.20 generated-app tests + real-HTTP smoke | resource timezones; single-process |
-| LMS template (courses/quizzes/certificates) | TESTED | 0.20 generated-app tests + real-HTTP smoke | text lessons; starter content |
-| Helpdesk template (tickets/SLA/CSAT) | TESTED | 0.20 generated-app tests + real-HTTP smoke | in-app notifications only |
-| Social template (feed/follow/mentions) | TESTED | 0.20 generated-app tests + real-HTTP smoke | fan-out on read; no media uploads |
+| Ready-made templates CLI (spanstack templates / new --template) | TESTED | 0.23 registry/generation/CLI tests (MVC layout, .spans shells); templates remain opt-in, default new is MVC (0.22), --api keeps the previous style | opt-in only; vendored standalone apps |
+| SaaS template (workspaces/roles/mock billing) | TESTED | 0.23 generated MVC app tests + real-HTTP smoke | billing MOCK (FakeGateway); single-process |
+| Store template (commerce storefront) | TESTED | 0.23 generated MVC app tests + real-HTTP smoke | no real payments; JSON document store |
+| Booking template (slots/appointments) | TESTED | 0.23 generated MVC app tests + real-HTTP smoke | resource timezones; single-process |
+| LMS template (courses/quizzes/certificates) | TESTED | 0.23 generated MVC app tests + real-HTTP smoke | text lessons; starter content |
+| Helpdesk template (tickets/SLA/CSAT) | TESTED | 0.23 generated MVC app tests + real-HTTP smoke | in-app notifications only |
+| Social template (feed/follow/mentions) | TESTED | 0.23 generated MVC app tests + real-HTTP smoke | fan-out on read; no media uploads |
 
 ## Versioning, deprecation, LTS
 

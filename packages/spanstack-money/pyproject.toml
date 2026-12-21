@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-money"
-version = "0.22.0a0"
+version = "0.23.0a0"
 description = "Spanstack Money: Decimal money type, currency registry, 14-locale formatting and exchange-rate conversion"
 requires-python = ">=3.11"
 license = { text = "MIT" }

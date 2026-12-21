@@ -62,8 +62,8 @@ status, private/block visibility, feed ordering, reaction toggling
 and @mention parsing (`parse_mentions`). Persistence (profiles incl.
 username/privacy, follows, requests, posts, comments, reactions,
 bookmarks, blocks, mutes) lives as JSON documents in the shared
-SQLite store (`backend/common.py`); mutations are written back after
-the graph validates them. The frontend is vanilla JS using the
+SQLite store (`app/support/common.py`); mutations are written back after
+the graph validates them. The browser UI is vanilla JS in `public/js/` using the
 `@spanstack/client`, `auth` and `i18n` SDKs served from `/sdk/...` —
 no build step.
 
@@ -100,10 +100,15 @@ python3 -m pytest tests -q   # pip install pytest first
 
 ## Customize
 
-- Post length: `MAX_POST_LENGTH` in `backend/app.py`.
-- Username rules: `USERNAME_PATTERN` in `backend/app.py`.
-- UI copy and locales: `frontend/main.js` and `MESSAGES` in
-  `frontend/shared.js` (starter translations; content strings are
+- **MVC layout:** `app/models/` (Profile/Notification records),
+  `app/views/` (.spans layout + home), `app/controllers/main.py`
+  (routes/logic), `app/support/common.py` (shared shell),
+  `public/` (css/js assets); `routes.py` builds the app and
+  `run.py` serves it.
+- Post length: `MAX_POST_LENGTH` in `app/controllers/main.py`.
+- Username rules: `USERNAME_PATTERN` in `app/controllers/main.py`.
+- UI copy and locales: `public/js/main.js` and `MESSAGES` in
+  `public/js/shared.js` (starter translations; content strings are
   English — extend per locale).
 
 ## Limits (honest starter scope)

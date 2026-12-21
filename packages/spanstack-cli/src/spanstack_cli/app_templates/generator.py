@@ -3,9 +3,12 @@
 # `create_from_template(name, template_id, parent)` writes a complete,
 # standalone application:
 #
-#   <name>/backend/app.py      template backend (Spanstack packages)
-#   <name>/backend/common.py   shared shell (auth, store, static, i18n)
-#   <name>/frontend/           vanilla JS + @spanstack SDKs, no build step
+#   <name>/app/models/         Profile/Notification record models
+#   <name>/app/views/          .spans views (layouts/app + home)
+#   <name>/app/controllers/    main.py: template routes/logic
+#   <name>/app/support/        common.py shared shell (auth, store, views)
+#   <name>/routes.py           builds the app from the main controller
+#   <name>/public/             css/js assets (vanilla JS, no build step)
 #   <name>/sdk/                copied @spanstack/client|auth|i18n sources
 #   <name>/vendor/             vendored framework packages (auto-synced
 #                              from the installed framework at generation
@@ -29,7 +32,18 @@ from spanstack_cli.app_templates.registry import JS_SDKS, TemplateSpec, get_temp
 
 _NAME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]*$")
 _FILES_DIR = Path(__file__).resolve().parent / "files"
-_TEXT_SUFFIXES = {".py", ".js", ".css", ".html", ".md", ".toml", ".txt", ".example", ".gitignore"}
+_TEXT_SUFFIXES = {
+    ".py",
+    ".js",
+    ".css",
+    ".html",
+    ".spans",
+    ".md",
+    ".toml",
+    ".txt",
+    ".example",
+    ".gitignore",
+}
 
 
 def _title_for(name: str, spec: TemplateSpec) -> str:

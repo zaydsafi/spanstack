@@ -32,7 +32,7 @@ from spanstack_i18n.core import (
     validation_message,
 )
 
-__version__ = "0.22.0-alpha"
+__version__ = "0.23.0-alpha"
 
 __all__ = [
     "RTL_LOCALES",

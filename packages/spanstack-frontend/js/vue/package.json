@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/vue",
-  "version": "0.22.0-alpha",
+  "version": "0.23.0-alpha",
   "description": "Vue 3 bindings for Spanstack: plugin, useAuth/useQuery composables.",
   "type": "module",
   "main": "./src/index.js",
@@ -35,7 +35,7 @@
   ],
   "peerDependencies": {
     "vue": "^3.4.0",
-    "@spanstack/client": "0.22.0-alpha",
-    "@spanstack/auth": "0.22.0-alpha"
+    "@spanstack/client": "0.23.0-alpha",
+    "@spanstack/auth": "0.23.0-alpha"
   }
 }

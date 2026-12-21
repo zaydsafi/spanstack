@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.23.0-alpha — MVC everywhere
+
+MVC architecture applied across Spanstack projects (still alpha):
+
+- Optional ready-made templates (saas/store/booking/lms/helpdesk/
+  social) now generate MVC apps: `app/models`, `app/controllers`,
+  `app/views/*.spans` page shells, `routes.py`, `public/css|js`;
+  `spanstack-mvc` is vendored. Functionality, demo accounts, asset
+  URLs and generated tests preserved (69 generated-app tests).
+  Breaking layout change for generated apps: `backend/` and
+  `frontend/` directories are gone.
+- Examples spanstack-crud-app (Tasks) and spanstack-cms converted
+  to the same MVC layout with `.spans` shells; standalone zips
+  refreshed. CMS public site keeps its server-rendered templates;
+  only the admin shell is a `.spans` view.
+- hello-world is full MVC (JSON endpoints preserved, HTML pages
+  added); advanced3/4/5 landing pages, fullstack-vanilla and
+  ai-chat shells are `.spans` views. Remaining examples audited in
+  examples/MVC-AUDIT.md (API/CLI/React/Vue/generated-output
+  examples keep their shape and extensions, with reasons).
+
 ## 0.22.0-alpha — MVC architecture
 
 Spanstack apps are MVC by default. New package `spanstack-mvc`

@@ -1,0 +1,15 @@
+@view
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+</head>
+<body>
+  <h1>Spanstack advanced3</h1>
+  <p>Analytics + form builder + model-driven admin, rendered from
+  <code>app/views/home.spans</code>. See
+  <a href="/stats">/stats</a>, <a href="/signup">/signup</a>,
+  <a href="/admin">/admin</a>.</p>
+</body>
+</html>

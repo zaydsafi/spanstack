@@ -9,7 +9,7 @@ from spanstack_routing.controllers import (
 )
 from spanstack_routing.router import Route, RouteMiddleware, Router, WebSocketRoute, coerce_response
 
-__version__ = "0.22.0-alpha"
+__version__ = "0.23.0-alpha"
 
 __all__ = [
     "WEB_RESOURCE_ACTIONS",

@@ -1,0 +1,105 @@
+# Models for __APP_TITLE__.
+#
+# Profile and Notification are the shared shell's records.  They are
+# persisted as JSON documents in the SQLite store (see
+# app/support/common.py), so each model converts to/from its stored
+# record dict with to_record()/from_record().  Unknown keys a
+# template adds to a record (e.g. a username) round-trip untouched
+# via ``extra``, so the dict API the controllers use is preserved.
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class Profile:
+    """A user's app profile (role, display name, bio)."""
+
+    user_id: int
+    name: str
+    email: str
+    role: str
+    display_name: str = ""
+    bio: str = ""
+    created_at: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_record(cls, record: dict[str, Any]) -> Profile:
+        known = {"user_id", "name", "email", "role", "display_name", "bio", "created_at"}
+        return cls(
+            user_id=int(record["user_id"]),
+            name=record.get("name", ""),
+            email=record.get("email", ""),
+            role=record.get("role", ""),
+            display_name=record.get("display_name") or record.get("name", ""),
+            bio=record.get("bio", ""),
+            created_at=record.get("created_at", ""),
+            extra={key: value for key, value in record.items() if key not in known},
+        )
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "user_id": self.user_id,
+            "name": self.name,
+            "email": self.email,
+            "role": self.role,
+            "display_name": self.display_name or self.name,
+            "bio": self.bio,
+            "created_at": self.created_at,
+            **self.extra,
+        }
+
+    def public_record(self) -> dict[str, Any]:
+        """The subset other users may see (no email)."""
+        return {
+            "user_id": self.user_id,
+            "name": self.name,
+            "display_name": self.display_name or self.name,
+            "bio": self.bio,
+            "role": self.role,
+        }
+
+
+@dataclass
+class Notification:
+    """One in-app notification for a user."""
+
+    id: str
+    user_id: int
+    title: str
+    body: str
+    kind: str = "info"
+    read: bool = False
+    created_at: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_record(cls, record: dict[str, Any]) -> Notification:
+        known = {"id", "user_id", "title", "body", "kind", "read", "created_at"}
+        return cls(
+            id=record["id"],
+            user_id=int(record["user_id"]),
+            title=record.get("title", ""),
+            body=record.get("body", ""),
+            kind=record.get("kind", "info"),
+            read=bool(record.get("read", False)),
+            created_at=record.get("created_at", ""),
+            extra={key: value for key, value in record.items() if key not in known},
+        )
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "title": self.title,
+            "body": self.body,
+            "kind": self.kind,
+            "read": self.read,
+            "created_at": self.created_at,
+            **self.extra,
+        }
+
+
+__all__ = ["Notification", "Profile"]

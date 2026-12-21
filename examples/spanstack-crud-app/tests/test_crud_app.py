@@ -2,7 +2,6 @@
 # Run: uv run pytest examples/spanstack-crud-app/tests -q
 from __future__ import annotations
 
-import importlib.util
 import itertools
 import os
 import sys
@@ -15,19 +14,28 @@ os.environ.setdefault("SPANSTACK_AUTH_SECRET", "crud-app-module-test-secret")
 
 from spanstack_http import TestClient  # noqa: E402
 
-_BACKEND = Path(__file__).resolve().parents[1] / "backend" / "app.py"
-_spec = importlib.util.spec_from_file_location("spanstack_crud_app", _BACKEND)
-assert _spec is not None and _spec.loader is not None
-_module = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = _module
-_spec.loader.exec_module(_module)
+_EXAMPLE_DIR = Path(__file__).resolve().parents[1]
+if str(_EXAMPLE_DIR) not in sys.path:
+    sys.path.insert(0, str(_EXAMPLE_DIR))
+
+# The example package is named ``app`` (MVC convention); evict another
+# project's ``app`` package (e.g. in the full test suite) so
+# ``app.controllers.main`` resolves to this example.
+_existing_app = sys.modules.get("app")
+if _existing_app is not None:
+    _paths = [Path(p) for p in getattr(_existing_app, "__path__", [])]
+    if _EXAMPLE_DIR / "app" not in _paths:
+        for _name in [n for n in sys.modules if n == "app" or n.startswith("app.")]:
+            del sys.modules[_name]
+
+from app.controllers.main import create_app as _create_app  # noqa: E402
 
 _counter = itertools.count(1)
 
 
 @pytest.fixture()
 def client(tmp_path: Path) -> TestClient:
-    app = _module.create_app(
+    app = _create_app(
         f"sqlite:///{tmp_path / 'tasks.sqlite3'}",
         secret="crud-app-test-secret",
         env="development",
@@ -72,11 +80,17 @@ def test_health_frontend_and_sdk_serving(client: TestClient) -> None:
     assert index.status_code == 200
     assert "Spanstack" in index.text
     assert "Tasks" in index.text
+    # .spans view rendered through ViewEngine, assets from public/.
+    assert "@view" not in index.text and "@extends" not in index.text
+    assert client.get("/styles.css").status_code == 200
+    assert "text/css" in client.get("/styles.css").headers.get("content-type", "")
+    assert client.get("/main.js").status_code == 200
+    assert "javascript" in client.get("/main.js").headers.get("content-type", "")
 
     sdk = client.get("/sdk/client/src/index.js")
     assert sdk.status_code == 200
     assert "createClient" in sdk.text
-    assert client.get("/sdk/../backend/app.py").status_code == 404
+    assert client.get("/sdk/../app/controllers/main.py").status_code == 404
 
 
 def test_auth_flow_register_login_refresh_logout(client: TestClient) -> None:
@@ -285,14 +299,14 @@ def test_search_filter_sort_pagination(client: TestClient) -> None:
 def test_persistence_across_app_restart(tmp_path: Path) -> None:
     db_url = f"sqlite:///{tmp_path / 'persist.sqlite3'}"
     first = TestClient(
-        _module.create_app(db_url, secret="persist-secret", env="development", seed_demo=False)
+        _create_app(db_url, secret="persist-secret", env="development", seed_demo=False)
     )
     data = _register(first)
     task = _create(first, data, title="Survives restart")
 
     # A brand-new app instance on the same database file (server restart).
     second = TestClient(
-        _module.create_app(db_url, secret="persist-secret", env="development", seed_demo=False)
+        _create_app(db_url, secret="persist-secret", env="development", seed_demo=False)
     )
     login = second.post(
         "/api/auth/login",

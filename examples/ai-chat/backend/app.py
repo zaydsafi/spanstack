@@ -55,6 +55,7 @@ from spanstack_ai import (
 )
 from spanstack_core import Application
 from spanstack_http import CORSMiddleware, JSONResponse, Request, Response, SSEResponse
+from spanstack_mvc import ViewEngine
 
 BASE_DIR = Path(__file__).resolve().parent
 EXAMPLE_DIR = BASE_DIR.parent
@@ -597,21 +598,34 @@ async def serve_sdk(path: str) -> Response:
     return _serve_file(JS_SDK_DIR, path)
 
 
-try:
-    from spanstack_frontend import mount_frontend
+# The app shell is a .spans view (frontend/index.spans), rendered by
+# the ViewEngine; main.js/styles.css stay static files.  (This replaces
+# spanstack_frontend.mount_frontend, which serves a static index.html;
+# the SPA-fallback semantics below are the same.)
+views = ViewEngine(FRONTEND_DIR)
+app.set_views(views)
 
-    mount_frontend(app, FRONTEND_DIR)
-except ImportError:  # pragma: no cover - plain fallback
 
-    @app.get("/")
-    async def _index() -> Response:
-        return _serve_file(FRONTEND_DIR, "index.html")
+def _render_index(request: Request) -> Response:
+    return views.render_response(
+        "index",
+        {"title": "Spanstack — AI Chat Example"},
+        request=request,
+        headers={"cache-control": "no-cache"},
+    )
 
-    @app.get("/{path:path}")
-    async def _spa_fallback(path: str) -> Response:
-        if path.startswith("api/"):
-            return failure(404, "Not Found")
-        response = _serve_file(FRONTEND_DIR, path)
-        if response.status_code == 404 and "." not in Path(path).name:
-            return _serve_file(FRONTEND_DIR, "index.html")
-        return response
+
+@app.get("/")
+async def _index(request: Request) -> Response:
+    return _render_index(request)
+
+
+@app.get("/{path:path}")
+async def _spa_fallback(request: Request, path: str) -> Response:
+    if path.startswith("api/") or path.endswith(".spans"):
+        # API misses stay JSON 404s; view source is never served raw.
+        return failure(404, "Not Found")
+    response = _serve_file(FRONTEND_DIR, path)
+    if response.status_code == 404 and "." not in Path(path).name:
+        return _render_index(request)
+    return response

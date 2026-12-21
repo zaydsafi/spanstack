@@ -14,7 +14,7 @@ Spanstack**: backend on `spanstack-core` + `spanstack-auth`
 `spanstack-database`/`spanstack-orm` (SQLite) +
 `spanstack-validation` + `spanstack-http` middleware (security
 headers, CORS, rate limiting) + the relevant domain package;
-frontend is vanilla JS using the real `@spanstack/client`,
+the page shell is a `.spans` MVC view and the client is vanilla JS using the real `@spanstack/client`,
 `@spanstack/auth` and `@spanstack/i18n` SDK sources, served by the
 backend — no build step, no npm install. The shell includes a
 language switcher (en/es/ar/fa starter strings) with RTL switching;
@@ -36,7 +36,7 @@ Without `SPANSTACK_SEED_DEMO=1` the app starts empty. Demo accounts
 (password `demo-password-123`, local demo only) are documented in
 each generated README. Template data persists in SQLite
 (`data/app.sqlite3`): auth users via the ORM, template records via a
-small JSON document store (`backend/common.py`) on the same database.
+small JSON document store (`app/support/common.py`) on the same database.
 Each generated app includes its own test suite:
 
 ```bash
@@ -59,10 +59,19 @@ python3 -m pytest tests -q
 
 A generated template is your app, not a framework dependency:
 
-- `backend/app.py` — template routes/logic; `backend/common.py` —
-  shared shell (auth, store, profiles/roles, notifications, static).
-- `frontend/main.js` — views; `frontend/shared.js` — auth/i18n shell;
-  `frontend/styles.css` — Spanstack brand UI (RTL-safe).
+Generated apps use the MVC architecture (0.23):
+
+- `app/models/` — models (Profile/Notification records);
+  `app/controllers/main.py` — template routes/logic;
+  `app/views/layouts/app.spans` + `app/views/home.spans` — the page
+  shell as `.spans` views rendered by `spanstack-mvc`;
+  `routes.py` — entrypoint (`create_app`/`app`).
+- `app/support/common.py` — shared shell (auth, store,
+  profiles/roles, notifications, MVC/static mounting).
+- `public/js/main.js` — client views; `public/js/shared.js` —
+  auth/i18n shell; `public/css/styles.css` — Spanstack brand UI
+  (RTL-safe). Asset URLs are unchanged (`/styles.css`, `/main.js`,
+  `/shared.js`, `/sdk/...`).
 - `vendor/` — vendored framework; regenerate the template with a
   newer framework to refresh it, or replace with installed packages
   (`uv add spanstack-...` / pip) and delete `vendor/`.

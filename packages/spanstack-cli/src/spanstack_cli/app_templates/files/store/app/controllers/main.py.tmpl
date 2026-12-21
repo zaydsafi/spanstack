@@ -1,0 +1,728 @@
+# __APP_TITLE__ — e-commerce storefront built with Spanstack.
+#
+# Public catalog, per-user cart with coupons, checkout with exact
+# Money totals and inventory reservation (no oversell), order history
+# and admin product/order management.  Domain logic is real
+# spanstack-commerce (Catalog/Cart/Coupon/Inventory/checkout/orders)
+# rebuilt from the persisted JSON store on each request; prices are
+# spanstack-money Money values formatted with format_money.  Payment
+# is mocked: checkout marks the order "paid" without charging a card.
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from app.support.common import (
+    Base,
+    body,
+    create_base,
+    failure,
+    new_id,
+    now_iso,
+    success,
+    validate,
+)
+from spanstack_commerce import (
+    ALLOWED_TRANSITIONS,
+    Cart,
+    Catalog,
+    CheckoutTotals,
+    CommerceError,
+    Coupon,
+    InsufficientStockError,
+    Inventory,
+    Order,
+    OrderEvent,
+    OrderLine,
+    OrderStatus,
+    Product,
+    ShippingMethod,
+    TaxCalculator,
+    Variant,
+    checkout,
+    place_order,
+)
+from spanstack_http import Request
+from spanstack_money import Money, format_money
+from spanstack_validation import Boolean, Integer, Schema, String
+
+CURRENCY = "USD"
+TAX_RATE_PERCENT = "10"            # flat sales tax on discounted subtotal
+SHIPPING_FLAT = Money("5.00", CURRENCY)
+SHIPPING_FREE_OVER = Money("75.00", CURRENCY)
+# Admin-facing lifecycle; "shipped" from "paid" passes through the
+# commerce state machine's "fulfilled" step automatically.
+ADMIN_TRANSITIONS = ("fulfilled", "shipped", "delivered", "cancelled")
+
+
+def money_str(value: Money) -> str:
+    return str(value.amount)
+
+
+def totals_view(totals: CheckoutTotals) -> dict[str, Any]:
+    return {
+        "currency": totals.currency,
+        "subtotal": money_str(totals.subtotal),
+        "discount": money_str(totals.discount),
+        "shipping": money_str(totals.shipping),
+        "tax": money_str(totals.tax),
+        "total": money_str(totals.total),
+        "coupon_code": totals.coupon_code,
+        "formatted": {
+            "subtotal": format_money(totals.subtotal),
+            "discount": format_money(totals.discount),
+            "shipping": format_money(totals.shipping),
+            "tax": format_money(totals.tax),
+            "total": format_money(totals.total),
+        },
+    }
+
+
+def create_app(database_url=None, *, secret=None, env=None, seed_demo=None):
+    base = create_base(
+        database_url=database_url, secret=secret, env=env, seed_demo=seed_demo,
+        default_role="customer", admin_role="admin",
+    )
+    app = base.app
+    auth = base.require_auth
+    tax = TaxCalculator(rate_percent=TAX_RATE_PERCENT, name="Sales tax")
+    shipping = ShippingMethod(name="Standard", flat=SHIPPING_FLAT,
+                              free_over=SHIPPING_FREE_OVER)
+
+    # -- persisted records -> commerce domain objects ----------------------
+    def all_products() -> list[dict[str, Any]]:
+        rows = base.store.values("products")
+        return sorted(rows, key=lambda p: p["created_at"])
+
+    def build_catalog() -> Catalog:
+        catalog = Catalog()
+        for record in all_products():
+            catalog.add_product(Product(
+                id=record["id"], name=record["name"],
+                description=record.get("description", ""),
+                active=record.get("active", True),
+                variants=tuple(
+                    Variant(sku=v["sku"], name=v.get("name", ""),
+                            price=Money(v["price"], CURRENCY),
+                            weight_grams=v.get("weight_grams", 0),
+                            options=tuple(sorted((v.get("options") or {}).items())))
+                    for v in record["variants"]
+                ),
+            ))
+        return catalog
+
+    def build_inventory() -> Inventory:
+        return Inventory({v["sku"]: v["stock"]
+                          for p in all_products() for v in p["variants"]})
+
+    def persist_stock(inventory: Inventory) -> None:
+        for record in all_products():
+            changed = False
+            for variant in record["variants"]:
+                on_hand = inventory.on_hand(variant["sku"])
+                if on_hand != variant["stock"]:
+                    variant["stock"] = on_hand
+                    changed = True
+            if changed:
+                record["updated_at"] = now_iso()
+                base.store.put("products", record["id"], record)
+
+    def find_variant(sku: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        for record in all_products():
+            for variant in record["variants"]:
+                if variant["sku"] == sku:
+                    return record, variant
+        return None
+
+    def product_view(record: dict[str, Any]) -> dict[str, Any]:
+        variants = []
+        for v in record["variants"]:
+            price = Money(v["price"], CURRENCY)
+            variants.append({
+                "sku": v["sku"], "name": v.get("name", ""), "price": money_str(price),
+                "price_formatted": format_money(price), "stock": v["stock"],
+                "in_stock": v["stock"] > 0, "options": v.get("options") or {},
+            })
+        prices = [Money(v["price"], CURRENCY) for v in record["variants"]]
+        return {
+            "id": record["id"], "name": record["name"],
+            "description": record.get("description", ""),
+            "category": record.get("category", "General"),
+            "active": record.get("active", True),
+            "variants": variants,
+            "price_from": money_str(min(prices)),
+            "price_from_formatted": format_money(min(prices)),
+            "total_stock": sum(v["stock"] for v in record["variants"]),
+        }
+
+    def coupon_record(code: str) -> dict[str, Any] | None:
+        return base.store.get("coupons", code.strip().upper())
+
+    def build_coupon(record: dict[str, Any]) -> Coupon:
+        if record["kind"] == "percent":
+            coupon = Coupon.percent(record["code"], record["value"])
+        else:
+            coupon = Coupon.fixed(record["code"], Money(record["value"], CURRENCY))
+        coupon.active = record.get("active", True)
+        coupon.used_count = record.get("used_count", 0)
+        coupon._uses_by_customer = dict(record.get("uses_by") or {})
+        return coupon
+
+    def persist_coupon(coupon: Coupon) -> None:
+        record = coupon_record(coupon.code)
+        if record is not None:
+            record["used_count"] = coupon.used_count
+            record["uses_by"] = dict(coupon._uses_by_customer)
+            base.store.put("coupons", coupon.code, record)
+
+    # -- cart ---------------------------------------------------------------
+    def load_cart(user_id: int) -> dict[str, Any]:
+        return base.store.get("carts", str(user_id)) or {
+            "user_id": user_id, "items": [], "coupon_code": None, "updated_at": now_iso()}
+
+    def save_cart(cart: dict[str, Any]) -> None:
+        cart["updated_at"] = now_iso()
+        base.store.put("carts", str(cart["user_id"]), cart)
+
+    def build_cart(record: dict[str, Any]) -> tuple[Cart, list[dict[str, Any]]]:
+        """Rebuild a commerce Cart; lines whose SKU vanished (product
+        deleted) are pruned from the persisted cart."""
+        catalog = build_catalog()
+        cart = Cart(CURRENCY)
+        kept: list[dict[str, Any]] = []
+        for item in record["items"]:
+            if not catalog.has_sku(item["sku"]):
+                continue
+            variant = catalog.get_variant(item["sku"])
+            # Keep the price snapshot from when the line was added.
+            snapshot = Variant(sku=variant.sku, name=variant.name,
+                               price=Money(item["unit_price"], CURRENCY),
+                               weight_grams=variant.weight_grams)
+            cart.add(snapshot, item["quantity"], name=item.get("name", ""))
+            kept.append(item)
+        if len(kept) != len(record["items"]):
+            record["items"] = kept
+            save_cart(record)
+        return cart, kept
+
+    def cart_view(user_id: int) -> dict[str, Any]:
+        record = load_cart(user_id)
+        cart, _kept = build_cart(record)
+        lines = []
+        for line in cart.lines():
+            found = find_variant(line.sku)
+            lines.append({
+                "sku": line.sku, "name": line.name, "quantity": line.quantity,
+                "unit_price": money_str(line.unit_price),
+                "unit_price_formatted": format_money(line.unit_price),
+                "line_total": money_str(line.line_total),
+                "line_total_formatted": format_money(line.line_total),
+                "stock": found[1]["stock"] if found else 0,
+                "product_id": found[0]["id"] if found else None,
+            })
+        view: dict[str, Any] = {
+            "items": lines, "item_count": cart.item_count,
+            "coupon_code": record.get("coupon_code"), "totals": None,
+            "coupon_error": None,
+        }
+        if not cart.is_empty:
+            coupon = None
+            if record.get("coupon_code"):
+                found_coupon = coupon_record(record["coupon_code"])
+                if found_coupon is not None:
+                    coupon = build_coupon(found_coupon)
+            try:
+                view["totals"] = totals_view(checkout(
+                    cart, coupon=coupon, tax=tax, shipping=shipping,
+                    customer_id=str(user_id)))
+            except CommerceError as exc:
+                view["coupon_error"] = str(exc)
+                view["totals"] = totals_view(checkout(
+                    cart, tax=tax, shipping=shipping, customer_id=str(user_id)))
+        return view
+
+    # -- public catalog -------------------------------------------------------
+    @app.get("/api/products")
+    async def list_products(request: Request):
+        query = request.query_params
+        search = (query.get("q") or "").strip().lower()
+        category = (query.get("category") or "").strip().lower()
+        products = []
+        for record in all_products():
+            if not record.get("active", True):
+                continue
+            if category and record.get("category", "").lower() != category:
+                continue
+            haystack = f"{record['name']} {record.get('description', '')} " \
+                       f"{record.get('category', '')}".lower()
+            if search and search not in haystack:
+                continue
+            products.append(product_view(record))
+        categories = sorted({p.get("category", "General") for p in all_products()
+                             if p.get("active", True)})
+        return success({"products": products, "categories": categories})
+
+    @app.get("/api/products/{id}")
+    async def get_product(request: Request, id: str):
+        record = base.store.get("products", id)
+        if record is None or not record.get("active", True):
+            return failure(404, "Product not found")
+        return success({"product": product_view(record)})
+
+    @app.get("/api/categories")
+    async def list_categories(request: Request):
+        categories = sorted({p.get("category", "General") for p in all_products()
+                             if p.get("active", True)})
+        return success({"categories": categories})
+
+    # -- cart endpoints ---------------------------------------------------------
+    @app.get("/api/cart", middleware=auth)
+    async def get_cart(request: Request):
+        profile = base.profile(request)
+        return success({"cart": cart_view(profile["user_id"])})
+
+    @app.post("/api/cart/items", middleware=auth)
+    async def add_cart_item(request: Request):
+        profile = base.profile(request)
+        data, error = validate(Schema({
+            "sku": String(min_length=1, max_length=64),
+            "quantity": Integer(required=False, min_value=1, max_value=999, default=1),
+        }), await body(request))
+        if error is not None:
+            return error
+        found = find_variant(data["sku"])
+        if found is None or not found[0].get("active", True):
+            return failure(404, "Product variant not found")
+        record, variant = found
+        cart_record = load_cart(profile["user_id"])
+        existing = next((i for i in cart_record["items"] if i["sku"] == data["sku"]), None)
+        wanted = (existing["quantity"] if existing else 0) + data["quantity"]
+        if wanted > variant["stock"]:
+            return failure(409, f"Only {variant['stock']} in stock for {data['sku']}")
+        if existing:
+            existing["quantity"] = wanted
+        else:
+            label = record["name"] + (f" — {variant['name']}" if variant.get("name") else "")
+            cart_record["items"].append({
+                "sku": data["sku"], "quantity": data["quantity"],
+                "unit_price": variant["price"], "name": label})
+        save_cart(cart_record)
+        return success({"cart": cart_view(profile["user_id"])}, status=201)
+
+    @app.patch("/api/cart/items/{sku}", middleware=auth)
+    async def update_cart_item(request: Request, sku: str):
+        profile = base.profile(request)
+        data, error = validate(Schema({
+            "quantity": Integer(min_value=0, max_value=999),
+        }), await body(request))
+        if error is not None:
+            return error
+        cart_record = load_cart(profile["user_id"])
+        item = next((i for i in cart_record["items"] if i["sku"] == sku), None)
+        if item is None:
+            return failure(404, "Cart item not found")
+        if data["quantity"] == 0:
+            cart_record["items"] = [i for i in cart_record["items"] if i["sku"] != sku]
+        else:
+            found = find_variant(sku)
+            if found is not None and data["quantity"] > found[1]["stock"]:
+                return failure(409, f"Only {found[1]['stock']} in stock for {sku}")
+            item["quantity"] = data["quantity"]
+        save_cart(cart_record)
+        return success({"cart": cart_view(profile["user_id"])})
+
+    @app.delete("/api/cart/items/{sku}", middleware=auth)
+    async def remove_cart_item(request: Request, sku: str):
+        profile = base.profile(request)
+        cart_record = load_cart(profile["user_id"])
+        if not any(i["sku"] == sku for i in cart_record["items"]):
+            return failure(404, "Cart item not found")
+        cart_record["items"] = [i for i in cart_record["items"] if i["sku"] != sku]
+        save_cart(cart_record)
+        return success({"cart": cart_view(profile["user_id"])})
+
+    @app.post("/api/cart/coupon", middleware=auth)
+    async def apply_coupon(request: Request):
+        profile = base.profile(request)
+        data, error = validate(Schema({
+            "code": String(min_length=1, max_length=40),
+        }), await body(request))
+        if error is not None:
+            return error
+        record = coupon_record(data["code"])
+        if record is None or not record.get("active", True):
+            return failure(404, "Coupon not found")
+        cart_record = load_cart(profile["user_id"])
+        cart, _kept = build_cart(cart_record)
+        if cart.is_empty:
+            return failure(409, "Add something to your cart before applying a coupon")
+        try:
+            build_coupon(record).validate(cart.subtotal,
+                                          customer_id=str(profile["user_id"]))
+        except CommerceError as exc:
+            return failure(422, str(exc))
+        cart_record["coupon_code"] = record["code"]
+        save_cart(cart_record)
+        return success({"cart": cart_view(profile["user_id"])})
+
+    @app.delete("/api/cart/coupon", middleware=auth)
+    async def remove_coupon(request: Request):
+        profile = base.profile(request)
+        cart_record = load_cart(profile["user_id"])
+        cart_record["coupon_code"] = None
+        save_cart(cart_record)
+        return success({"cart": cart_view(profile["user_id"])})
+
+    # -- checkout & orders -------------------------------------------------------
+    def order_view(record: dict[str, Any]) -> dict[str, Any]:
+        return {k: record[k] for k in (
+            "id", "user_id", "customer_email", "status", "lines", "totals",
+            "coupon_code", "shipping_address", "events", "created_at", "updated_at")}
+
+    def rebuild_order(record: dict[str, Any]) -> Order:
+        totals = record["totals"]
+        return Order(
+            id=record["id"],
+            lines=tuple(OrderLine(sku=line["sku"], quantity=line["quantity"],
+                                  unit_price=Money(line["unit_price"], CURRENCY),
+                                  name=line["name"]) for line in record["lines"]),
+            totals=CheckoutTotals(
+                currency=CURRENCY,
+                subtotal=Money(totals["subtotal"], CURRENCY),
+                discount=Money(totals["discount"], CURRENCY),
+                shipping=Money(totals["shipping"], CURRENCY),
+                tax=Money(totals["tax"], CURRENCY),
+                total=Money(totals["total"], CURRENCY),
+                coupon_code=record.get("coupon_code")),
+            customer_id=str(record["user_id"]),
+            status=OrderStatus(record["status"]),
+            created_at=datetime.fromisoformat(record["created_at"]),
+            events=[OrderEvent(
+                kind=e["kind"], at=datetime.fromisoformat(e["at"]),
+                from_status=OrderStatus(e["from_status"]) if e.get("from_status") else None,
+                to_status=OrderStatus(e["to_status"]) if e.get("to_status") else None,
+                note=e.get("note", "")) for e in record["events"]],
+        )
+
+    def persist_order(order: Order, record: dict[str, Any]) -> dict[str, Any]:
+        record["status"] = order.status.value
+        record["events"] = [{
+            "kind": e.kind, "at": e.at.isoformat(),
+            "from_status": e.from_status.value if e.from_status else None,
+            "to_status": e.to_status.value if e.to_status else None,
+            "note": e.note,
+        } for e in order.events]
+        record["updated_at"] = now_iso()
+        base.store.put("orders", record["id"], record)
+        return record
+
+    def restock(record: dict[str, Any]) -> None:
+        if record.get("stock_restored"):
+            return
+        inventory = build_inventory()
+        for line in record["lines"]:
+            if find_variant(line["sku"]) is not None:
+                inventory.add_stock(line["sku"], line["quantity"])
+        persist_stock(inventory)
+        record["stock_restored"] = True
+
+    @app.post("/api/checkout", middleware=auth)
+    async def do_checkout(request: Request):
+        """Place the order: commerce checkout totals + inventory
+        reservation/commit (409 on oversell), coupon redemption, then
+        a MOCK payment marks it paid.  No card is charged."""
+        profile = base.profile(request)
+        data, error = validate(Schema({
+            "name": String(min_length=1, max_length=80),
+            "address": String(min_length=1, max_length=200),
+            "city": String(min_length=1, max_length=80),
+            "postal_code": String(required=False, max_length=20, default=""),
+        }), await body(request))
+        if error is not None:
+            return error
+        cart_record = load_cart(profile["user_id"])
+        cart, _kept = build_cart(cart_record)
+        if cart.is_empty:
+            return failure(409, "Your cart is empty")
+        coupon = None
+        if cart_record.get("coupon_code"):
+            found = coupon_record(cart_record["coupon_code"])
+            if found is None:
+                return failure(422, "The applied coupon is no longer available")
+            coupon = build_coupon(found)
+        inventory = build_inventory()
+        try:
+            order = place_order(cart, coupon=coupon, tax=tax, shipping=shipping,
+                                inventory=inventory,
+                                customer_id=str(profile["user_id"]))
+        except InsufficientStockError as exc:
+            return failure(409, str(exc))
+        except CommerceError as exc:
+            return failure(422, str(exc))
+        order.pay(note="Mock payment (no card charged)")
+        persist_stock(inventory)
+        if coupon is not None:
+            persist_coupon(coupon)
+        record = {
+            "id": order.id, "user_id": profile["user_id"],
+            "customer_email": profile["email"], "status": order.status.value,
+            "lines": [{
+                "sku": line.sku, "name": line.name, "quantity": line.quantity,
+                "unit_price": money_str(line.unit_price),
+                "line_total": money_str(line.line_total),
+                "line_total_formatted": format_money(line.line_total),
+            } for line in order.lines],
+            "totals": totals_view(order.totals),
+            "coupon_code": cart_record.get("coupon_code"),
+            "shipping_address": {k: data.get(k) or "" for k in
+                                 ("name", "address", "city", "postal_code")},
+            "events": [], "stock_restored": False,
+            "created_at": order.created_at.isoformat(), "updated_at": now_iso(),
+        }
+        persist_order(order, record)
+        save_cart({"user_id": profile["user_id"], "items": [], "coupon_code": None})
+        base.notify(profile["user_id"], "Order placed",
+                    f"Order {record['id'][:8]}… is paid (mock). "
+                    f"Total {record['totals']['formatted']['total']}.")
+        return success({"order": order_view(record)}, status=201)
+
+    @app.get("/api/orders", middleware=auth)
+    async def my_orders(request: Request):
+        profile = base.profile(request)
+        rows = [o for o in base.store.values("orders")
+                if o["user_id"] == profile["user_id"]]
+        rows.sort(key=lambda o: o["created_at"], reverse=True)
+        return success({"orders": [order_view(o) for o in rows]})
+
+    @app.get("/api/orders/{id}", middleware=auth)
+    async def my_order(request: Request, id: str):
+        profile = base.profile(request)
+        record = base.store.get("orders", id)
+        if record is None or record["user_id"] != profile["user_id"]:
+            return failure(404, "Order not found")
+        return success({"order": order_view(record)})
+
+    @app.post("/api/orders/{id}/cancel", middleware=auth)
+    async def cancel_my_order(request: Request, id: str):
+        profile = base.profile(request)
+        record = base.store.get("orders", id)
+        if record is None or record["user_id"] != profile["user_id"]:
+            return failure(404, "Order not found")
+        order = rebuild_order(record)
+        if not order.can_transition(OrderStatus.CANCELLED):
+            return failure(409, f"An order that is {record['status']} cannot be cancelled")
+        order.cancel(note="Cancelled by customer")
+        restock(record)
+        persist_order(order, record)
+        return success({"order": order_view(record)})
+
+    # -- admin ---------------------------------------------------------------------
+    def require_admin(request: Request):
+        return base.require_role(request, "admin")
+
+    def parse_variants(raw: Any, exclude_product_id: str | None = None):
+        """Validate an explicit variants list; returns (variants, error)."""
+        if not isinstance(raw, list) or not raw:
+            return None, failure(422, "A product needs at least one variant")
+        taken = {v["sku"] for p in all_products() if p["id"] != exclude_product_id
+                 for v in p["variants"]}
+        variants, seen = [], set()
+        for entry in raw:
+            if not isinstance(entry, dict):
+                return None, failure(422, "Each variant must be an object")
+            sku = str(entry.get("sku") or "").strip()
+            if not sku or len(sku) > 64:
+                return None, failure(422, "Each variant needs a SKU (max 64 chars)")
+            if sku in seen or sku in taken:
+                return None, failure(409, f"SKU {sku!r} is already in use")
+            seen.add(sku)
+            try:
+                price = Decimal(str(entry.get("price"))).quantize(Decimal("0.01"))
+            except (InvalidOperation, ValueError):
+                return None, failure(422, f"Variant {sku}: price must be a number")
+            if price < 0:
+                return None, failure(422, f"Variant {sku}: price must not be negative")
+            stock = entry.get("stock", 0)
+            if isinstance(stock, bool) or not isinstance(stock, int) or stock < 0:
+                return None, failure(422, f"Variant {sku}: stock must be an integer >= 0")
+            weight = entry.get("weight_grams", 0)
+            if isinstance(weight, bool) or not isinstance(weight, int) or weight < 0:
+                return None, failure(422, f"Variant {sku}: weight_grams must be >= 0")
+            variants.append({
+                "sku": sku, "name": str(entry.get("name") or "")[:80],
+                "price": str(price), "stock": stock, "weight_grams": weight,
+                "options": {str(k)[:40]: str(v)[:80]
+                            for k, v in (entry.get("options") or {}).items()}
+                if isinstance(entry.get("options"), dict) else {},
+            })
+        return variants, None
+
+    @app.get("/api/admin/products", middleware=auth)
+    async def admin_products(request: Request):
+        _profile, error = require_admin(request)
+        if error is not None:
+            return error
+        return success({"products": [product_view(p) for p in all_products()]})
+
+    @app.post("/api/admin/products", middleware=auth)
+    async def admin_create_product(request: Request):
+        _profile, error = require_admin(request)
+        if error is not None:
+            return error
+        raw = await body(request)
+        data, error = validate(Schema({
+            "name": String(min_length=1, max_length=120),
+            "description": String(required=False, max_length=1000, default=""),
+            "category": String(required=False, max_length=60, default="General"),
+            "active": Boolean(required=False, default=True),
+        }), raw)
+        if error is not None:
+            return error
+        variants, error = parse_variants(raw.get("variants"))
+        if error is not None:
+            return error
+        record = {"id": new_id("prod"), "name": data["name"],
+                  "description": data.get("description") or "",
+                  "category": data.get("category") or "General",
+                  "active": data.get("active", True), "variants": variants,
+                  "created_at": now_iso(), "updated_at": now_iso()}
+        base.store.put("products", record["id"], record)
+        return success({"product": product_view(record)}, status=201)
+
+    @app.patch("/api/admin/products/{id}", middleware=auth)
+    async def admin_update_product(request: Request, id: str):
+        _profile, error = require_admin(request)
+        if error is not None:
+            return error
+        record = base.store.get("products", id)
+        if record is None:
+            return failure(404, "Product not found")
+        raw = await body(request)
+        data, error = validate(Schema({
+            "name": String(required=False, min_length=1, max_length=120),
+            "description": String(required=False, max_length=1000),
+            "category": String(required=False, max_length=60),
+            "active": Boolean(required=False),
+        }), raw)
+        if error is not None:
+            return error
+        for field_name in ("name", "description", "category", "active"):
+            if field_name in data:
+                record[field_name] = data[field_name]
+        if "variants" in raw:
+            variants, error = parse_variants(raw.get("variants"), exclude_product_id=id)
+            if error is not None:
+                return error
+            record["variants"] = variants
+        record["updated_at"] = now_iso()
+        base.store.put("products", id, record)
+        return success({"product": product_view(record)})
+
+    @app.delete("/api/admin/products/{id}", middleware=auth)
+    async def admin_delete_product(request: Request, id: str):
+        _profile, error = require_admin(request)
+        if error is not None:
+            return error
+        if base.store.get("products", id) is None:
+            return failure(404, "Product not found")
+        base.store.delete("products", id)
+        return success({"deleted": True})
+
+    @app.get("/api/admin/orders", middleware=auth)
+    async def admin_orders(request: Request):
+        _profile, error = require_admin(request)
+        if error is not None:
+            return error
+        status = (request.query_params.get("status") or "").strip()
+        rows = base.store.values("orders")
+        if status:
+            rows = [o for o in rows if o["status"] == status]
+        rows.sort(key=lambda o: o["created_at"], reverse=True)
+        return success({"orders": [order_view(o) for o in rows]})
+
+    @app.patch("/api/admin/orders/{id}", middleware=auth)
+    async def admin_update_order(request: Request, id: str):
+        _profile, error = require_admin(request)
+        if error is not None:
+            return error
+        record = base.store.get("orders", id)
+        if record is None:
+            return failure(404, "Order not found")
+        data, error = validate(Schema({
+            "status": String(choices=list(ADMIN_TRANSITIONS)),
+        }), await body(request))
+        if error is not None:
+            return error
+        order = rebuild_order(record)
+        target = OrderStatus(data["status"])
+        try:
+            if target is OrderStatus.SHIPPED and order.status is OrderStatus.PAID:
+                order.fulfill(note="Fulfilled by admin")
+            order.transition(target, note="Updated by admin")
+        except CommerceError as exc:
+            allowed = sorted(s.value for s in ALLOWED_TRANSITIONS[order.status])
+            return failure(409, f"{exc} (allowed next: {', '.join(allowed) or 'none'})")
+        if target is OrderStatus.CANCELLED:
+            restock(record)
+        persist_order(order, record)
+        base.notify(record["user_id"], "Order update",
+                    f"Order {record['id'][:8]}… is now {record['status']}.")
+        return success({"order": order_view(record)})
+
+    if base.seed_demo:
+        seed(base)
+    base.mount_mvc()
+    return app
+
+
+SEED_PRODUCTS: list[dict[str, Any]] = [
+    {"name": "Everyday Tee", "category": "Apparel",
+     "description": "Soft cotton tee in three sizes.",
+     "variants": [
+         {"sku": "TEE-S", "name": "Small", "price": "19.99", "stock": 20,
+          "weight_grams": 200, "options": {"size": "S"}},
+         {"sku": "TEE-M", "name": "Medium", "price": "19.99", "stock": 25,
+          "weight_grams": 220, "options": {"size": "M"}},
+         {"sku": "TEE-L", "name": "Large", "price": "21.99", "stock": 15,
+          "weight_grams": 240, "options": {"size": "L"}},
+     ]},
+    {"name": "Ceramic Mug", "category": "Home",
+     "description": "Hand-glazed 350ml mug.",
+     "variants": [{"sku": "MUG-350", "name": "350ml", "price": "12.50", "stock": 40,
+                   "weight_grams": 400}]},
+    {"name": "Wireless Earbuds", "category": "Tech",
+     "description": "Bluetooth earbuds with charging case.",
+     "variants": [{"sku": "EARBUDS-1", "name": "White", "price": "49.00", "stock": 12,
+                   "weight_grams": 120}]},
+    {"name": "Canvas Tote", "category": "Apparel",
+     "description": "Heavy-duty canvas tote bag.",
+     "variants": [{"sku": "TOTE-1", "name": "Natural", "price": "24.00", "stock": 30,
+                   "weight_grams": 300}]},
+    {"name": "Desk Lamp", "category": "Home",
+     "description": "Adjustable LED desk lamp.",
+     "variants": [{"sku": "LAMP-LED", "name": "Black", "price": "39.95", "stock": 8,
+                   "weight_grams": 900}]},
+    {"name": "Notebook Set", "category": "Stationery",
+     "description": "Three dotted notebooks, A5.",
+     "variants": [{"sku": "NOTE-A5-3", "name": "Pack of 3", "price": "9.99", "stock": 50,
+                   "weight_grams": 450}]},
+]
+
+
+def seed(base: Base) -> None:
+    """Demo data (SPANSTACK_SEED_DEMO=1).  Demo users are seeded FIRST
+    so their roles are exactly as documented (see README)."""
+    base.seed_user("admin@demo.local", "Demo Admin", "demo-password-123", role="admin")
+    base.seed_user("customer@demo.local", "Demo Customer", "demo-password-123",
+                   role="customer")
+    if base.store.get("meta", "seeded"):
+        return
+    for product in SEED_PRODUCTS:
+        record = {"id": new_id("prod"), "active": True,
+                  "created_at": now_iso(), "updated_at": now_iso(), **product}
+        base.store.put("products", record["id"], record)
+    base.store.put("coupons", "WELCOME10", {
+        "code": "WELCOME10", "kind": "percent", "value": "10",
+        "active": True, "used_count": 0, "uses_by": {}})
+    base.store.put("meta", "seeded", {"at": now_iso()})

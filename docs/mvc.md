@@ -1,4 +1,4 @@
-# MVC Architecture (0.22.0-alpha)
+# MVC Architecture (0.23.0-alpha)
 
 Spanstack applications are **MVC by default**: Models hold data and
 validation, Views are `.spans` pages, Controllers handle requests.
@@ -207,3 +207,21 @@ as before (`/`, `/posts/{id}`, `POST /posts`, `/api/posts`, comments,
   `spanstack_validation` fields for anything richer.
 - Still alpha, not production-ready. See
   [known-limitations.md](known-limitations.md).
+
+
+## MVC across projects (0.23)
+
+Since 0.23 the MVC layout is used consistently across Spanstack's
+own projects, not only `spanstack new`:
+
+- **Optional templates** (`spanstack new --template <id>`) generate
+  `app/models`, `app/controllers/main.py`,
+  `app/views/layouts/app.spans` + `app/views/home.spans`,
+  `app/support/common.py`, `routes.py`, `public/css|js`, with
+  `spanstack-mvc` vendored. See [templates.md](templates.md).
+- **Examples**: blog, hello-world, spanstack-crud-app (Tasks) and
+  spanstack-cms use the same layout; advanced3/4/5 landing pages
+  and the fullstack-vanilla / ai-chat shells are `.spans` views.
+  API-only, CLI, React/Vue and generated-output examples keep
+  their shape — see `examples/MVC-AUDIT.md` for the per-example
+  audit and reasons.

@@ -53,8 +53,8 @@ service computes the status workflow, SLA due/breach state, internal
 vs public message visibility, canned-reply rendering and CSAT
 summaries. The service is rebuilt from the template store on each
 request; tickets (including messages) and canned replies persist as
-JSON documents in the shared SQLite store (`backend/common.py`).
-The frontend is vanilla JS using the `@spanstack/client`, `auth` and
+JSON documents in the shared SQLite store (`app/support/common.py`).
+The browser UI is vanilla JS in `public/js/` using the `@spanstack/client`, `auth` and
 `i18n` SDKs served from `/sdk/...` — no build step.
 
 ## API (all JSON, `{success, data}` envelope, Bearer auth)
@@ -86,11 +86,16 @@ python3 -m pytest tests -q   # pip install pytest first
 
 ## Customize
 
+- **MVC layout:** `app/models/` (Profile/Notification records),
+  `app/views/` (.spans layout + home), `app/controllers/main.py`
+  (routes/logic), `app/support/common.py` (shared shell),
+  `public/` (css/js assets); `routes.py` builds the app and
+  `run.py` serves it.
 - Priorities, categories and the SLA policy: see `PRIORITIES` /
-  `CATEGORIES` in `backend/app.py` and `DEFAULT_SLA` in
+  `CATEGORIES` in `app/controllers/main.py` and `DEFAULT_SLA` in
   spanstack-helpdesk (pass a custom `sla=` map in `_load_desk`).
-- UI copy and locales: `frontend/main.js` and `MESSAGES` in
-  `frontend/shared.js` (starter translations; content strings are
+- UI copy and locales: `public/js/main.js` and `MESSAGES` in
+  `public/js/shared.js` (starter translations; content strings are
   English — extend per locale).
 - Promote a user to agent by setting their profile `role` to
   `agent` in the `profiles` collection, or seed them via

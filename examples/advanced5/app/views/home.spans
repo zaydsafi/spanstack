@@ -1,0 +1,14 @@
+@view
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+</head>
+<body>
+  <h1>Spanstack advanced5</h1>
+  <p>CRM deal pipeline + kanban board, rendered from
+  <code>app/views/home.spans</code>. GET
+  <a href="/pipeline">/pipeline</a>, GET <a href="/board">/board</a>.</p>
+</body>
+</html>

@@ -1,0 +1,6 @@
+@view
+@extends("layouts/app")
+@section("content")
+    <main id="app" class="shell" aria-live="polite"></main>
+    <div id="toast" class="toast" role="status" hidden></div>
+@endsection

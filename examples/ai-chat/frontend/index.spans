@@ -1,0 +1,64 @@
+@view
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <!-- Connected-S logo (inline SVG, brand colors) -->
+      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Spanstack Connected S logo">
+        <rect width="120" height="120" rx="24" fill="#101426" />
+        <g fill="none" stroke="#8B5CF6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M32 88 V34" /><path d="M32 34 L88 88" /><path d="M88 88 V34" />
+        </g>
+        <g fill="#06B6D4">
+          <circle cx="32" cy="34" r="7" /><circle cx="60" cy="61" r="7" /><circle cx="88" cy="88" r="7" />
+        </g>
+      </svg>
+      <div>
+        <h1>Spanstack</h1>
+        <p class="tagline">Build Anything. Connect Everything. — AI chat example (Milestone 6)</p>
+      </div>
+      <div id="provider-badge" class="badge">checking provider…</div>
+    </header>
+
+    <main>
+      <p id="demo-banner" class="banner" hidden>
+        Demo mode: the <strong>local</strong> deterministic provider is answering.
+        It is an offline stand-in, <strong>not a real model</strong> — chat echoes,
+        RAG answers are extractive, and agent tool calls are seeded for simple
+        calculator/datetime intents. Configure a real provider on the server
+        (see the example README) for real model answers.
+      </p>
+      <p id="config-banner" class="banner danger" hidden></p>
+
+      <section class="card">
+        <div class="modes" role="tablist" aria-label="AI mode">
+          <button type="button" data-mode="chat" class="mode active">Chat</button>
+          <button type="button" data-mode="stream" class="mode">Stream</button>
+          <button type="button" data-mode="rag" class="mode">RAG ask</button>
+          <button type="button" data-mode="agent" class="mode">Agent</button>
+        </div>
+        <p id="mode-hint" class="muted"></p>
+        <div id="log" class="log" aria-live="polite"></div>
+        <form id="chat-form">
+          <input id="chat-input" placeholder="Type a message…" autocomplete="off" />
+          <button type="submit" class="primary" id="send">Send</button>
+        </form>
+        <p id="chat-error" class="form-error" role="alert"></p>
+      </section>
+
+      <section class="card">
+        <h2>Usage <span class="muted">(GET /api/ai/usage)</span></h2>
+        <pre id="usage" class="usage">loading…</pre>
+        <button type="button" id="usage-refresh">Refresh usage</button>
+      </section>
+    </main>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

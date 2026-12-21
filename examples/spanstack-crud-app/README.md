@@ -2,15 +2,16 @@
 
 A complete task-manager web app built **using the Spanstack framework
 itself**: authentication, a protected CRUD API, validation, an ORM on a
-persistent SQLite database, and a professional dark-brand frontend —
-all served by one Spanstack backend, with **no build step**.
+persistent SQLite database, and a professional dark-brand UI (a
+`.spans` MVC view plus `public/` assets) — all served by one Spanstack
+app, with **no build step**.
 
 ## Run it (one command)
 
 From the Spanstack repository root:
 
 ```bash
-uv run spanstack dev --app examples/spanstack-crud-app/backend/app.py:app
+uv run spanstack dev --app examples/spanstack-crud-app/routes.py:app
 ```
 
 Then open **http://127.0.0.1:8000/** — register an account and start
@@ -47,7 +48,7 @@ Otherwise just register your own account in the UI.
 
 | Variable | Default |
 | --- | --- |
-| `DATABASE_URL` | SQLite file `backend/tasks.sqlite3` (persists across restarts) |
+| `DATABASE_URL` | SQLite file `tasks.sqlite3` in the example root (persists across restarts) |
 | `SPANSTACK_AUTH_SECRET` | Ephemeral dev secret with a warning — set it so login tokens survive restarts |
 | `SPANSTACK_ENV` | `development` |
 | `SPANSTACK_SEED_DEMO` | unset; `1` seeds the demo user above |
@@ -100,18 +101,38 @@ All responses use the Spanstack envelope `{success, data}` /
 | --- | --- |
 | App, routing, middleware stack | `spanstack-core`, `spanstack-routing`, `spanstack-http` |
 | Register/login/refresh/logout, scrypt, JWT, guards | `spanstack-auth` (`mount_auth`) |
-| `Task` model, owner-scoped queries, pagination | `spanstack-orm` |
+| `Task` model (`app/models/task.py`), owner-scoped queries, pagination | `spanstack-orm` |
 | SQLite connection, schema creation | `spanstack-database` |
 | Task payload + filter validation | `spanstack-validation` |
-| Serving the frontend (SPA fallback) | `spanstack-frontend` (`mount_frontend`) |
+| Page shell (`.spans` view, SPA fallback) | `spanstack-mvc` (`ViewEngine`, `app/views/`) |
+| CSS/JS assets | `public/css/styles.css`, `public/js/main.js` served at `/styles.css`, `/main.js` |
 | Browser API client, auth state, forms | `@spanstack/client`, `@spanstack/auth` (served from `/sdk`, no npm/build) |
 | Dev server | `spanstack-cli` (`spanstack dev`) |
 
-The frontend is vanilla JS on purpose: it imports the real SDK ES
+The browser side is vanilla JS on purpose: it imports the real SDK ES
 modules from `/sdk`, so the whole app runs with one command and zero
 install — the most reliable way to try it from a phone or a fresh zip.
 A React/Vue/Next/Nuxt frontend could consume the same API via the
 `@spanstack/*` SDKs.
+
+## Structure (MVC)
+
+```
+app/
+  models/task.py          Task ORM model (+ status/priority constants)
+  controllers/main.py     create_app(): auth, tasks API, shell/assets/SDK
+  views/layouts/app.spans Page layout (head, header, script)
+  views/home.spans        Tasks page shell rendered at /
+public/css/styles.css     served at /styles.css
+public/js/main.js         served at /main.js
+routes.py                 entry point: create_app + app (spanstack dev)
+run.py                    one-command runner
+tests/                    pytest suite
+```
+
+`create_app(public_dir=...)` overrides the `public/` assets directory
+(`frontend_dir=` is kept as a deprecated alias for it), and
+`views_dir=` overrides `app/views/`.
 
 ## Tests
 

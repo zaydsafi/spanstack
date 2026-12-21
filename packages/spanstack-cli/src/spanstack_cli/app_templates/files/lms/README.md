@@ -132,7 +132,7 @@ pip install pytest
 python3 -m pytest tests -q
 ```
 
-The suite covers health/frontend/SDK serving, the public catalog with
+The suite covers health/home-view/SDK serving, the public catalog with
 preview-only content, enrollment and progress toggling, non-enrolled
 isolation (403s), quiz grading without answer leakage, attempts
 history, the certificate flow with public verification, instructor
@@ -141,12 +141,17 @@ bootstrap-instructor rule.
 
 ## Customize
 
-- **Seed course:** the `seed()` function in `backend/app.py`.
+- **MVC layout:** `app/models/` (Profile/Notification records),
+  `app/views/` (.spans layout + home), `app/controllers/main.py`
+  (routes/logic), `app/support/common.py` (shared shell),
+  `public/` (css/js assets); `routes.py` builds the app and
+  `run.py` serves it.
+- **Seed course:** the `seed()` function in `app/controllers/main.py`.
 - **Course metadata** (level, category, instructor name, free-preview
   lesson ids) lives in the `course_meta` collection next to the LMS
   snapshot — the domain package models the learning state itself.
-- **Look & copy:** `frontend/main.js` + `frontend/styles.css`; shell
-  translations live in `frontend/shared.js` (`MESSAGES`).
+- **Look & copy:** `public/js/main.js` + `public/css/styles.css`; shell
+  translations live in `public/js/shared.js` (`MESSAGES`).
 - **Production:** set `SPANSTACK_AUTH_SECRET` (also salts certificate
   verification codes; issued certificates are stored, so verification
   keeps working), `DATABASE_URL` if the SQLite file should live

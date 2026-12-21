@@ -1,0 +1,192 @@
+@view
+@extends("layouts/app")
+@section("title")Spanstack Tasks — Build Anything. Connect Everything.@endsection
+@section("content")
+    <main class="shell">
+      <!-- Auth view -->
+      <section id="auth-view" class="auth-layout" hidden>
+        <div class="hero">
+          <p class="eyebrow">Full-stack CRUD · Spanstack Framework</p>
+          <h1>Build Anything.<br /><span class="gradient-text">Connect Everything.</span></h1>
+          <p class="hero-copy">
+            A complete task manager built with Salahuddin's own Spanstack framework —
+            authentication, validation, ORM, database and this UI, served by one backend.
+          </p>
+          <ul class="hero-points">
+            <li>Register &amp; login with rotating refresh tokens</li>
+            <li>Your tasks are private — owner isolation enforced server-side</li>
+            <li>Search, filters, sorting and pagination</li>
+          </ul>
+        </div>
+
+        <div class="card auth-card">
+          <div class="tabs" role="tablist" aria-label="Authentication">
+            <button id="tab-login" class="tab is-active" type="button" role="tab">Log in</button>
+            <button id="tab-register" class="tab" type="button" role="tab">Register</button>
+          </div>
+          <h2 id="auth-title">Welcome back</h2>
+          <p id="auth-subtitle" class="muted">Log in to manage your tasks.</p>
+          <form id="auth-form" novalidate>
+            <label id="name-field" class="field" hidden>
+              <span>Name</span>
+              <input name="name" type="text" autocomplete="name" placeholder="Your name" />
+              <small class="field-error" data-error-for="name"></small>
+            </label>
+            <label class="field">
+              <span>Email</span>
+              <input
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              />
+              <small class="field-error" data-error-for="email"></small>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="At least 8 characters"
+                required
+              />
+              <small class="field-error" data-error-for="password"></small>
+            </label>
+            <p id="auth-error" class="form-error" role="alert"></p>
+            <button id="auth-submit" class="btn btn-primary btn-block" type="submit">
+              Log in
+            </button>
+          </form>
+          <p class="muted small auth-note">
+            Demo mode? If the server was started with <code>SPANSTACK_SEED_DEMO=1</code>, use
+            <code>demo@spanstack.local</code> / <code>demo-password-123</code>.
+          </p>
+        </div>
+      </section>
+
+      <!-- App view -->
+      <section id="app-view" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Your workspace</p>
+            <h1 id="greeting">My tasks</h1>
+          </div>
+          <div class="stats" id="stats" aria-label="Task statistics"></div>
+        </div>
+
+        <div class="layout">
+          <div class="card task-form-card">
+            <h2 id="task-form-title">New task</h2>
+            <form id="task-form" novalidate>
+              <label class="field">
+                <span>Title *</span>
+                <input name="title" type="text" maxlength="120" placeholder="What needs doing?" />
+                <small class="field-error" data-error-for="title"></small>
+              </label>
+              <label class="field">
+                <span>Description</span>
+                <textarea
+                  name="description"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="Details (optional)"
+                ></textarea>
+                <small class="field-error" data-error-for="description"></small>
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>Status</span>
+                  <select name="status">
+                    <option value="todo">To do</option>
+                    <option value="in_progress">In progress</option>
+                    <option value="done">Done</option>
+                  </select>
+                  <small class="field-error" data-error-for="status"></small>
+                </label>
+                <label class="field">
+                  <span>Priority</span>
+                  <select name="priority">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                  <small class="field-error" data-error-for="priority"></small>
+                </label>
+              </div>
+              <label class="field">
+                <span>Due date</span>
+                <input name="due_date" type="date" />
+                <small class="field-error" data-error-for="due_date"></small>
+              </label>
+              <p id="task-error" class="form-error" role="alert"></p>
+              <div class="form-actions">
+                <button id="task-submit" class="btn btn-primary" type="submit">Add task</button>
+                <button id="task-cancel" class="btn btn-ghost" type="button" hidden>
+                  Cancel edit
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="tasks-column">
+            <div class="card toolbar">
+              <label class="search">
+                <span class="sr-only">Search tasks</span>
+                <input id="search" type="search" placeholder="Search title or description…" />
+              </label>
+              <select id="filter-status" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="todo">To do</option>
+                <option value="in_progress">In progress</option>
+                <option value="done">Done</option>
+              </select>
+              <select id="filter-priority" aria-label="Filter by priority">
+                <option value="">All priorities</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+              <select id="sort" aria-label="Sort tasks">
+                <option value="created_desc">Newest first</option>
+                <option value="created_asc">Oldest first</option>
+                <option value="due_asc">Due date ↑</option>
+                <option value="due_desc">Due date ↓</option>
+                <option value="priority_desc">Priority ↓</option>
+                <option value="title_asc">Title A–Z</option>
+              </select>
+            </div>
+
+            <p id="list-error" class="form-error" role="alert"></p>
+            <div id="task-list" class="task-list" aria-live="polite"></div>
+            <div id="empty-state" class="card empty" hidden>
+              <h3>No tasks found</h3>
+              <p class="muted">Create your first task, or clear the search and filters.</p>
+            </div>
+            <nav class="pagination" aria-label="Task pages">
+              <button id="page-prev" class="btn btn-ghost" type="button">← Previous</button>
+              <span id="page-info" class="muted"></span>
+              <button id="page-next" class="btn btn-ghost" type="button">Next →</button>
+            </nav>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Built with <strong>Spanstack</strong> · spanstack-auth · spanstack-orm ·
+      spanstack-validation · @spanstack/client
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="delete-dialog" class="dialog">
+      <h3>Delete this task?</h3>
+      <p id="delete-text" class="muted"></p>
+      <div class="form-actions">
+        <button id="delete-confirm" class="btn btn-danger" type="button">Delete</button>
+        <button id="delete-cancel" class="btn btn-ghost" type="button">Cancel</button>
+      </div>
+    </dialog>
+@endsection

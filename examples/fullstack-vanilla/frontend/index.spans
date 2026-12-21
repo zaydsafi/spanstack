@@ -1,0 +1,88 @@
+@view
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <!-- Connected-S logo (inline SVG, brand colors) -->
+      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Spanstack Connected S logo">
+        <rect width="120" height="120" rx="24" fill="#101426" />
+        <g fill="none" stroke="#8B5CF6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M32 88 V34" /><path d="M32 34 L88 88" /><path d="M88 88 V34" />
+        </g>
+        <g fill="#06B6D4">
+          <circle cx="32" cy="34" r="7" /><circle cx="60" cy="61" r="7" /><circle cx="88" cy="88" r="7" />
+        </g>
+      </svg>
+      <div>
+        <h1>Spanstack</h1>
+        <p class="tagline">Build Anything. Connect Everything. — vanilla fullstack example</p>
+      </div>
+      <div id="session" class="session"></div>
+    </header>
+
+    <main>
+      <section id="auth-panel" class="card">
+        <h2 id="auth-title">Log in</h2>
+        <form id="auth-form" novalidate>
+          <label id="name-field" hidden>
+            Name
+            <input name="name" autocomplete="name" />
+            <span class="field-error" data-error-for="name"></span>
+          </label>
+          <label>
+            Email
+            <input name="email" type="email" autocomplete="email" required />
+            <span class="field-error" data-error-for="email"></span>
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" autocomplete="current-password" required />
+            <span class="field-error" data-error-for="password"></span>
+          </label>
+          <p id="auth-error" class="form-error" role="alert"></p>
+          <button type="submit" id="auth-submit" class="primary">Log in</button>
+        </form>
+        <p class="muted">
+          <span id="auth-switch-text">No account yet?</span>
+          <button type="button" id="auth-switch" class="link">Register</button>
+        </p>
+      </section>
+
+      <section id="notes-panel" class="card" hidden>
+        <h2>Your notes</h2>
+        <form id="note-form" novalidate>
+          <input name="title" placeholder="Note title" required />
+          <span class="field-error" data-error-for="title"></span>
+          <textarea name="body" placeholder="Note body (optional)" rows="3"></textarea>
+          <span class="field-error" data-error-for="body"></span>
+          <p id="note-error" class="form-error" role="alert"></p>
+          <button type="submit" class="primary">Add note</button>
+        </form>
+        <ul id="notes" class="notes"></ul>
+        <p id="notes-empty" class="muted">No notes yet — add your first one above.</p>
+      </section>
+
+      <section class="card">
+        <h2>WebSocket echo <span class="muted">(/ws)</span></h2>
+        <div class="row">
+          <input id="ws-input" placeholder="Type a message…" />
+          <button id="ws-send" type="button" class="primary">Send</button>
+        </div>
+        <ul id="ws-log" class="log"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Server-Sent Events <span class="muted">(/api/events)</span></h2>
+        <p id="sse-status" class="muted">Connecting…</p>
+      </section>
+    </main>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

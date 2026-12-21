@@ -17,7 +17,7 @@ from spanstack_qr.core import (
 )
 from spanstack_qr.render import to_png_bytes, to_svg, to_terminal
 
-__version__ = "0.22.0-alpha"
+__version__ = "0.23.0-alpha"
 
 __all__ = [
     "MAX_VERSION",

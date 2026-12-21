@@ -2,7 +2,6 @@
 # Run: uv run pytest examples/spanstack-cms/tests -q
 from __future__ import annotations
 
-import importlib.util
 import itertools
 import os
 import sys
@@ -15,12 +14,21 @@ os.environ.setdefault("SPANSTACK_AUTH_SECRET", "cms-app-module-test-secret")
 
 from spanstack_http import TestClient  # noqa: E402
 
-_BACKEND = Path(__file__).resolve().parents[1] / "backend" / "app.py"
-_spec = importlib.util.spec_from_file_location("spanstack_cms_app", _BACKEND)
-assert _spec is not None and _spec.loader is not None
-_module = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = _module
-_spec.loader.exec_module(_module)
+_EXAMPLE_DIR = Path(__file__).resolve().parents[1]
+if str(_EXAMPLE_DIR) not in sys.path:
+    sys.path.insert(0, str(_EXAMPLE_DIR))
+
+# The example package is named ``app`` (MVC convention); evict another
+# project's ``app`` package (e.g. in the full test suite) so
+# ``app.controllers.main`` resolves to this example.
+_existing_app = sys.modules.get("app")
+if _existing_app is not None:
+    _paths = [Path(p) for p in getattr(_existing_app, "__path__", [])]
+    if _EXAMPLE_DIR / "app" not in _paths:
+        for _name in [n for n in sys.modules if n == "app" or n.startswith("app.")]:
+            del sys.modules[_name]
+
+from app.controllers.main import create_app as _create_app  # noqa: E402
 
 _counter = itertools.count(1)
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
@@ -28,7 +36,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
 @pytest.fixture()
 def client(tmp_path: Path) -> TestClient:
-    app = _module.create_app(
+    app = _create_app(
         f"sqlite:///{tmp_path / 'cms.sqlite3'}",
         secret="cms-test-secret",
         env="development",
@@ -40,7 +48,7 @@ def client(tmp_path: Path) -> TestClient:
 
 @pytest.fixture()
 def seeded(tmp_path: Path) -> TestClient:
-    app = _module.create_app(
+    app = _create_app(
         f"sqlite:///{tmp_path / 'cms.sqlite3'}",
         secret="cms-test-secret",
         env="development",
@@ -100,6 +108,13 @@ def test_public_site_and_seed(seeded: TestClient) -> None:
     assert seeded.get("/author/1").status_code == 200
     assert seeded.get("/admin").status_code == 200
     assert "Spanstack" in seeded.get("/admin").text
+    # .spans admin shell rendered through ViewEngine, assets from public/.
+    assert "@view" not in seeded.get("/admin").text
+    assert "@extends" not in seeded.get("/admin").text
+    assert seeded.get("/admin/styles.css").status_code == 200
+    assert "text/css" in seeded.get("/admin/styles.css").headers.get("content-type", "")
+    assert seeded.get("/admin/main.js").status_code == 200
+    assert "javascript" in seeded.get("/admin/main.js").headers.get("content-type", "")
     assert seeded.get("/sdk/client/src/index.js").status_code == 200
     missing = seeded.get("/no-such-thing")
     assert missing.status_code == 404 and "404" in missing.text
@@ -419,7 +434,7 @@ def test_media_upload_validation_and_serve(client: TestClient, tmp_path: Path) -
     )
     assert traversal.status_code == 201
     assert ".." not in traversal.json()["data"]["media"]["filename"]
-    assert client.get("/media/../backend/app.py").status_code == 404
+    assert client.get("/media/../app/controllers/main.py").status_code == 404
     assert client.get("/media/missing.png").status_code == 404
     # Use as featured image, then delete.
     post = _make_post(client, admin, title="With Image", featured_image=media["url"])
@@ -513,7 +528,7 @@ def test_search_and_pagination(client: TestClient) -> None:
 def test_persistence_across_restart(tmp_path: Path) -> None:
     url = f"sqlite:///{tmp_path / 'cms.sqlite3'}"
     first = TestClient(
-        _module.create_app(
+        _create_app(
             url,
             secret="cms-test-secret",
             env="development",
@@ -528,7 +543,7 @@ def test_persistence_across_restart(tmp_path: Path) -> None:
     assert login.status_code == 200
     _make_post(first, login.json()["data"], title="Persistent Post")
     second = TestClient(
-        _module.create_app(
+        _create_app(
             url,
             secret="cms-test-secret",
             env="development",

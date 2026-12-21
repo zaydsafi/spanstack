@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-kanban"
-version = "0.22.0a0"
+version = "0.23.0a0"
 description = "Spanstack Kanban: boards/lists/cards, fractional-index drag ordering, labels, assignees, due dates, checklists, WIP limits, activity log and board stats"
 requires-python = ">=3.11"
 license = { text = "MIT" }

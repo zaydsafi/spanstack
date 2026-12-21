@@ -1,0 +1,17 @@
+@view
+@extends("layouts/app")
+@section("content")
+<h1>Welcome to Spanstack</h1>
+<p>This page is rendered server-side from <code>app/views/home.spans</code>
+by <code>HomeController.home</code>, with the sample users below coming
+from the <code>User</code> model.</p>
+<h2>Sample users</h2>
+<ul>
+@foreach(user in users)
+  <li><a href="{{ url('users.page', id=user.id) }}">{{ user.name }}</a>
+      ({{ user.role }}) — JSON: <code>GET /users/{{ user.id }}</code></li>
+@endforeach
+</ul>
+<p>JSON endpoints: <code>GET /</code>, <code>GET /users/{id}</code>,
+<code>GET /hello/{name}</code>.</p>
+@endsection

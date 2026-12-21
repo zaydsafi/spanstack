@@ -1,0 +1,24 @@
+@view
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <style>
+    body { background: #101426; color: #F8FAFC; font-family: Inter, system-ui, sans-serif;
+           margin: 2rem auto; max-width: 44rem; padding: 0 1rem; line-height: 1.5; }
+    h1 { font-family: "Space Grotesk", sans-serif; }
+    a { color: #06B6D4; }
+    .brand { color: #8B5CF6; font-weight: 700; }
+    .brand a { color: #8B5CF6; text-decoration: none; }
+    .muted { color: #94A3B8; }
+    code { color: #06B6D4; }
+  </style>
+</head>
+<body>
+  <p class="brand"><a href="{{ url('home') }}">Spanstack hello-world</a></p>
+  @yield("content")
+  <p class="muted">Build Anything. Connect Everything.</p>
+</body>
+</html>

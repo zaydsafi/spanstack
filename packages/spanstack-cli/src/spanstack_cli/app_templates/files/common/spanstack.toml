@@ -6,4 +6,4 @@ template = "__TEMPLATE_ID__"
 
 [frontend]
 framework = "vanilla"
-directory = "frontend"
+directory = "public"

@@ -1,0 +1,10 @@
+@view
+@extends("layouts/app")
+@section("content")
+<h1>{{ user.greeting }}</h1>
+<p>User <strong>#{{ user.id }}</strong> — {{ user.name }} ({{ user.role }}),
+rendered from <code>app/views/user.spans</code> by
+<code>UserController.page</code>.</p>
+<p>Same user as JSON: <code>GET /users/{{ user.id }}</code> ·
+<a href="{{ url('home') }}">Back to the home page</a></p>
+@endsection

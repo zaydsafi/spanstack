@@ -1,0 +1,14 @@
+@view
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+</head>
+<body>
+  <h1>Spanstack advanced4</h1>
+  <p>E-commerce checkout + resource booking, rendered from
+  <code>app/views/home.spans</code>. POST /checkout,
+  GET <a href="/slots">/slots</a>, POST /book.</p>
+</body>
+</html>

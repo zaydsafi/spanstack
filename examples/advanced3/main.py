@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from spanstack_admin import AdminField, AdminSite, InMemoryRepository, mount_admin
@@ -16,8 +17,13 @@ from spanstack_analytics import Analytics
 from spanstack_core import Application
 from spanstack_forms import Form, FormField, InMemorySubmissionStore
 from spanstack_http import HTMLResponse, Request
+from spanstack_mvc import ViewEngine
 
 app = Application("advanced3-example")
+# The landing page is a .spans view; /signup and /admin stay
+# package-rendered (spanstack-forms / spanstack-admin demos).
+views = ViewEngine(Path(__file__).parent / "app" / "views")
+app.set_views(views)
 analytics = Analytics()
 submissions = InMemorySubmissionStore()
 signup_form = Form(
@@ -53,7 +59,7 @@ mount_admin(app, prefix="/admin", site=site)
 @app.get("/")
 async def index(request: Request) -> HTMLResponse:
     analytics.track_pageview("/", visitor_id="demo-visitor")
-    return HTMLResponse("<h1>Spanstack advanced3</h1><p>See /stats, /signup, /admin</p>")
+    return views.render_response("home", {"title": "Spanstack advanced3"}, request=request)
 
 
 @app.get("/stats")

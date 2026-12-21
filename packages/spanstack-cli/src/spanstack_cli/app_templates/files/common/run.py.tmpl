@@ -18,11 +18,11 @@ HERE = Path(__file__).resolve().parent
 _vendor = HERE / "vendor"
 if _vendor.is_dir():
     sys.path.insert(0, str(_vendor))
-sys.path.insert(0, str(HERE / "backend"))
+sys.path.insert(0, str(HERE))
 
 
 def main() -> None:
-    from app import app  # backend/app.py
+    from routes import app  # routes.py -> app/controllers/main.py
     from spanstack_cli.devserver import run_dev_server
 
     host = os.environ.get("HOST", "127.0.0.1")

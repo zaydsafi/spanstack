@@ -1,0 +1,779 @@
+# __APP_TITLE__ — support helpdesk built with Spanstack.
+#
+# Domain logic comes from spanstack-helpdesk: the status workflow
+# (new -> open -> pending -> resolved -> closed, reopen to open),
+# per-priority SLA timers, internal-note vs public-reply visibility,
+# canned-reply rendering and CSAT summaries are all computed by its
+# Helpdesk service, rebuilt from the template store on each request.
+# Persistence (tickets incl. messages, canned replies, profiles,
+# notifications) lives in the shared JSON store on SQLite (app/support/common.py).
+#
+# SLA policy (spanstack-helpdesk DEFAULT_SLA) — first response /
+# resolution: urgent 15m/4h, high 1h/8h, normal 4h/24h, low 8h/72h.
+# A ticket's `sla.due_at` is its resolution deadline; `sla.breached`
+# is true once either target is missed.
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from spanstack_helpdesk import (
+    Helpdesk,
+    HelpdeskError,
+    InvalidTransitionError,
+    NotFoundError,
+    Ticket,
+)
+from spanstack_validation import Integer, Schema, String
+
+from app.support.common import (
+    Base,
+    body,
+    create_base,
+    failure,
+    new_id,
+    now_iso,
+    success,
+    validate,
+)
+
+PRIORITIES = ("low", "normal", "high", "urgent")
+CATEGORIES = ("general", "billing", "technical", "account", "other")
+STATUSES = ("new", "open", "pending", "resolved", "closed")
+
+
+# -- store <-> domain bridge -------------------------------------------
+def _agents(base: Base) -> list[dict[str, Any]]:
+    return [p for p in base.store.values("profiles") if p.get("role") == "agent"]
+
+
+def _load_desk(base: Base) -> Helpdesk:
+    """Rebuild the spanstack-helpdesk service from the template store.
+
+    Requester/assignee are stored as user-id strings inside the domain
+    objects; display names are resolved from profiles when rendering.
+    """
+    desk = Helpdesk(agents=[str(p["user_id"]) for p in _agents(base)])
+    for canned in base.store.values("canned_replies"):
+        if canned["name"] not in desk.templates:
+            desk.add_template(canned["name"], canned["body"])
+    for raw in base.store.values("tickets"):
+        ticket = Ticket.from_dict(raw)
+        desk.tickets[ticket.id] = ticket
+    desk._sequence = max(
+        [
+            int(t.id.split("-")[-1])
+            for t in desk.tickets.values()
+            if t.id.split("-")[-1].isdigit()
+        ]
+        or [0]
+    )
+    return desk
+
+
+def _save_ticket(base: Base, ticket: Ticket) -> dict[str, Any]:
+    raw = ticket.to_dict()
+    raw["requester_id"] = int(ticket.requester)
+    raw["assignee_id"] = int(ticket.assignee) if ticket.assignee else None
+    return base.store.put("tickets", ticket.id, raw)
+
+
+def _message_view(base: Base, message: Any) -> dict[str, Any]:
+    author_id = int(message.author) if str(message.author).isdigit() else None
+    return {
+        "id": message.id,
+        "author_id": author_id,
+        "author": base.public_user(author_id)
+        if author_id
+        else {"display_name": message.author},
+        "body": message.body,
+        "visibility": message.visibility.value,
+        "is_agent": message.is_agent,
+        "created_at": message.created_at.isoformat(),
+    }
+
+
+def _ticket_view(
+    base: Base,
+    desk: Helpdesk,
+    ticket: Ticket,
+    *,
+    audience: str,
+    with_messages: bool = False,
+) -> dict[str, Any]:
+    sla = desk.sla_status(ticket.id)
+    view: dict[str, Any] = {
+        "id": ticket.id,
+        "subject": ticket.subject,
+        "body": ticket.body,
+        "priority": ticket.priority.value,
+        "category": ticket.category,
+        "status": ticket.status.value,
+        "is_open": ticket.is_open,
+        "requester_id": int(ticket.requester),
+        "requester": base.public_user(int(ticket.requester)),
+        "assignee_id": int(ticket.assignee) if ticket.assignee else None,
+        "assignee": base.public_user(int(ticket.assignee)) if ticket.assignee else None,
+        "created_at": ticket.created_at.isoformat(),
+        "updated_at": ticket.updated_at.isoformat(),
+        "first_response_at": ticket.first_response_at.isoformat()
+        if ticket.first_response_at
+        else None,
+        "resolved_at": ticket.resolved_at.isoformat() if ticket.resolved_at else None,
+        "reopen_count": ticket.reopen_count,
+        "rating": ticket.rating,
+        "rating_comment": ticket.rating_comment,
+        "message_count": len(desk.list_messages(ticket.id, audience=audience)),
+        "sla": {
+            "due_at": sla.resolution_deadline.isoformat(),
+            "first_response_due_at": sla.first_response_deadline.isoformat(),
+            "breached": sla.breached,
+            "first_response_breached": sla.first_response_breached,
+            "resolution_breached": sla.resolution_breached,
+        },
+    }
+    if with_messages:
+        view["messages"] = [
+            _message_view(base, m)
+            for m in desk.list_messages(ticket.id, audience=audience)
+        ]
+    return view
+
+
+def _visible_ticket(
+    base: Base, desk: Helpdesk, request: Any, ticket_id: str
+) -> tuple[dict[str, Any], Ticket, str] | tuple[None, None, Any]:
+    """(profile, ticket, audience) or (None, None, error response).
+
+    Customers only ever see their own tickets — anyone else's ticket
+    is a 404, so existence never leaks.
+    """
+    profile = base.profile(request)
+    try:
+        ticket = desk.get_ticket(ticket_id)
+    except NotFoundError:
+        return None, None, failure(404, "Ticket not found")
+    if profile["role"] == "agent":
+        return profile, ticket, "agent"
+    if int(ticket.requester) != profile["user_id"]:
+        return None, None, failure(404, "Ticket not found")
+    return profile, ticket, "public"
+
+
+def _notify_agents(
+    base: Base, title: str, text: str, *, skip: int | None = None
+) -> None:
+    for agent in _agents(base):
+        if agent["user_id"] != skip:
+            base.notify(agent["user_id"], title, text, kind="ticket")
+
+
+# -- seed ---------------------------------------------------------------
+def _seed(base: Base) -> None:
+    agent_id = base.seed_user(
+        "agent@demo.local", "Alex Agent", "demo-password-123", "agent"
+    )
+    customer_id = base.seed_user(
+        "customer@demo.local", "Casey Customer", "demo-password-123", "customer"
+    )
+    for name, text in (
+        (
+            "Password reset steps",
+            (
+                "Hi {requester}, you can reset your password from Settings > "
+                "Security > Reset password. The link stays valid for 30 minutes. "
+                "Reply here if it does not arrive. — {agent}"
+            ),
+        ),
+        (
+            "We are looking into it",
+            (
+                "Hi {requester}, thanks for reporting this. We are investigating "
+                "ticket {ticket_id} ({subject}) and will update you shortly. — {agent}"
+            ),
+        ),
+    ):
+        if not any(c["name"] == name for c in base.store.values("canned_replies")):
+            canned = {
+                "id": new_id("canned"),
+                "name": name,
+                "body": text,
+                "created_at": now_iso(),
+            }
+            base.store.put("canned_replies", canned["id"], canned)
+    if base.store.count("tickets"):
+        return
+    desk = _load_desk(base)
+    now = datetime.now(UTC)
+
+    urgent = desk.create_ticket(
+        str(customer_id),
+        "Checkout is down for all customers",
+        "Since this morning every checkout attempt fails with a 500 error. "
+        "We are losing sales — please treat this as urgent.",
+        priority="urgent",
+        category="technical",
+        assignee=str(agent_id),
+    )
+    urgent.created_at = now - timedelta(days=2)  # breached: 4h resolution SLA
+    urgent.updated_at = urgent.created_at
+    _save_ticket(base, urgent)
+
+    normal = desk.create_ticket(
+        str(customer_id),
+        "How do I change my billing email?",
+        "Invoices still go to my old address. Where can I update it?",
+        priority="normal",
+        category="billing",
+        assignee=str(agent_id),
+    )
+    normal.created_at = now - timedelta(hours=3)
+    desk.add_public_reply(
+        normal.id,
+        str(agent_id),
+        "Hi Casey, you can change it under Settings > Billing > Invoice email. "
+        "Tell me if the option is missing on your account.",
+    )
+    desk.add_internal_note(
+        normal.id, str(agent_id), "Checked: account is on the legacy billing plan."
+    )
+    _save_ticket(base, normal)
+
+    resolved = desk.create_ticket(
+        str(customer_id),
+        "Password reset link never arrives",
+        "I requested a reset three times but no email shows up.",
+        priority="high",
+        category="account",
+        assignee=str(agent_id),
+    )
+    resolved.created_at = now - timedelta(days=1)
+    desk.reply_with_template(
+        resolved.id,
+        "Password reset steps",
+        author=str(agent_id),
+        requester="Casey Customer",
+    )
+    desk.set_status(resolved.id, "resolved")
+    desk.rate(resolved.id, 5, comment="Fast and clear, thank you!")
+    _save_ticket(base, resolved)
+
+
+# -- app ------------------------------------------------------------------
+def create_app(database_url=None, *, secret=None, env=None, seed_demo=None):
+    base = create_base(
+        database_url=database_url,
+        secret=secret,
+        env=env,
+        seed_demo=seed_demo,
+        default_role="customer",
+        admin_role="agent",
+    )
+    app = base.app
+    auth = base.require_auth
+
+    @app.post("/api/tickets", middleware=auth)
+    async def create_ticket(request):
+        profile = base.profile(request)
+        data, error = validate(
+            Schema(
+                {
+                    "subject": String(min_length=3, max_length=160),
+                    "body": String(min_length=1, max_length=5000),
+                    "priority": String(
+                        required=False, default="normal", choices=PRIORITIES
+                    ),
+                    "category": String(
+                        required=False, default="general", choices=CATEGORIES
+                    ),
+                }
+            ),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        desk = _load_desk(base)
+        ticket = desk.create_ticket(
+            str(profile["user_id"]),
+            data["subject"],
+            data["body"],
+            priority=data["priority"],
+            category=data["category"],
+        )
+        _save_ticket(base, ticket)
+        _notify_agents(
+            base,
+            f"New {ticket.priority.value} ticket {ticket.id}",
+            f"{profile['display_name']}: {ticket.subject}",
+        )
+        return success(
+            {
+                "ticket": _ticket_view(
+                    base, desk, ticket, audience="public", with_messages=True
+                )
+            },
+            status=201,
+        )
+
+    @app.get("/api/tickets", middleware=auth)
+    async def my_tickets(request):
+        profile = base.profile(request)
+        desk = _load_desk(base)
+        tickets = desk.list_tickets(requester=str(profile["user_id"]))
+        audience = "agent" if profile["role"] == "agent" else "public"
+        return success(
+            {
+                "tickets": [
+                    _ticket_view(base, desk, t, audience=audience)
+                    for t in sorted(tickets, key=lambda t: t.updated_at, reverse=True)
+                ]
+            }
+        )
+
+    @app.get("/api/tickets/{id}", middleware=auth)
+    async def get_ticket(request, id: str):
+        _profile, ticket, audience_or_error = _visible_ticket(
+            base, _load_desk(base), request, id
+        )
+        if ticket is None:
+            return audience_or_error
+        desk = _load_desk(base)
+        return success(
+            {
+                "ticket": _ticket_view(
+                    base,
+                    desk,
+                    desk.get_ticket(id),
+                    audience=audience_or_error,
+                    with_messages=True,
+                )
+            }
+        )
+
+    @app.post("/api/tickets/{id}/messages", middleware=auth)
+    async def post_message(request, id: str):
+        desk = _load_desk(base)
+        profile, ticket, audience_or_error = _visible_ticket(base, desk, request, id)
+        if ticket is None:
+            return audience_or_error
+        data, error = validate(
+            Schema({"body": String(min_length=1, max_length=5000)}), await body(request)
+        )
+        if error is not None:
+            return error
+        if ticket.status.value == "closed":
+            return failure(409, "This ticket is closed — reopen it before replying")
+        if profile["role"] == "agent":
+            message = desk.add_public_reply(id, str(profile["user_id"]), data["body"])
+            base.notify(
+                int(ticket.requester),
+                f"Reply on ticket {id}",
+                f"{profile['display_name']} replied: {ticket.subject}",
+                kind="ticket",
+            )
+        else:
+            message = desk.add_requester_reply(id, data["body"])
+            if ticket.status.value in ("pending", "resolved"):
+                desk.set_status(id, "open")  # customer reply reopens the conversation
+            if ticket.assignee:
+                base.notify(
+                    int(ticket.assignee),
+                    f"Customer reply on ticket {id}",
+                    f"{profile['display_name']}: {ticket.subject}",
+                    kind="ticket",
+                )
+            else:
+                _notify_agents(base, f"Customer reply on ticket {id}", ticket.subject)
+        _save_ticket(base, desk.get_ticket(id))
+        return success(
+            {
+                "message": _message_view(base, message),
+                "ticket": _ticket_view(
+                    base,
+                    desk,
+                    desk.get_ticket(id),
+                    audience=audience_or_error,
+                    with_messages=True,
+                ),
+            },
+            status=201,
+        )
+
+    @app.post("/api/tickets/{id}/internal-notes", middleware=auth)
+    async def post_internal_note(request, id: str):
+        profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        desk = _load_desk(base)
+        try:
+            desk.get_ticket(id)
+        except NotFoundError:
+            return failure(404, "Ticket not found")
+        data, error = validate(
+            Schema({"body": String(min_length=1, max_length=5000)}), await body(request)
+        )
+        if error is not None:
+            return error
+        message = desk.add_internal_note(id, str(profile["user_id"]), data["body"])
+        _save_ticket(base, desk.get_ticket(id))
+        return success(
+            {
+                "message": _message_view(base, message),
+                "ticket": _ticket_view(
+                    base,
+                    desk,
+                    desk.get_ticket(id),
+                    audience="agent",
+                    with_messages=True,
+                ),
+            },
+            status=201,
+        )
+
+    @app.post("/api/tickets/{id}/status", middleware=auth)
+    async def set_status(request, id: str):
+        desk = _load_desk(base)
+        profile, ticket, audience_or_error = _visible_ticket(base, desk, request, id)
+        if ticket is None:
+            return audience_or_error
+        data, error = validate(
+            Schema({"status": String(choices=STATUSES)}), await body(request)
+        )
+        if error is not None:
+            return error
+        target = data["status"]
+        try:
+            if profile["role"] == "agent":
+                desk.set_status(id, target)
+            elif target == "closed":
+                # Customers close their own ticket; the domain workflow
+                # routes open/pending through resolved first.
+                if ticket.status.value in ("new", "open", "pending"):
+                    desk.set_status(id, "resolved")
+                desk.set_status(id, "closed")
+            elif target == "open" and ticket.status.value in ("resolved", "closed"):
+                desk.set_status(id, "open")  # reopen
+            else:
+                return failure(403, "Customers can only close or reopen their ticket")
+        except InvalidTransitionError as exc:
+            return failure(409, str(exc))
+        _save_ticket(base, desk.get_ticket(id))
+        updated = desk.get_ticket(id)
+        if profile["role"] == "agent":
+            base.notify(
+                int(ticket.requester),
+                f"Ticket {id} is now {updated.status.value}",
+                ticket.subject,
+                kind="ticket",
+            )
+        elif ticket.assignee:
+            base.notify(
+                int(ticket.assignee),
+                f"Ticket {id} is now {updated.status.value}",
+                ticket.subject,
+                kind="ticket",
+            )
+        return success(
+            {
+                "ticket": _ticket_view(
+                    base, desk, updated, audience=audience_or_error, with_messages=True
+                )
+            }
+        )
+
+    @app.post("/api/tickets/{id}/assign", middleware=auth)
+    async def assign_ticket(request, id: str):
+        profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        desk = _load_desk(base)
+        try:
+            ticket = desk.get_ticket(id)
+        except NotFoundError:
+            return failure(404, "Ticket not found")
+        data, error = validate(
+            Schema({"assignee_id": Integer(required=False)}), await body(request)
+        )
+        if error is not None:
+            return error
+        assignee_id = data.get("assignee_id") or profile["user_id"]
+        target = base.store.get("profiles", str(assignee_id))
+        if target is None or target.get("role") != "agent":
+            return failure(422, "Assignee must be an agent")
+        desk.assign(id, str(assignee_id))
+        _save_ticket(base, desk.get_ticket(id))
+        if assignee_id != profile["user_id"]:
+            base.notify(
+                assignee_id,
+                f"Ticket {id} assigned to you",
+                ticket.subject,
+                kind="ticket",
+            )
+        return success(
+            {
+                "ticket": _ticket_view(
+                    base,
+                    desk,
+                    desk.get_ticket(id),
+                    audience="agent",
+                    with_messages=True,
+                )
+            }
+        )
+
+    @app.post("/api/tickets/{id}/rate", middleware=auth)
+    async def rate_ticket(request, id: str):
+        desk = _load_desk(base)
+        profile, ticket, audience_or_error = _visible_ticket(base, desk, request, id)
+        if ticket is None:
+            return audience_or_error
+        if int(ticket.requester) != profile["user_id"]:
+            return failure(403, "Only the customer who opened the ticket can rate it")
+        raw = await body(request)
+        if "score" not in raw and "rating" in raw:
+            raw["score"] = raw["rating"]
+        data, error = validate(
+            Schema(
+                {
+                    "score": Integer(min_value=1, max_value=5),
+                    "comment": String(required=False, default="", max_length=500),
+                }
+            ),
+            raw,
+        )
+        if error is not None:
+            return error
+        try:
+            desk.rate(id, data["score"], comment=data["comment"])
+        except HelpdeskError as exc:
+            return failure(409, str(exc))
+        _save_ticket(base, desk.get_ticket(id))
+        if ticket.assignee:
+            base.notify(
+                int(ticket.assignee),
+                f"Ticket {id} rated {data['score']}/5",
+                data["comment"] or ticket.subject,
+                kind="ticket",
+            )
+        return success(
+            {
+                "ticket": _ticket_view(
+                    base,
+                    desk,
+                    desk.get_ticket(id),
+                    audience="public",
+                    with_messages=True,
+                )
+            }
+        )
+
+    # -- agent workspace --------------------------------------------------
+    @app.get("/api/agent/queue", middleware=auth)
+    async def agent_queue(request):
+        _profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        query = request.query_params
+        desk = _load_desk(base)
+        try:
+            tickets = desk.list_tickets(
+                status=query.get("status") or None,
+                priority=query.get("priority") or None,
+                assignee=query.get("assignee_id") or None,
+                category=query.get("category") or None,
+            )
+        except ValueError:
+            return failure(422, "Unknown status or priority filter")
+        views = [_ticket_view(base, desk, t, audience="agent") for t in tickets]
+        # Breached first, then oldest — the queue agents should work.
+        views.sort(key=lambda v: (not v["sla"]["breached"], v["created_at"]))
+        return success({"tickets": views})
+
+    @app.get("/api/agent/stats", middleware=auth)
+    async def agent_stats(request):
+        _profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        desk = _load_desk(base)
+        tickets = list(desk.tickets.values())
+        csat = desk.csat_summary()
+        return success(
+            {
+                "stats": {
+                    "total": len(tickets),
+                    "open": sum(1 for t in tickets if t.is_open),
+                    "unassigned": sum(
+                        1 for t in tickets if t.is_open and not t.assignee
+                    ),
+                    "breached": sum(
+                        1
+                        for t in tickets
+                        if t.is_open and desk.sla_status(t.id).breached
+                    ),
+                    "resolved": sum(1 for t in tickets if t.status.value == "resolved"),
+                    "closed": sum(1 for t in tickets if t.status.value == "closed"),
+                    "csat_count": csat.count,
+                    "csat_average": csat.average,
+                    "csat_satisfied_percent": csat.satisfied_percent,
+                    "csat_distribution": {
+                        str(k): v for k, v in csat.distribution.items()
+                    },
+                }
+            }
+        )
+
+    @app.get("/api/agents", middleware=auth)
+    async def list_agents(request):
+        _profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        return success(
+            {"agents": [base.public_user(p["user_id"]) for p in _agents(base)]}
+        )
+
+    # -- canned replies -----------------------------------------------------
+    @app.get("/api/canned-replies", middleware=auth)
+    async def list_canned(request):
+        _profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        canned = sorted(base.store.values("canned_replies"), key=lambda c: c["name"])
+        return success({"canned_replies": canned})
+
+    @app.post("/api/canned-replies", middleware=auth)
+    async def create_canned(request):
+        _profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        data, error = validate(
+            Schema(
+                {
+                    "name": String(min_length=2, max_length=80),
+                    "body": String(min_length=1, max_length=5000),
+                }
+            ),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        if any(
+            c["name"].lower() == data["name"].lower()
+            for c in base.store.values("canned_replies")
+        ):
+            return failure(409, "A canned reply with that name already exists")
+        canned = {
+            "id": new_id("canned"),
+            "name": data["name"],
+            "body": data["body"],
+            "created_at": now_iso(),
+        }
+        base.store.put("canned_replies", canned["id"], canned)
+        return success({"canned_reply": canned}, status=201)
+
+    @app.delete("/api/canned-replies/{id}", middleware=auth)
+    async def delete_canned(request, id: str):
+        _profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        if not base.store.delete("canned_replies", id):
+            return failure(404, "Canned reply not found")
+        return success({"ok": True})
+
+    def _render_canned(
+        base_: Base, desk: Helpdesk, canned_id: str, ticket_id: str, agent_name: str
+    ):
+        canned = base_.store.get("canned_replies", canned_id)
+        if canned is None:
+            # Also accept the template name as the identifier.
+            canned = next(
+                (
+                    c
+                    for c in base_.store.values("canned_replies")
+                    if c["name"] == canned_id
+                ),
+                None,
+            )
+        if canned is None:
+            return None, failure(404, "Canned reply not found")
+        ticket = desk.get_ticket(ticket_id)
+        requester = base_.public_user(int(ticket.requester))["display_name"]
+        try:
+            text = desk.render_template(
+                canned["name"], ticket_id, agent=agent_name, requester=requester
+            )
+        except HelpdeskError as exc:
+            return None, failure(422, str(exc))
+        return text, None
+
+    @app.post("/api/tickets/{id}/canned-reply/preview", middleware=auth)
+    async def preview_canned(request, id: str):
+        profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        desk = _load_desk(base)
+        try:
+            desk.get_ticket(id)
+        except NotFoundError:
+            return failure(404, "Ticket not found")
+        data, error = validate(
+            Schema({"canned_id": String(min_length=1, max_length=120)}),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        text, error = _render_canned(
+            base, desk, data["canned_id"], id, profile["display_name"]
+        )
+        if error is not None:
+            return error
+        return success({"body": text})
+
+    @app.post("/api/tickets/{id}/canned-reply", middleware=auth)
+    async def use_canned(request, id: str):
+        profile, error = base.require_role(request, "agent")
+        if error is not None:
+            return error
+        desk = _load_desk(base)
+        try:
+            ticket = desk.get_ticket(id)
+        except NotFoundError:
+            return failure(404, "Ticket not found")
+        if ticket.status.value == "closed":
+            return failure(409, "This ticket is closed — reopen it before replying")
+        data, error = validate(
+            Schema({"canned_id": String(min_length=1, max_length=120)}),
+            await body(request),
+        )
+        if error is not None:
+            return error
+        text, error = _render_canned(
+            base, desk, data["canned_id"], id, profile["display_name"]
+        )
+        if error is not None:
+            return error
+        message = desk.add_public_reply(id, str(profile["user_id"]), text)
+        _save_ticket(base, desk.get_ticket(id))
+        base.notify(
+            int(ticket.requester),
+            f"Reply on ticket {id}",
+            f"{profile['display_name']} replied: {ticket.subject}",
+            kind="ticket",
+        )
+        return success(
+            {
+                "message": _message_view(base, message),
+                "ticket": _ticket_view(
+                    base,
+                    desk,
+                    desk.get_ticket(id),
+                    audience="agent",
+                    with_messages=True,
+                ),
+            },
+            status=201,
+        )
+
+    if base.seed_demo:
+        _seed(base)
+    base.mount_mvc()
+    return base.app

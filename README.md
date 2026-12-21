@@ -10,7 +10,7 @@
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
   Built for developers everywhere — worldwide languages, currencies,
   timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
-  Version 0.22.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
+  Version 0.23.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
 </p>
 
 ---

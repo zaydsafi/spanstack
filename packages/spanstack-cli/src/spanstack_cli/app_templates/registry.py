@@ -4,15 +4,17 @@
 # `--template` keeps the original minimal project generator.  Only
 # `spanstack new <name> --template <id>` (or `spanstack templates` to
 # list them) touches this module.  Every template is a complete,
-# runnable application whose backend AND frontend are built with
-# Spanstack itself (see docs/templates.md).
+# runnable MVC application (app/models, app/views .spans,
+# app/controllers, public/ assets) built with Spanstack itself
+# (see docs/templates.md).
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Framework modules every generated template vendors (backend core).
+# Framework modules every generated template vendors (MVC core).
 BASE_VENDOR_MODULES: tuple[str, ...] = (
     "spanstack_core",
+    "spanstack_mvc",
     "spanstack_http",
     "spanstack_routing",
     "spanstack_templates",
@@ -28,7 +30,7 @@ BASE_VENDOR_MODULES: tuple[str, ...] = (
 )
 
 # JS SDKs copied into the generated app's sdk/ directory and served at
-# /sdk/... by the backend (no build step, no npm install).
+# /sdk/... by the app (no build step, no npm install).
 JS_SDKS: tuple[str, ...] = ("client", "auth", "i18n")
 
 

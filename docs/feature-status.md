@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: MVC architecture (2026-12-21), version 0.22.0-alpha (72 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: MVC everywhere (2026-12-21), version 0.23.0-alpha (72 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -477,10 +477,12 @@ JSON document store, bootstrap admin role — see templates.md.
 | Privacy (`spanstack-privacy`): consent categories/history, cookie consent state, export + deletion request workflows, retention policies, rights summary | TESTED (cookie unsigned; not legal advice/compliance claim) |
 | Example `examples/advanced5` (CRM pipeline + kanban board) | TESTED |
 
-## MVC architecture (0.22.0-alpha)
+## MVC architecture (0.22.0-alpha, everywhere in 0.23.0-alpha)
 
 Spanstack apps are MVC by default (`spanstack new`; `--api` keeps
-the previous style; optional templates unchanged). Docs: mvc.md.
+the previous style). Since 0.23 the optional templates and the
+Tasks/CMS/hello-world examples use the same MVC layout with
+`.spans` page shells. Docs: mvc.md.
 
 | Feature | Status |
 | --- | --- |
@@ -491,10 +493,13 @@ the previous style; optional templates unchanged). Docs: mvc.md.
 | CLI: `make:model/controller/view/mvc`, MVC-default `new`, `--api` legacy | TESTED |
 | Framework pages as `.spans`: shipped welcome/errors/auth/layout/nav/alert, admin panel shell, core debug error page, blog example (full MVC) | TESTED |
 | Language/tools: `@view` files skipped by checker/formatter/linter, docgen notes views | TESTED |
+| MVC everywhere (0.23): optional templates generate MVC apps (69 generated-app tests), Tasks/CMS/hello-world examples MVC, advanced3/4/5 + vanilla/ai-chat shells `.spans` | TESTED |
 
 Extension audit — converted to `.spans`: framework welcome/error/
 auth pages, admin shell, core debug page, blog pages, generated
-project pages. Kept with reasons: Studio `.tsx`/`index.html` and
+project pages, template page shells, Tasks/CMS shells,
+hello-world pages, advanced3/4/5 landing pages, vanilla/ai-chat
+shells (per-example audit: examples/MVC-AUDIT.md). Kept with reasons: Studio `.tsx`/`index.html` and
 frontend template/example entry HTML + `.jsx` (JS toolchain apps),
 enterprise admin inline HTML (zero-dependency contract), visual
 codegen output `.html`/`.tsx` (the output format is the point),

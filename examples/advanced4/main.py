@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from datetime import date, time, timedelta
+from pathlib import Path
 from typing import Any
 
 from spanstack_booking import Availability, BookingService, Resource, TimeWindow
@@ -25,8 +26,12 @@ from spanstack_commerce import (
 from spanstack_core import Application
 from spanstack_http import HTMLResponse, Request
 from spanstack_money import Money
+from spanstack_mvc import ViewEngine
 
 app = Application("advanced4-example")
+# The summary page is a .spans view; the rest is a JSON API.
+views = ViewEngine(Path(__file__).parent / "app" / "views")
+app.set_views(views)
 
 catalog = Catalog()
 catalog.add_product(
@@ -47,7 +52,7 @@ DEMO_DAY = date(2026, 12, 21)  # a Monday
 
 @app.get("/")
 async def index(request: Request) -> HTMLResponse:
-    return HTMLResponse("<h1>Spanstack advanced4</h1><p>POST /checkout, GET /slots, POST /book</p>")
+    return views.render_response("home", {"title": "Spanstack advanced4"}, request=request)
 
 
 @app.post("/checkout")

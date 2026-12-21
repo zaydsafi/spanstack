@@ -79,17 +79,22 @@ pip install pytest
 python3 -m pytest tests -q
 ```
 
-The suite covers health/frontend/SDK serving, auth, workspace CRUD,
+The suite covers health/home-view/SDK serving, auth, workspace CRUD,
 invites (existing + pending), isolation, role denial, mock billing
 and the seeded demo data.
 
 ## Customize
 
-- `backend/app.py` — your routes and logic (plans live in `PLANS` at
-  the top). `backend/common.py` is the shared shell: auth, profiles,
+- **MVC layout:** `app/models/` (Profile/Notification records),
+  `app/views/` (.spans layout + home), `app/controllers/main.py`
+  (routes/logic), `app/support/common.py` (shared shell),
+  `public/` (css/js assets); `routes.py` builds the app and
+  `run.py` serves it.
+- `app/controllers/main.py` — your routes and logic (plans live in `PLANS` at
+  the top). `app/support/common.py` is the shared shell: auth, profiles,
   notifications and the SQLite JSON document store.
-- `frontend/main.js` — the views; `frontend/shared.js` +
-  `frontend/styles.css` are the shell (nav, auth form, toasts,
+- `public/js/main.js` — the views; `public/js/shared.js` +
+  `public/css/styles.css` are the shell (nav, auth form, toasts,
   language switcher). Escape user data with `esc()` from shared.js.
 - `vendor/` — vendored Spanstack packages, copied at generation time.
   Treat as read-only; regenerate the app (or copy newer package
@@ -116,4 +121,4 @@ and the seeded demo data.
   JSON document store). Fine for a starter/small deployment; move to
   ORM models + a server database when you outgrow it.
 - Starter translations cover the shell only; template content strings
-  are English — extend `MESSAGES` in `frontend/shared.js`.
+  are English — extend `MESSAGES` in `public/js/shared.js`.

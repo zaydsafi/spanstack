@@ -95,7 +95,7 @@ pip install pytest
 python3 -m pytest tests -q
 ```
 
-The suite covers health/frontend/SDK serving, the public catalog and
+The suite covers health/home-view/SDK serving, the public catalog and
 slots, booking + conflict + isolation + `.ics`, outside-availability
 and validation errors, free and late cancellation, admin schedule and
 resource management, the demo seed, and the bootstrap-admin rule.
@@ -104,12 +104,17 @@ day), so tests pass on any weekday.
 
 ## Customize
 
-- **Policy/pricing:** `POLICY` at the top of `backend/app.py` (free
+- **MVC layout:** `app/models/` (Profile/Notification records),
+  `app/views/` (.spans layout + home), `app/controllers/main.py`
+  (routes/logic), `app/support/common.py` (shared shell),
+  `public/` (css/js assets); `routes.py` builds the app and
+  `run.py` serves it.
+- **Policy/pricing:** `POLICY` at the top of `app/controllers/main.py` (free
   window, late fee). Service prices/durations are data — edit them in
   the Admin tab or via the API.
-- **Seed data:** the `seed()` function in `backend/app.py`.
-- **Look & copy:** `frontend/main.js` + `frontend/styles.css`; shell
-  translations live in `frontend/shared.js` (`MESSAGES`).
+- **Seed data:** the `seed()` function in `app/controllers/main.py`.
+- **Look & copy:** `public/js/main.js` + `public/css/styles.css`; shell
+  translations live in `public/js/shared.js` (`MESSAGES`).
 - **Production:** set `SPANSTACK_AUTH_SECRET` (tokens and sessions
   survive restarts), `DATABASE_URL` if the SQLite file should live
   elsewhere, and `SPANSTACK_ENV=production`. See `.env.example`.

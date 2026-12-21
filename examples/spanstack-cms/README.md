@@ -11,7 +11,7 @@ From the Spanstack repo root:
 
 ```bash
 SPANSTACK_SEED_DEMO=1 uv run python examples/spanstack-cms/run.py
-# or: uv run spanstack dev --app examples/spanstack-cms/backend/app.py:app
+# or: uv run spanstack dev --app examples/spanstack-cms/routes.py:app
 ```
 
 From the standalone zip (framework vendored under `vendor/`):
@@ -28,7 +28,8 @@ Then open:
 
 `HOST`/`PORT` env vars override the bind address. Set
 `SPANSTACK_AUTH_SECRET` so login tokens survive restarts, and
-`DATABASE_URL` / `CMS_MEDIA_DIR` to relocate the SQLite file / uploads.
+`DATABASE_URL` / `CMS_MEDIA_DIR` to relocate the SQLite file (default
+`cms.sqlite3` in the example root) / uploads (default `app/media/`).
 
 ### Accounts
 
@@ -51,7 +52,7 @@ Then open:
   Open Graph tags, styled 404
 - Comment submission with validation, moderation queue and rate limiting
 
-**Admin panel** (vanilla JS + real `@spanstack/client` / `@spanstack/auth`
+**Admin panel** (`.spans` view shell + vanilla JS + real `@spanstack/client` / `@spanstack/auth`
 SDKs, dark Spanstack brand, phone-friendly)
 
 - Dashboard: counts, 14-day post chart, recent posts/activity
@@ -67,7 +68,7 @@ SDKs, dark Spanstack brand, phone-friendly)
   registration on/off — persisted and applied immediately
 - Menus editor (header/footer links), activity log
 
-**Content engine** (`backend/content.py`)
+**Content engine** (`app/support/content.py`)
 
 - XSS-safe Markdown subset: raw HTML is always escaped, link/image URLs
   are allowlisted (`http(s)://`, `mailto:`, relative)
@@ -105,14 +106,34 @@ per-field errors.
 | `spanstack-auth` | Register/login/refresh/logout, RBAC roles |
 | `spanstack-orm` + `spanstack-database` | Models, queries, SQLite persistence |
 | `spanstack-validation` | Request schemas, 422 field errors |
-| `spanstack-templates` | Server-rendered public site (autoescape) |
+| `spanstack-templates` | Server-rendered public site (autoescape; layout/card templates in the controller) |
+| `spanstack-mvc` | Admin shell `.spans` views (`app/views/`, `ViewEngine`) |
 | `spanstack-http` | Request/response, CORS, security headers, rate limiting, multipart uploads |
 | `@spanstack/client`, `@spanstack/auth` | Admin panel SDKs (served at `/sdk`) |
 | `spanstack-cli` | Dev server (`run.py` / `spanstack dev`) |
 
-Layout: `backend/app.py` (routes), `backend/models.py`,
-`backend/content.py` (Markdown/slug engine), `frontend/` (admin panel),
-`tests/test_cms_app.py`.
+## Structure (MVC)
+
+```
+app/
+  models/cms.py           ORM models (re-exported from app/models/__init__.py)
+  controllers/main.py     create_app(): public site, APIs, admin shell/assets
+  views/layouts/admin.spans  Admin layout (head, stylesheet, script)
+  views/admin.spans       Admin panel shell rendered at /admin
+  support/content.py      Markdown/slug content engine
+  media/                  Uploads (CMS_MEDIA_DIR overrides)
+public/css/styles.css     served at /admin/styles.css
+public/js/main.js         served at /admin/main.js
+routes.py                 entry point: create_app + app (spanstack dev)
+run.py                    one-command runner
+tests/                    pytest suite
+```
+
+The public site pages keep their existing server rendering
+(`spanstack-templates` layout/card templates in the controller);
+only the admin shell is a `.spans` view. `create_app(public_dir=...)`
+overrides the `public/` assets directory (`frontend_dir=` is kept as a
+deprecated alias for it), and `views_dir=` overrides `app/views/`.
 
 ## Tests
 

@@ -25,7 +25,7 @@ from .errors import (
 )
 from .ordering import MIN_GAP, STEP, position_between, rebalanced_positions
 
-__version__ = "0.22.0-alpha"
+__version__ = "0.23.0-alpha"
 
 __all__ = [
     "MIN_GAP",

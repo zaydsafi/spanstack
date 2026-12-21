@@ -4,7 +4,7 @@ Analytics + form builder + model-driven admin in one app.
 
 Run: `spanstack dev --app examples/advanced3/main.py:app`
 
-- `GET /` — tracked landing page
+- `GET /` — tracked landing page (`.spans` view: `app/views/home.spans`)
 - `GET /stats` — analytics dashboard aggregates
 - `GET|POST /signup` — declarative form with validation + submission storage
 - `GET /admin` — admin dashboard; `/admin/posts` CRUD list

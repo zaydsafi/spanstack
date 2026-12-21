@@ -7,14 +7,19 @@
 #   POST /move        drag the first To-do card into Doing (JSON)
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from spanstack_core import Application
 from spanstack_crm import CRM
 from spanstack_http import HTMLResponse, Request
 from spanstack_kanban import Board
+from spanstack_mvc import ViewEngine
 
 app = Application("advanced5-example")
+# The summary page is a .spans view; the rest is a JSON API.
+views = ViewEngine(Path(__file__).parent / "app" / "views")
+app.set_views(views)
 
 crm = CRM()
 company = crm.add_company("Acme GmbH", domain="acme.example")
@@ -35,7 +40,7 @@ board.add_card(done.id, "Discovery notes")
 
 @app.get("/")
 async def index(request: Request) -> HTMLResponse:
-    return HTMLResponse("<h1>Spanstack advanced5</h1><p>GET /pipeline, GET /board</p>")
+    return views.render_response("home", {"title": "Spanstack advanced5"}, request=request)
 
 
 @app.get("/pipeline")

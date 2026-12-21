@@ -38,7 +38,7 @@ the coupon **`WELCOME10`** (10% off).
 - **Checkout** — exact totals via spanstack-commerce `checkout`
   (subtotal, discount, shipping, tax, total — Decimal Money math,
   formatted with `format_money`). Flat $5 shipping, free over $75,
-  10% sales tax (constants at the top of `backend/app.py`). Inventory
+  10% sales tax (constants at the top of `app/controllers/main.py`). Inventory
   is reserved and committed through spanstack-commerce `Inventory`;
   insufficient stock fails with 409 instead of overselling. Coupon
   redemption is counted only when the order is placed.
@@ -86,19 +86,24 @@ pip install pytest
 python3 -m pytest tests -q
 ```
 
-The suite covers health/frontend/SDK serving, auth, guest catalog,
+The suite covers health/home-view/SDK serving, auth, guest catalog,
 cart + coupon + checkout exact totals, no-oversell, order isolation,
 cancellation restock, admin CRUD/role denial, the order lifecycle
 and the seeded demo data.
 
 ## Customize
 
-- `backend/app.py` — your routes and logic; tax/shipping constants
-  and the seed catalog are at the top/bottom. `backend/common.py` is
+- **MVC layout:** `app/models/` (Profile/Notification records),
+  `app/views/` (.spans layout + home), `app/controllers/main.py`
+  (routes/logic), `app/support/common.py` (shared shell),
+  `public/` (css/js assets); `routes.py` builds the app and
+  `run.py` serves it.
+- `app/controllers/main.py` — your routes and logic; tax/shipping constants
+  and the seed catalog are at the top/bottom. `app/support/common.py` is
   the shared shell: auth, profiles, notifications and the SQLite
   JSON document store.
-- `frontend/main.js` — shop/cart/orders/admin views;
-  `frontend/shared.js` + `frontend/styles.css` are the shell (nav,
+- `public/js/main.js` — shop/cart/orders/admin views;
+  `public/js/shared.js` + `public/css/styles.css` are the shell (nav,
   auth form, toasts, language switcher). Escape user data with
   `esc()` from shared.js.
 - `vendor/` — vendored Spanstack packages, copied at generation time.
@@ -126,4 +131,4 @@ and the seeded demo data.
 - One currency (USD), one flat tax rate and one shipping method out
   of the box — all are single constants to change.
 - Starter translations cover the shell only; template content strings
-  are English — extend `MESSAGES` in `frontend/shared.js`.
+  are English — extend `MESSAGES` in `public/js/shared.js`.

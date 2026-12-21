@@ -1,0 +1,44 @@
+@view
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>@yield("title")</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-glow" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Spanstack Tasks home">
+        <svg class="brand-mark" viewBox="0 0 48 48" role="img" aria-label="Spanstack logo">
+          <defs>
+            <linearGradient id="span-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#6366F1" />
+              <stop offset="0.55" stop-color="#8B5CF6" />
+              <stop offset="1" stop-color="#06B6D4" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="44" height="44" rx="12" fill="#101426" />
+          <path
+            d="M34 15c-2.4-3-6-4.5-10-4.5-5.5 0-9.5 3-9.5 7.2 0 9.6 19 5.4 19 12.6 0 4.2-4.2 7.2-10 7.2-4.4 0-8.2-1.8-10.5-5"
+            fill="none"
+            stroke="url(#span-grad)"
+            stroke-width="4.5"
+            stroke-linecap="round"
+          />
+          <circle cx="34" cy="15" r="3" fill="#06B6D4" />
+          <circle cx="13" cy="32.5" r="3" fill="#6366F1" />
+        </svg>
+        <span class="brand-text">Span<strong>stack</strong> <span class="brand-app">Tasks</span></span>
+      </a>
+      <div id="session" class="session"></div>
+    </header>
+
+    @yield("content")
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

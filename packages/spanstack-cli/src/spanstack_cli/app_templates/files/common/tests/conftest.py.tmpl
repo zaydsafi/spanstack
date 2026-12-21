@@ -1,9 +1,10 @@
-# Test harness for __APP_TITLE__: loads backend/app.py against the
-# vendored framework in vendor/ (exactly what `python3 run.py` runs).
-# Run:  python3 -m pytest tests -q     (pip install pytest first)
+# Test harness for __APP_TITLE__: builds the app from
+# app/controllers/main.py (the same create_app routes.py uses)
+# against the vendored framework in vendor/, exactly what
+# `python3 run.py` runs.  Run:  python3 -m pytest tests -q
+# (pip install pytest first)
 from __future__ import annotations
 
-import importlib.util
 import itertools
 import os
 import sys
@@ -13,18 +14,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "vendor"))
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT))
 os.environ.setdefault("SPANSTACK_AUTH_SECRET", "template-test-secret")
 
+from app.controllers.main import create_app  # noqa: E402
 from spanstack_http import TestClient  # noqa: E402
-
-_spec = importlib.util.spec_from_file_location(
-    "template_app___TEMPLATE_ID__", ROOT / "backend" / "app.py"
-)
-assert _spec is not None and _spec.loader is not None
-module = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = module
-_spec.loader.exec_module(module)
 
 _counter = itertools.count(1)
 
@@ -32,7 +26,7 @@ _counter = itertools.count(1)
 @pytest.fixture()
 def client(tmp_path: Path) -> TestClient:
     """Fresh app + database, no demo seed."""
-    app = module.create_app(
+    app = create_app(
         f"sqlite:///{tmp_path / 'app.sqlite3'}",
         secret="template-test-secret",  # noqa: S106 - test-only secret
         env="development",
@@ -44,7 +38,7 @@ def client(tmp_path: Path) -> TestClient:
 @pytest.fixture()
 def demo_client(tmp_path: Path) -> TestClient:
     """Fresh app + database WITH demo seed data/accounts."""
-    app = module.create_app(
+    app = create_app(
         f"sqlite:///{tmp_path / 'demo.sqlite3'}",
         secret="template-test-secret",  # noqa: S106 - test-only secret
         env="development",

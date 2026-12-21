@@ -80,9 +80,9 @@ without embeddings (e.g. Anthropic, Groq) return `501` for RAG ask.
 - `backend/app.py` — `Application` + spanstack-ai wiring (shared client and
   usage ledger, sample-doc RAG ingest at startup, local demo agent
   seeding), `/sdk/*` static mount of `packages/spanstack-frontend/js`,
-  frontend served with SPA fallback via `spanstack_frontend.mount_frontend`
-  (plain file-serving fallback if unavailable).
-- `frontend/` — `index.html` + `main.js` + `styles.css`, Spanstack brand
+  app shell rendered from `frontend/index.spans` (`.spans` view) with
+  SPA fallback, static assets served as files.
+- `frontend/` — `index.spans` (app-shell view) + `main.js` + `styles.css`, Spanstack brand
   (Midnight Navy `#101426`, Indigo `#6366F1`, Violet `#8B5CF6`, Cyan
   `#06B6D4`, Connected-S inline SVG). Imports
   `createAIClient` from `/sdk/ai/src/index.js`.

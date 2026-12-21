@@ -4,7 +4,7 @@ CRM deal pipeline + kanban board in one app.
 
 Run: `spanstack dev --app examples/advanced5/main.py:app`
 
-- `GET /` — summary page
+- `GET /` — summary page (`.spans` view: `app/views/home.spans`)
 - `GET /pipeline` — open-deal totals per stage, grouped by currency
 - `POST /advance` — move the demo deal to the next pipeline stage
 - `GET /board` — kanban lists/cards in drag order

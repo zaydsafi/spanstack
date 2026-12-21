@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-mail"
-version = "0.22.0a0"
+version = "0.23.0a0"
 description = "Spanstack Mail: Message/Mailable, SMTP/array/log mailers, queued sending, password-reset and email-verification builders"
 requires-python = ">=3.11"
 license = { text = "MIT" }

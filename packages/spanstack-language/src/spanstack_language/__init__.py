@@ -22,7 +22,7 @@ from .loader import (
 from .optimizer import optimize_enabled, optimize_program
 from .parser import parse
 
-__version__ = "0.22.0-alpha"
+__version__ = "0.23.0-alpha"
 
 __all__ = [
     "Diagnostic",
