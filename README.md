@@ -8,7 +8,7 @@
 
 <p align="center">
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
-  Version 0.13.0-alpha · Milestone 12 (Production Ecosystem) — alpha, not production-ready
+  Version 0.14.0-alpha · Milestone 12 (Production Ecosystem) — alpha, not production-ready
 </p>
 
 ---
@@ -47,9 +47,10 @@ AI, development tools and infrastructure into one extensible ecosystem:
 > ORM (models, relationships, eager loading, soft deletes, events),
 > CLI, project generator, an optional Rust native extension with Python
 > fallbacks, tests, documentation and CI configuration. SQLite is fully
-> tested; PostgreSQL/MySQL dialects are SQL-tested but **not yet verified
-> against live servers**. React/Next.js/Vue/Nuxt/Vanilla frontends are
-> SDK + generator-template level (not npm-installed/built in CI); other
+> tested; PostgreSQL was **live-tested 2026-12-21** (real 16.2,
+> local socket), MySQL dialect SQL-tested, live-unverified.
+> React/Next.js/Vue/Nuxt templates were npm-installed, typechecked,
+> built and smoke-served 2026-12-21 (not in CI); other
 > frameworks in the brief are PLANNED registry entries — see the
 > compatibility matrix in [docs/frontend.md](docs/frontend.md), and an
 > AI ecosystem (`spanstack-ai`: provider adapters for OpenAI/Anthropic/
@@ -65,16 +66,17 @@ AI, development tools and infrastructure into one extensible ecosystem:
 > (`spanstack studio`: runnable web-mode IDE — explorer, editor with
 > diagnostics/completion, PTY terminal, logs, git panel, `.spans`
 > debugger — plus `spanstack lsp`, and a Tauri 2 + React/Monaco desktop
-> shell in `apps/studio/` that is **source only,
-> DESKTOP-BUILD-NOT-VERIFIED**: no desktop binary exists yet), and
+> shell in `apps/studio/` whose frontend tsc+vite build is verified
+> but which is **DESKTOP-BUILD-NOT-VERIFIED**: no binary exists yet), and
 > Visual Development (`spanstack-visual`: schemaVersion 1 document model,
 > component library + block templates, themes/tokens, custom
 > components, data binding, and code generation to HTML/React/Next/
 > Vue/Nuxt/Angular/Svelte with Tailwind/Bootstrap variants and
 > manual-edit preservation; Studio `/api/visual/*` API and
 > `spanstack visual` CLI). The generated HTML site is **TESTED-RUNNABLE**;
-> framework targets are **GENERATED-STRUCTURAL** (golden-tested, not
-> compiled here), and the Data Ecosystem (`spanstack-data`: spreadsheet
+> framework targets are **COMPILE-CHECKED** (all six built +
+> strict-typechecked 2026-12-21; browser runtime unverified), and
+> the Data Ecosystem (`spanstack-data`: spreadsheet
 > engine with formulas/validation/conditional formatting, CSV/TSV/
 > JSON + XLSX/ODS **subset** formats, analytics tables with a safe
 > query DSL, SVG charts + Chart.js/ECharts config adapters, HTML/PDF/
@@ -174,7 +176,7 @@ See `examples/blog` for the full working version with middleware
 (CORS, sessions, CSRF, security headers, request logging).
 
 Milestone 3 adds the database layer and ORM (SQLite fully tested;
-PostgreSQL/MySQL dialects SQL-tested, live servers not yet verified):
+PostgreSQL live-tested 2026-12-21, MySQL SQL-tested/live-unverified):
 
 ```python
 from spanstack_database import Database
@@ -445,7 +447,7 @@ SAML is a documented subset; LDAP/passkeys are PLANNED. Full guide:
 | `packages/spanstack-plugins` | Plugin system: manifest, discovery, lifecycle + rollback, hooks with priority/error isolation, permission contract (not a sandbox), settings, generator |
 | `packages/spanstack-registry` | Local/private package registry (publish/yank/search/download/stats, immutability, checksum+HMAC signing, API keys), client install with semver resolution + lockfile, marketplace model (hosted public registry PLANNED) |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
-| `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite tested; PostgreSQL/MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
+| `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
 | `packages/spanstack-orm` | Models/fields/casting, mass-assignment guard, relationships (belongs/has/many-to-many/polymorphic), eager loading, soft deletes, events, optimistic locking, UUID/ULID keys |
 | `packages/spanstack-language` | Spanstack language: lexer/parser/AST, semantic + gradual type checking, interpreter, stdlib modules, Python interop, Python codegen, diagnostics |
 | `packages/spanstack-auth` | Authentication: scrypt passwords, JWT HS256, rotating refresh tokens, API tokens + abilities, RBAC roles/permissions, email verification + password reset, mountable `/api/auth` routes, guards |

@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: Milestone 11 build (2026-12-21), version 0.11.0-alpha.
+Last updated: hardening pass (2026-12-21), version 0.14.0-alpha. CI green on private GitHub repo (Python + Rust workflows).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -54,7 +54,8 @@ Part 16) is **not** in this milestone — only session/CSRF primitives.
 | --- | --- |
 | `spanstack-database` connections: named connections, bounded pooling + health checks, `DATABASE_URL` parsing (sqlite/postgres/mysql), read/write routing (reads to replicas, writes to primary) | IMPLEMENTED, TESTED |
 | SQLite adapter (stdlib `sqlite3`, WAL, foreign keys on) | IMPLEMENTED, TESTED |
-| PostgreSQL + MySQL/MariaDB dialects/adapters (placeholders, quoting, DDL, upsert/returning; lazy optional drivers `psycopg`/`pymysql`) | IMPLEMENTED, SQL generation TESTED — **live servers NOT VERIFIED** |
+| PostgreSQL dialect/adapter (lazy optional `psycopg`) | IMPLEMENTED, **LIVE-TESTED** 2026-12-21 vs real PostgreSQL 16.2 (user-local pgserver, Unix socket): schema/introspection, CRUD/upsert/types/FK, transactions/savepoints, migrations, ORM relationships/eager/m2m — env-gated `SPANSTACK_LIVE_PG_URL` tests, skipped by default |
+| MySQL/MariaDB dialect/adapter (lazy optional `pymysql`) | IMPLEMENTED, SQL generation TESTED — **live server NOT VERIFIED** (no user-local server route in VM; env-gated `SPANSTACK_LIVE_MYSQL_URL` tests ready) |
 | SQL Server / Oracle / CockroachDB / MongoDB / Redis adapters | PLANNED |
 | Query builder: fluent, fully parameterized (injection-tested), where variants/groups, joins, group/having, aggregates, pagination, bulk insert, upsert, identifier validation/quoting | IMPLEMENTED, TESTED |
 | Schema builder: create/alter/drop, column kinds (int/bigint/string/text/bool/float/decimal/date/datetime/json/uuid/binary), PK/autoincrement, unique/composite indexes, foreign keys, defaults, timestamps, soft-delete column | IMPLEMENTED, TESTED (SQLite executed; PG/MySQL DDL string-tested) |
@@ -69,9 +70,10 @@ Part 16) is **not** in this milestone — only session/CSRF primitives.
 | Example `examples/blog` on SQLite ORM (Author/Post/Comment, migrations + seeder, persistence across restarts); generator scaffolds model + migration + seeder | IMPLEMENTED, TESTED |
 | Visual database manager (brief §9.3, Studio) | PLANNED (Milestone 7+) |
 
-Known Milestone 3 limitations (honest status): PostgreSQL/MySQL have
-not been run against live servers — dialect SQL is unit-tested and the
-drivers are optional/lazy, so treat live use as unverified; no async
+Known Milestone 3 limitations (honest status): PostgreSQL was
+live-tested 2026-12-21 over a local Unix socket (trust auth); TCP/
+password/SSL and MySQL live use remain unverified; drivers are
+optional/lazy; no async
 database driver (the async transaction wrapper wraps sync calls);
 read/write routing is config-level (no automatic failover or
 replication-lag handling); ORM delete does not cascade in Python
@@ -121,15 +123,15 @@ floor division, not a comment. No language performance claims.
 | Websockets: `@app.websocket` routes, auth hook, rooms/broadcast Hub, ASGI scope handling, RFC 6455 in stdlib dev server (real-socket tested); SSE `SSEResponse` + heartbeat | IMPLEMENTED, TESTED (dev-proxy websocket relay NOT implemented — closes 1011) |
 | OpenAPI 3.1 from routes + validation schemas, `/openapi.json` + `/docs`, typed TypeScript client generation, `app.api_version()` | IMPLEMENTED, TESTED |
 | `spanstack-frontend` Python: adapter registry + detection, compatibility matrix, static/SPA serving (cache headers, traversal protection), ASGI dev proxy (HTTP), `spanstack.toml` frontend config | IMPLEMENTED, TESTED |
-| Frontend adapters React / Next.js / Vue / Nuxt / Vanilla: SDKs + hand-written generator templates with real detect/dev/build commands | TEMPLATE-ONLY — not npm-installed/built in CI (no network); generated trees + SDK logic tested |
+| Frontend adapters React / Next.js / Vue / Nuxt / Vanilla: SDKs + generator templates | **TESTED-BUILT** 2026-12-21: generated React 19.3.1/Vite 8.4.5, Vue 3.5.48, Next 16.5.3, Nuxt 4.7.1 apps npm-installed, typechecked, built and HTTP-200 smoke-served (scratch, not in CI) |
 | Frontend adapters Angular/Svelte/SvelteKit/Solid/Astro/Remix/Qwik/HTMX/Alpine/Stimulus/jQuery/WebComponents/Ember/Preact/Lit/Marko/Fresh/Analog/Redwood/Gatsby/TanStack | PLANNED (registry entries only) |
 | JS SDKs `@spanstack/client` (envelope, refresh-on-401 single-flight, idempotent retry, timeout, typed errors incl. 422 fields, upload, websocket/SSE, forms, query cache), `@spanstack/auth` (state store, session restore), zero-dependency ESM + `.d.ts` | IMPLEMENTED, TESTED (`node --test`, mock fetch/websocket) |
-| `@spanstack/react` hooks / `@spanstack/vue` composables / `@spanstack/next` helpers+guard / `@spanstack/nuxt` thin layer | IMPLEMENTED; framework-free cores TESTED, hook/composable **rendering NOT tested** (frameworks not installed) |
-| Styling manager: Tailwind v3 + Bootstrap 5 first-class (detect, package.json deps, config/directives/import, conflict warning, dry-run, idempotent add/remove) | IMPLEMENTED, TESTED (file-level; CSS not compiled in CI) |
+| `@spanstack/react` hooks / `@spanstack/vue` composables / `@spanstack/next` helpers+guard / `@spanstack/nuxt` thin layer | IMPLEMENTED, TESTED incl. real React/Vue render tests (jsdom; committed tests skip when frameworks absent, proven in scratch 2026-12-21) |
+| Styling manager: Tailwind v4 (CSS-first) + Bootstrap 5.3 first-class | IMPLEMENTED, TESTED-BUILT: Tailwind utilities and Bootstrap classes verified in built CSS (React+Tailwind, Vue+Bootstrap, 2026-12-21) |
 | Other styling frameworks (Bulma/UnoCSS/MUI/shadcn/DaisyUI/…) | PLANNED (registry + clear refusal) |
-| Generators: `create frontend` (5 frameworks × styling × TS/JS), `create fullstack` (auth-wired backend + frontend), `frontend detect/adopt` for existing projects | IMPLEMENTED, TESTED (generated trees asserted; not npm-installed) |
+| Generators: `create frontend` (5 frameworks × styling × TS/JS), `create fullstack`, `frontend detect/adopt` | IMPLEMENTED, TESTED-BUILT for TS React/Next/Vue/Nuxt (+styling variants above); JS variants generation-tested only |
 | Unified dev server: backend + frontend subprocess, prefixed logs, port/env coordination, `/api` proxy, graceful shutdown, `--backend-only/--frontend-only/--install`, missing-deps guidance | IMPLEMENTED, TESTED (fake-command orchestration + vanilla real-HTTP smoke) |
-| Examples: `fullstack-vanilla` zero-install end-to-end; `fullstack-react`, `fullstack-vue` | Vanilla IMPLEMENTED, TESTED; React/Vue TEMPLATE-ONLY |
+| Examples: `fullstack-vanilla` zero-install end-to-end; `fullstack-react`, `fullstack-vue` | Vanilla IMPLEMENTED, TESTED; React/Vue templates TESTED-BUILT via generator (examples themselves not separately npm-built) |
 | `@spanstack` npm scope / PyPI names | NOT verified, NOT published — `file:` paths used |
 
 Known Milestone 5 limitations (honest status): no MFA/passkeys/WebAuthn/
@@ -139,8 +141,9 @@ websocket Hub are per-process/in-memory; mailers are console/file/memory
 (no SMTP); dev proxy does not relay websockets; dev-server websocket has
 no permessage-deflate; upload progress is XHR-only in the JS client;
 Next.js guard checks cookie presence, not validity; frontend templates
-are not built in CI, so framework-version compatibility is template-level
-only.
+were npm-built in a 2026-12-21 hardening pass but are not built in CI
+(no network), so future framework majors need re-verification.
+TypeScript pinned 6.0.3 (vue-tsc/@volar do not support TS 7 yet).
 
 ## Milestone 6 — AI Ecosystem
 
@@ -189,13 +192,13 @@ agent memory is in-process only.
 | `spanstack-lsp`: stdio JSON-RPC LSP — initialize/shutdown/exit, full-sync documents, publishDiagnostics, completion, hover, definition, documentSymbol, formatting | IMPLEMENTED, TESTED (subprocess protocol tests) |
 | CLI `spanstack studio` / `spanstack lsp`; doctor checks 15 packages + git/node | IMPLEMENTED, TESTED |
 | Security: 127.0.0.1 default bind, per-launch token required for all APIs/websockets (401 / WS close 1008), workspace confinement | IMPLEMENTED, TESTED |
-| Tauri 2 desktop shell `apps/studio` (React/TypeScript/Tailwind/Monaco, sidecar spawn, least-privilege capabilities, brand theme, .spans Monarch tokenizer) | IMPLEMENTED (source, offline-validated) — **DESKTOP-BUILD-NOT-VERIFIED**: no display/WebKitGTK/cargo-tauri/npm install in build env; no binary, icons not generated, TS not type-checked |
+| Tauri 2 desktop shell `apps/studio` | IMPLEMENTED; frontend **tsc + vite build VERIFIED** 2026-12-21 (npm install, dist built) — **DESKTOP-BUILD-NOT-VERIFIED**: no WebKitGTK in VM, no binary, icons not generated |
 | Visual builder (Part 12) | Milestone 8 (below) |
 | Database visual manager (§9.3), AI coding assistant in Studio, extensions marketplace | PLANNED (Milestone 9+) |
 
-Known Milestone 7 limitations (honest status): the desktop app has
-never been compiled or run — first desktop build is integration
-work; web editor is textarea-based (no Monaco in web mode, no
+Known Milestone 7 limitations (honest status): the Studio frontend
+compiles/builds (2026-12-21) but the Tauri binary has never been
+built or run — first desktop build is integration work; web editor is textarea-based (no Monaco in web mode, no
 minimap/multi-cursor); terminal rendering is plain text with ANSI
 stripping (no VT emulation) in both UIs; debugger pause/stop land at
 the next Spanstack statement and breakpoints don't fire inside evaluate;
@@ -216,7 +219,7 @@ is a local credential (see docs/studio.md).
 | VisualService: workspace-confined `.spanstack/visual/` storage, project/page CRUD, autosave + history (named/restore/capped), asset upload (extension+size+magic, SVG script check), export zip / import JSON+zip (zip-slip rejected) | IMPLEMENTED, TESTED |
 | Sanitization: text/attribute escaping, URL scheme allowlist, style-value sanitization; script-injection tests per target | IMPLEMENTED, TESTED |
 | Code generation HTML: complete runnable site (per-page HTML, styles.css with variables + responsive breakpoints, app.js form submit + data-binding fetch + localStorage Bearer token) | IMPLEMENTED, TESTED-RUNNABLE (served; form/binding endpoints exercised against a test API) |
-| Code generation React/Next/Vue/Nuxt/Angular/Svelte: idiomatic source, binding state/effects, repeat rendering, TS prop types for custom components (react/vue component-per-file) | IMPLEMENTED, GENERATED-STRUCTURAL (golden-tested; **not compiled** — no npm installs) |
+| Code generation React/Next/Vue/Nuxt/Angular/Svelte | IMPLEMENTED, **COMPILE-CHECKED** 2026-12-21: all six targets built + typechecked strict (Vite/React 19, Vue 3.5, Next 16, Nuxt 4, Angular 22 ngc strictTemplates, SvelteKit 3/Svelte 5 svelte-check) from a representative document; runtime/browser behavior not exercised; host scaffolding (entry/routing/CSS registration) still required |
 | Styling variants Tailwind/Bootstrap class mapping (common styles + components, leftovers inline + warned) | IMPLEMENTED, TESTED for html+react; other targets report unsupported and generate CSS |
 | Manual-edit preservation: content-hash marker per generated file, conflicts reported, overwrite only with force | IMPLEMENTED, TESTED |
 | Generation report: written/unchanged/conflicts/unsupported/warnings (chart interactivity, tabs/modal state, Angular module wiring, …) | IMPLEMENTED, TESTED |
@@ -226,8 +229,8 @@ is a local credential (see docs/studio.md).
 | Example `examples/visual-site` (landing + login + dashboard, custom component, form + bound stat/list; committed generated HTML/React/Vue) | IMPLEMENTED, TESTED |
 
 Known Milestone 8 limitations (honest status): framework code
-targets have never been compiled — first `npm install`/build is
-integration work; charts render as static bars; tabs/modal
+targets compile/typecheck (2026-12-21) but generated-app runtime
+behavior in a browser is unverified and host scaffolding is required; charts render as static bars; tabs/modal
 interactivity is wired only in the HTML target; Angular module and
 routing wiring is not generated; Tailwind HTML uses the Play CDN and
 Bootstrap HTML the CDN stylesheet; the builder canvas re-renders via

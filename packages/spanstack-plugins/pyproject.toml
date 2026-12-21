@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-plugins"
-version = "0.13.0a0"
+version = "0.14.0a0"
 description = "Spanstack plugin system: manifest, discovery, lifecycle, hooks, permissions"
 requires-python = ">=3.11"
 license = { text = "MIT" }

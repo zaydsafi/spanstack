@@ -117,7 +117,7 @@ CMD ["spanstack", "start", "--app", "{app_module}", "--host", "0.0.0.0", "--port
 def generate_docker_compose(
     app_name: str = "app",
     *,
-    image: str = "spanstack-app:0.13.0-alpha",
+    image: str = "spanstack-app:0.14.0-alpha",
     port: int = 8000,
 ) -> str:
     """Compose stack: app + Postgres + Redis cache + queue worker.
@@ -217,7 +217,7 @@ volumes:
 
 def generate_kubernetes(
     app_name: str = "app",
-    image: str = "spanstack-app:0.13.0-alpha",
+    image: str = "spanstack-app:0.14.0-alpha",
     *,
     replicas: int = 3,
     port: int = 8000,
@@ -471,7 +471,7 @@ spec:
 
 def generate_helm_chart(
     app_name: str = "app",
-    image: str = "spanstack-app:0.13.0-alpha",
+    image: str = "spanstack-app:0.14.0-alpha",
     *,
     port: int = 8000,
 ) -> dict[str, str]:
@@ -813,7 +813,7 @@ restartPolicyType = "on_failure"
 def generate_all(
     out_dir: str | Path,
     app_name: str = "app",
-    image: str = "spanstack-app:0.13.0-alpha",
+    image: str = "spanstack-app:0.14.0-alpha",
     *,
     port: int = 8000,
     replicas: int = 3,
@@ -1172,7 +1172,7 @@ def rollout_plan(
     *,
     app_name: str = "app",
     current_image: str = "spanstack-app:0.11.0-alpha",
-    new_image: str = "spanstack-app:0.13.0-alpha",
+    new_image: str = "spanstack-app:0.14.0-alpha",
     canary_steps: Sequence[int] = (5, 25, 50, 100),
 ) -> dict[str, Any]:
     """Blue-green or canary rollout plan (steps + rollback + gates)."""

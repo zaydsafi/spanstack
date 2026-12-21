@@ -11,8 +11,10 @@ Two packages, standard-library-first:
 implemented and tested end-to-end. PostgreSQL and MySQL/MariaDB
 dialects and adapters are implemented (placeholder style, quoting,
 DDL, upsert/returning differences) and their SQL generation is
-unit-tested, but they have **not** been verified against live servers
-in this milestone — treat live PostgreSQL/MySQL as NOT VERIFIED until
+unit-tested. PostgreSQL was live-verified 2026-12-21 against a real
+16.2 server (user-local, Unix socket) via env-gated tests
+(`SPANSTACK_LIVE_PG_URL`); MySQL remains NOT live-verified — treat
+live MySQL, and PG over TCP/password/SSL, as unverified until
 tested with the optional drivers (`pip install spanstack-database[postgres]`
 / `[mysql]`). SQL Server, Oracle, CockroachDB, MongoDB and Redis
 adapters, and the visual database manager (Studio, brief §9.3), are

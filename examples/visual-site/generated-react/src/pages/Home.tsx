@@ -1,31 +1,5 @@
-// spanstack:generated sha256=7cecf94a919dc357c5999bc3509695405aaa520953857e4c4b58371750d32ff0 — edit with care; regeneration refuses to overwrite manual edits without force
+// spanstack:generated sha256=6519c91bfd0c52183fef04292b1793524d70719241dbddc171af1a8d9cb2ec03 — edit with care; regeneration refuses to overwrite manual edits without force
 import CtaBanner from "../components/CtaBanner";
-
-async function spanstackFetch(endpoint: string, options: RequestInit = {}): Promise<any> {
-  const token = typeof localStorage !== "undefined"
-    ? localStorage.getItem("spanstack_token") : null;
-  const response = await fetch(endpoint, {
-    ...options,
-    headers: { "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}) },
-  });
-  return response.json().catch(() => ({}));
-}
-function jsonPath(data: any, path: string): any {
-  if (!path) return data;
-  return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);
-}
-async function submitForm(
-    event: { preventDefault(): void; currentTarget: HTMLFormElement },
-    endpoint: string, method: string): Promise<any> {
-  event.preventDefault();
-  const payload = Object.fromEntries(new FormData(event.currentTarget));
-  const data = await spanstackFetch(endpoint,
-    { method, body: JSON.stringify(payload) });
-  if (data && data.token) localStorage.setItem("spanstack_token", data.token);
-  return data;
-}
 
 export default function HomePage() {
   return (

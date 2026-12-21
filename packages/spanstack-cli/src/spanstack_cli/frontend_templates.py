@@ -21,20 +21,59 @@ from spanstack_frontend import add_styling, get_adapter
 _NAME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]*$")
 DEFAULT_SDK_PATH = "../../packages/spanstack-frontend/js"
 
+# Pinned to current stable majors (verified on npm 2026-12-21); bump
+# together with a real install+build of every generated template.
 PINNED = {
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "vite": "5.4.11",
-    "@vitejs/plugin-react": "4.3.4",
-    "@vitejs/plugin-vue": "5.2.1",
-    "vue": "3.5.13",
-    "next": "14.2.18",
-    "nuxt": "3.13.2",
-    "typescript": "5.7.2",
-    "@types/react": "18.3.12",
-    "@types/react-dom": "18.3.1",
-    "@types/node": "22.10.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-vue": "6.1.2",
+    "vue": "3.5.48",
+    "next": "16.5.3",
+    "nuxt": "4.7.1",
+    # vue-tsc/@volar require typescript <7 (7.1.2 breaks vue-tsc);
+    # 6.0.3 is the newest compatible stable.
+    "typescript": "6.0.3",
+    "vue-tsc": "3.4.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/node": "26.6.12",
 }
+
+# Extra classes so a chosen styling framework is actually exercised by
+# the generated markup (Tailwind only emits utilities it sees used).
+_STYLING_CLASSES = {
+    "tailwind": {
+        "shell": "spanstack-shell mx-auto max-w-2xl px-4 py-12",
+        "title": "spanstack-title text-4xl font-bold",
+        "card": "spanstack-card flex flex-col gap-3 rounded-xl p-5",
+        "input": "spanstack-input rounded-lg px-3 py-2",
+        "button": "spanstack-button rounded-lg px-4 py-2 font-semibold",
+        "error": "spanstack-error text-sm",
+    },
+    "bootstrap": {
+        "shell": "spanstack-shell container py-5",
+        "title": "spanstack-title display-6 fw-bold",
+        "card": "spanstack-card card d-grid gap-3 p-4",
+        "input": "spanstack-input form-control",
+        "button": "spanstack-button btn btn-primary",
+        "error": "spanstack-error text-danger",
+    },
+    "none": {
+        "shell": "spanstack-shell",
+        "title": "spanstack-title",
+        "card": "spanstack-card",
+        "input": "spanstack-input",
+        "button": "spanstack-button",
+        "error": "spanstack-error",
+    },
+}
+
+
+def _classes(styling: str) -> dict[str, str]:
+    return _STYLING_CLASSES.get(styling, _STYLING_CLASSES["none"])
+
 
 BRAND_CSS = """:root {
   --spanstack-indigo: #6366F1;
@@ -179,6 +218,9 @@ def _tsconfig(extra: dict[str, Any] | None = None) -> str:
             "isolatedModules": True,
             "noEmit": True,
             "jsx": "react-jsx",
+            # @spanstack/* are file: symlinks until published; keep their
+            # imports resolving through this app's node_modules.
+            "preserveSymlinks": True,
             "types": ["vite/client"],
         },
         "include": ["src", "vite.config.ts"],
@@ -191,7 +233,9 @@ def _tsconfig(extra: dict[str, Any] | None = None) -> str:
 # -- React -------------------------------------------------------------------
 
 
-def _react_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
+def _react_files(
+    name: str, typescript: bool, sdk_path: str, styling: str = "none"
+) -> dict[str, str]:
     ext = "tsx" if typescript else "jsx"
     script_ext = "ts" if typescript else "js"
     deps = {
@@ -211,7 +255,12 @@ def _react_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
     files = {
         "package.json": _package_json(
             name,
-            scripts={"dev": "vite", "build": "vite build", "preview": "vite preview"},
+            scripts={
+                "dev": "vite",
+                "build": "vite build",
+                "preview": "vite preview",
+                **({"typecheck": "tsc --noEmit"} if typescript else {}),
+            },
             dependencies=deps,
             dev_dependencies=dev,
         ),
@@ -220,6 +269,8 @@ def _react_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "import react from '@vitejs/plugin-react';\n\n"
             "export default defineConfig({\n"
             "  plugins: [react()],\n"
+            "  // @spanstack/* are file: symlinks until published.\n"
+            "  resolve: { preserveSymlinks: true },\n"
             "  server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8000' } },\n"
             "});\n"
         ),
@@ -248,7 +299,9 @@ def _react_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "import App from './App';\n"
             "import { auth, client } from './spanstack';\n"
             "import './index.css';\n\n"
-            "createRoot(document.getElementById('root')).render(\n"
+            "createRoot(document.getElementById('root')"
+            + ("!" if typescript else "")
+            + ").render(\n"
             "  <React.StrictMode>\n"
             "    <AuthProvider auth={auth} client={client}>\n"
             "      <App />\n"
@@ -256,7 +309,7 @@ def _react_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "  </React.StrictMode>,\n"
             ");\n"
         ),
-        f"src/App.{ext}": _react_app(typescript),
+        f"src/App.{ext}": _react_app(typescript, styling),
         "src/index.css": BRAND_CSS,
         "src/vite-env.d.ts": '/// <reference types="vite/client" />\n' if typescript else "",
     }
@@ -265,7 +318,8 @@ def _react_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
     return {k: v for k, v in files.items() if v}
 
 
-def _react_app(typescript: bool) -> str:
+def _react_app(typescript: bool, styling: str = "none") -> str:
+    cls = _classes(styling)
     post_type = "\ninterface Post { id: number; title: string }\n" if typescript else ""
     posts_state = "useState<Post[]>([])" if typescript else "useState([])"
     return f"""import {{ useState }} from 'react';
@@ -284,31 +338,31 @@ export default function App() {{
     setError('');
     try {{
       await login({{ email, password }});
-      const data = await client.get('/api/posts');
-      setPosts(data.posts ?? data);
+      const data = await client.get{"<{ posts?: Post[] }>" if typescript else ""}('/api/posts');
+      setPosts(data.posts ?? {"[]" if typescript else "data"});
     }} catch (err) {{
       setError(err instanceof Error ? err.message : 'Login failed');
     }}
   }}
 
   return (
-    <main className="spanstack-shell">
-      <h1 className="spanstack-title">Spanstack</h1>
+    <main className="{cls["shell"]}">
+      <h1 className="{cls["title"]}">Spanstack</h1>
       <p>Build Anything. Connect Everything.</p>
       {{isAuthenticated ? (
-        <section className="spanstack-card">
+        <section className="{cls["card"]}">
           <p>Signed in as {{user?.email}}</p>
           <ul>{{posts.map((post) => <li key={{post.id}}>{{post.title}}</li>)}}</ul>
-          <button className="spanstack-button" onClick={{() => logout()}}>Log out</button>
+          <button className="{cls["button"]}" onClick={{() => logout()}}>Log out</button>
         </section>
       ) : (
-        <form className="spanstack-card" onSubmit={{onLogin}}>
-          <input className="spanstack-input" type="email" placeholder="Email"
+        <form className="{cls["card"]}" onSubmit={{onLogin}}>
+          <input className="{cls["input"]}" type="email" placeholder="Email"
             value={{email}} onChange={{(e) => setEmail(e.target.value)}} required />
-          <input className="spanstack-input" type="password" placeholder="Password"
+          <input className="{cls["input"]}" type="password" placeholder="Password"
             value={{password}} onChange={{(e) => setPassword(e.target.value)}} required />
-          {{error && <p className="spanstack-error">{{error}}</p>}}
-          <button className="spanstack-button" type="submit">Log in</button>
+          {{error && <p className="{cls["error"]}">{{error}}</p>}}
+          <button className="{cls["button"]}" type="submit">Log in</button>
         </form>
       )}}
     </main>
@@ -320,17 +374,24 @@ export default function App() {{
 # -- Vue ---------------------------------------------------------------------
 
 
-def _vue_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
+def _vue_files(name: str, typescript: bool, sdk_path: str, styling: str = "none") -> dict[str, str]:
+    cls = _classes(styling)
     script_ext = "ts" if typescript else "js"
     lang = ' lang="ts"' if typescript else ""
     deps = {"vue": PINNED["vue"], **_sdk_deps(sdk_path, "client", "auth", "vue")}
     dev = {"vite": PINNED["vite"], "@vitejs/plugin-vue": PINNED["@vitejs/plugin-vue"]}
     if typescript:
         dev["typescript"] = PINNED["typescript"]
+        dev["vue-tsc"] = PINNED["vue-tsc"]
     files = {
         "package.json": _package_json(
             name,
-            scripts={"dev": "vite", "build": "vite build", "preview": "vite preview"},
+            scripts={
+                "dev": "vite",
+                "build": "vite build",
+                "preview": "vite preview",
+                **({"typecheck": "vue-tsc --noEmit"} if typescript else {}),
+            },
             dependencies=deps,
             dev_dependencies=dev,
         ),
@@ -339,6 +400,8 @@ def _vue_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "import vue from '@vitejs/plugin-vue';\n\n"
             "export default defineConfig({\n"
             "  plugins: [vue()],\n"
+            "  // @spanstack/* are file: symlinks until published.\n"
+            "  resolve: { preserveSymlinks: true },\n"
             "  server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:8000' } },\n"
             "});\n"
         ),
@@ -371,20 +434,21 @@ def _vue_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
         "src/App.vue": f"""<script setup{lang}>
 import {{ ref }} from 'vue';
 import {{ useAuth, useSpanstackClient }} from '@spanstack/vue';
+{"interface Post { id: number; title: string }" if typescript else ""}
 
 const {{ user, isAuthenticated, login, logout }} = useAuth();
 const client = useSpanstackClient();
 const email = ref('');
 const password = ref('');
-const posts = ref([]);
+const posts = ref{"<Post[]>" if typescript else ""}([]);
 const error = ref('');
 
 async function onLogin() {{
   error.value = '';
   try {{
     await login({{ email: email.value, password: password.value }});
-    const data = await client.get('/api/posts');
-    posts.value = data.posts ?? data;
+    const data = await client.get{"<{ posts?: Post[] }>" if typescript else ""}('/api/posts');
+    posts.value = data.posts ?? {"[]" if typescript else "data"};
   }} catch (err) {{
     error.value = err instanceof Error ? err.message : 'Login failed';
   }}
@@ -392,20 +456,20 @@ async function onLogin() {{
 </script>
 
 <template>
-  <main class="spanstack-shell">
-    <h1 class="spanstack-title">Spanstack</h1>
+  <main class="{cls["shell"]}">
+    <h1 class="{cls["title"]}">Spanstack</h1>
     <p>Build Anything. Connect Everything.</p>
-    <section v-if="isAuthenticated" class="spanstack-card">
+    <section v-if="isAuthenticated" class="{cls["card"]}">
       <p>Signed in as {{{{ user?.email }}}}</p>
       <ul><li v-for="post in posts" :key="post.id">{{{{ post.title }}}}</li></ul>
-      <button class="spanstack-button" @click="logout">Log out</button>
+      <button class="{cls["button"]}" @click="logout">Log out</button>
     </section>
-    <form v-else class="spanstack-card" @submit.prevent="onLogin">
-      <input v-model="email" class="spanstack-input" type="email" placeholder="Email" required />
-      <input v-model="password" class="spanstack-input" type="password"
+    <form v-else class="{cls["card"]}" @submit.prevent="onLogin">
+      <input v-model="email" class="{cls["input"]}" type="email" placeholder="Email" required />
+      <input v-model="password" class="{cls["input"]}" type="password"
         placeholder="Password" required />
-      <p v-if="error" class="spanstack-error">{{{{ error }}}}</p>
-      <button class="spanstack-button" type="submit">Log in</button>
+      <p v-if="error" class="{cls["error"]}">{{{{ error }}}}</p>
+      <button class="{cls["button"]}" type="submit">Log in</button>
     </form>
   </main>
 </template>
@@ -421,7 +485,9 @@ async function onLogin() {{
 # -- Next.js -----------------------------------------------------------------
 
 
-def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
+def _next_files(
+    name: str, typescript: bool, sdk_path: str, styling: str = "none"
+) -> dict[str, str]:
     ext = "tsx" if typescript else "jsx"
     script_ext = "ts" if typescript else "js"
     deps = {
@@ -441,13 +507,34 @@ def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
     files = {
         "package.json": _package_json(
             name,
-            scripts={"dev": "next dev", "build": "next build", "start": "next start"},
+            scripts={
+                "dev": "next dev",
+                "build": "next build",
+                "start": "next start",
+                **({"typecheck": "tsc --noEmit"} if typescript else {}),
+            },
             dependencies=deps,
             dev_dependencies=dev or None,
         ),
         "next.config.mjs": (
+            "import path from 'node:path';\n"
+            "import { fileURLToPath } from 'node:url';\n\n"
+            "// @spanstack/* are file: symlinks into the framework repo until\n"
+            "// published; Turbopack must resolve outside this app directory,\n"
+            "// so its root is the common ancestor of the app and the SDK.\n"
+            "const appDir = path.dirname(fileURLToPath(import.meta.url));\n"
+            f"const sdkDir = path.resolve(appDir, {sdk_path!r});\n"
+            "const rootParts = [];\n"
+            "const sdkParts = sdkDir.split(path.sep);\n"
+            "for (const [index, part] of appDir.split(path.sep).entries()) {\n"
+            "  if (sdkParts[index] !== part) break;\n"
+            "  rootParts.push(part);\n"
+            "}\n"
+            "const turbopackRoot = rootParts.join(path.sep) || path.sep;\n\n"
             "/** @type {import('next').NextConfig} */\n"
             "const nextConfig = {\n"
+            "  turbopack: { root: turbopackRoot },\n"
+            "  transpilePackages: ['@spanstack/client', '@spanstack/auth', '@spanstack/next'],\n"
             "  async rewrites() {\n"
             "    return [{ source: '/api/:path*', "
             "destination: 'http://127.0.0.1:8000/api/:path*' }];\n"
@@ -467,8 +554,11 @@ def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
         ),
         f"app/layout.{ext}": (
             "import './globals.css';\n\n"
-            f"export const metadata = {{ title: '{name} — Spanstack' }};\n\n"
-            "export default function RootLayout({ children }) {\n"
+            + ("import type { ReactNode } from 'react';\n\n" if typescript else "")
+            + f"export const metadata = {{ title: '{name} — Spanstack' }};\n\n"
+            + "export default function RootLayout({ children }"
+            + (": { children: ReactNode }" if typescript else "")
+            + ") {\n"
             "  return (\n"
             '    <html lang="en">\n'
             "      <body>{children}</body>\n"
@@ -476,7 +566,7 @@ def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "  );\n"
             "}\n"
         ),
-        f"app/page.{ext}": _react_app(typescript)
+        f"app/page.{ext}": _react_app(typescript, styling)
         .replace(
             "import { useAuth } from '@spanstack/react';\nimport { client } from './spanstack';",
             "import { useEffect, useState as useAuthState } from 'react';\n"
@@ -494,6 +584,11 @@ def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
     }
     files[f"app/page.{ext}"] = "'use client';\n\n" + files[f"app/page.{ext}"]
     if typescript:
+        # So `npm run typecheck` works before the first build/dev run;
+        # Next regenerates/extends this file itself afterwards.
+        files["next-env.d.ts"] = (
+            '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n'
+        )
         files["tsconfig.json"] = (
             json.dumps(
                 {
@@ -509,12 +604,19 @@ def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
                         "moduleResolution": "bundler",
                         "resolveJsonModule": True,
                         "isolatedModules": True,
-                        "jsx": "preserve",
+                        "jsx": "react-jsx",
+                        "preserveSymlinks": True,
                         "incremental": True,
                         "plugins": [{"name": "next"}],
                         "paths": {"@/*": ["./*"]},
                     },
-                    "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+                    "include": [
+                        "next-env.d.ts",
+                        "**/*.ts",
+                        "**/*.tsx",
+                        ".next/types/**/*.ts",
+                        ".next/dev/types/**/*.ts",
+                    ],
                     "exclude": ["node_modules"],
                 },
                 indent=2,
@@ -527,7 +629,20 @@ def _next_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
 # -- Nuxt --------------------------------------------------------------------
 
 
-def _nuxt_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
+def _nuxt_files(
+    name: str, typescript: bool, sdk_path: str, styling: str = "none"
+) -> dict[str, str]:
+    cls = _classes(styling)
+    auth_line = (
+        'const auth = $spanstackAuth as import("@spanstack/auth").SpanstackAuth;'
+        if typescript
+        else "const auth = $spanstackAuth;"
+    )
+    client_line = (
+        'const client = $spanstackClient as import("@spanstack/client").SpanstackClient;'
+        if typescript
+        else "const client = $spanstackClient;"
+    )
     script_ext = "ts" if typescript else "js"
     lang = ' lang="ts"' if typescript else ""
     deps = {
@@ -535,7 +650,15 @@ def _nuxt_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
         "vue": PINNED["vue"],
         **_sdk_deps(sdk_path, "client", "auth", "nuxt"),
     }
-    dev = {"typescript": PINNED["typescript"]} if typescript else None
+    dev = (
+        {
+            "typescript": PINNED["typescript"],
+            "vue-tsc": PINNED["vue-tsc"],
+            "@types/node": PINNED["@types/node"],
+        }
+        if typescript
+        else None
+    )
     return {
         "package.json": _package_json(
             name,
@@ -545,14 +668,22 @@ def _nuxt_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
                 "generate": "nuxt generate",
                 "preview": "nuxt preview",
                 "postinstall": "nuxt prepare",
+                **({"typecheck": "nuxt typecheck"} if typescript else {}),
             },
             dependencies=deps,
             dev_dependencies=dev,
         ),
         f"nuxt.config.{script_ext}": (
             "export default defineNuxtConfig({\n"
-            "  compatibilityDate: '2024-11-01',\n"
-            "  css: ['~/assets/css/main.css'],\n"
+            "  compatibilityDate: '2025-07-15',\n"
+            + (
+                "  // @spanstack/* are file: symlinks until published.\n"
+                "  typescript: { tsConfig: { compilerOptions: { preserveSymlinks: true } } },\n"
+                "  vite: { resolve: { preserveSymlinks: true } },\n"
+                if typescript
+                else "  vite: { resolve: { preserveSymlinks: true } },\n"
+            )
+            + "  css: ['~/assets/css/main.css'],\n"
             "  runtimeConfig: {\n"
             "    public: {\n"
             "      apiUrl: process.env.NUXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000',\n"
@@ -564,7 +695,7 @@ def _nuxt_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "  },\n"
             "});\n"
         ),
-        f"plugins/spanstack.{script_ext}": (
+        f"app/plugins/spanstack.{script_ext}": (
             "import { createClient, localStorageTokenStore } from '@spanstack/client';\n"
             "import { createAuth } from '@spanstack/auth';\n\n"
             "export default defineNuxtPlugin(() => {\n"
@@ -577,14 +708,17 @@ def _nuxt_files(name: str, typescript: bool, sdk_path: str) -> dict[str, str]:
             "  return { provide: { spanstackClient: client, spanstackAuth: auth } };\n"
             "});\n"
         ),
-        "app.vue": f"""<script setup{lang}>
+        "app/app.vue": f"""<script setup{lang}>
 import {{ ref }} from 'vue';
 
-const {{ $spanstackAuth: auth, $spanstackClient: client }} = useNuxtApp();
-const user = ref(null);
+const {{ $spanstackAuth, $spanstackClient }} = useNuxtApp();
+{auth_line}
+{client_line}
+const user = ref{"<{ email: string } | null>" if typescript else ""}(null);
 const email = ref('');
 const password = ref('');
-const posts = ref([]);
+const posts = ref{"<Post[]>" if typescript else ""}([]);
+{"interface Post { id: number; title: string }" if typescript else ""}
 const error = ref('');
 auth.subscribe((state) => {{ user.value = state.user; }});
 
@@ -592,8 +726,8 @@ async function onLogin() {{
   error.value = '';
   try {{
     await auth.login({{ email: email.value, password: password.value }});
-    const data = await client.get('/api/posts');
-    posts.value = data.posts ?? data;
+    const data = await client.get{"<{ posts?: Post[] }>" if typescript else ""}('/api/posts');
+    posts.value = data.posts ?? {"[]" if typescript else "data"};
   }} catch (err) {{
     error.value = err instanceof Error ? err.message : 'Login failed';
   }}
@@ -601,25 +735,46 @@ async function onLogin() {{
 </script>
 
 <template>
-  <main class="spanstack-shell">
-    <h1 class="spanstack-title">Spanstack</h1>
+  <main class="{cls["shell"]}">
+    <h1 class="{cls["title"]}">Spanstack</h1>
     <p>Build Anything. Connect Everything.</p>
-    <section v-if="user" class="spanstack-card">
+    <section v-if="user" class="{cls["card"]}">
       <p>Signed in as {{{{ user.email }}}}</p>
       <ul><li v-for="post in posts" :key="post.id">{{{{ post.title }}}}</li></ul>
-      <button class="spanstack-button" @click="auth.logout()">Log out</button>
+      <button class="{cls["button"]}" @click="auth.logout()">Log out</button>
     </section>
-    <form v-else class="spanstack-card" @submit.prevent="onLogin">
-      <input v-model="email" class="spanstack-input" type="email" placeholder="Email" required />
-      <input v-model="password" class="spanstack-input" type="password"
+    <form v-else class="{cls["card"]}" @submit.prevent="onLogin">
+      <input v-model="email" class="{cls["input"]}" type="email" placeholder="Email" required />
+      <input v-model="password" class="{cls["input"]}" type="password"
         placeholder="Password" required />
-      <p v-if="error" class="spanstack-error">{{{{ error }}}}</p>
-      <button class="spanstack-button" type="submit">Log in</button>
+      <p v-if="error" class="{cls["error"]}">{{{{ error }}}}</p>
+      <button class="{cls["button"]}" type="submit">Log in</button>
     </form>
   </main>
 </template>
 """,
-        "assets/css/main.css": BRAND_CSS,
+        "app/assets/css/main.css": BRAND_CSS,
+        **(
+            {
+                # Nuxt generates the real configs in .nuxt/ (postinstall);
+                # this root file references them for `nuxt typecheck`.
+                "tsconfig.json": json.dumps(
+                    {
+                        "files": [],
+                        "references": [
+                            {"path": "./.nuxt/tsconfig.app.json"},
+                            {"path": "./.nuxt/tsconfig.server.json"},
+                            {"path": "./.nuxt/tsconfig.shared.json"},
+                            {"path": "./.nuxt/tsconfig.node.json"},
+                        ],
+                    },
+                    indent=2,
+                )
+                + "\n"
+            }
+            if typescript
+            else {}
+        ),
     }
 
 
@@ -641,7 +796,8 @@ def _find_sdk_js_dir() -> Path | None:
     return None
 
 
-def _vanilla_files(name: str, sdk_path: str, vendor: bool) -> dict[str, str]:
+def _vanilla_files(name: str, sdk_path: str, vendor: bool, styling: str = "none") -> dict[str, str]:
+    cls = _classes(styling)
     if vendor:
         imports = {
             "@spanstack/client": "./vendor/spanstack-client/src/index.js",
@@ -674,20 +830,20 @@ def _vanilla_files(name: str, sdk_path: str, vendor: bool) -> dict[str, str]:
     </script>
   </head>
   <body>
-    <main class="spanstack-shell">
-      <h1 class="spanstack-title">Spanstack</h1>
+    <main class="{cls["shell"]}">
+      <h1 class="{cls["title"]}">Spanstack</h1>
       <p>Build Anything. Connect Everything.</p>
-      <section id="signed-in" class="spanstack-card" hidden>
+      <section id="signed-in" class="{cls["card"]}" hidden>
         <p>Signed in as <span id="user-email"></span></p>
         <ul id="posts"></ul>
-        <button id="logout" class="spanstack-button" type="button">Log out</button>
+        <button id="logout" class="{cls["button"]}" type="button">Log out</button>
       </section>
-      <form id="login-form" class="spanstack-card">
-        <input id="email" class="spanstack-input" type="email" placeholder="Email" required />
-        <input id="password" class="spanstack-input" type="password"
+      <form id="login-form" class="{cls["card"]}">
+        <input id="email" class="{cls["input"]}" type="email" placeholder="Email" required />
+        <input id="password" class="{cls["input"]}" type="password"
                placeholder="Password" required />
-        <p id="error" class="spanstack-error" hidden></p>
-        <button class="spanstack-button" type="submit">Log in</button>
+        <p id="error" class="{cls["error"]}" hidden></p>
+        <button class="{cls["button"]}" type="submit">Log in</button>
       </form>
     </main>
     <script type="module" src="./src/main.js"></script>
@@ -771,9 +927,9 @@ def write_frontend(
     sdk_dir = _find_sdk_js_dir() if framework == "vanilla" else None
     if framework == "vanilla":
         vendor = sdk_dir is not None
-        files = _vanilla_files(name, sdk_path, vendor)
+        files = _vanilla_files(name, sdk_path, vendor, styling)
     else:
-        files = _BUILDERS[framework](name, typescript, sdk_path)
+        files = _BUILDERS[framework](name, typescript, sdk_path, styling)
     files[".env.example"] = _env_example(framework)
     files[".gitignore"] = "node_modules/\ndist/\n.next/\n.nuxt/\n.output/\n.env\n"
     extra = ""
@@ -788,9 +944,9 @@ def write_frontend(
         ) + ". `spanstack dev` serves this directory from the backend.\n"
         if styling == "tailwind":
             extra += (
-                "\nNote: Tailwind directives are in src/style.css but vanilla "
-                "has no build step, so they are not compiled; run the Tailwind "
-                "CLI or switch to a Vite framework for utility classes.\n"
+                "\nNote: the Tailwind v4 CSS import is in src/style.css but "
+                "vanilla has no build step, so it is not compiled; run the "
+                "Tailwind CLI or switch to a Vite framework for utilities.\n"
             )
     files["README.md"] = _readme(name, framework, styling, sdk_path, extra)
     for relative, content in files.items():

@@ -1,4 +1,4 @@
-<!-- spanstack:generated sha256=f29be6d1bb1b1f232727188a2c1f4e23e5b19ab07e26d9693f0a7f5ad0e94f32 — edit with care; regeneration refuses to overwrite manual edits without force -->
+<!-- spanstack:generated sha256=15e1e05de0195848ec40c33868c8cc54c95a0c36cc9b391b03b691367caa0de9 — edit with care; regeneration refuses to overwrite manual edits without force -->
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 async function spanstackFetch(endpoint: string, options: RequestInit = {}): Promise<any> {
@@ -15,16 +15,6 @@ async function spanstackFetch(endpoint: string, options: RequestInit = {}): Prom
 function jsonPath(data: any, path: string): any {
   if (!path) return data;
   return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);
-}
-async function submitForm(
-    event: { preventDefault(): void; currentTarget: HTMLFormElement },
-    endpoint: string, method: string): Promise<any> {
-  event.preventDefault();
-  const payload = Object.fromEntries(new FormData(event.currentTarget));
-  const data = await spanstackFetch(endpoint,
-    { method, body: JSON.stringify(payload) });
-  if (data && data.token) localStorage.setItem("spanstack_token", data.token);
-  return data;
 }
 const bound_n_045_value = ref<any>("");
 const bound_n_049_repeat = ref<any>([]);

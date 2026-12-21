@@ -24,9 +24,10 @@ def test_matrix_statuses_and_rendering():
     assert {"Python", "Database", "Frontend", "AI provider", "Studio browser", "Deployment"} <= cats
     md = compat.render_compatibility_markdown()
     assert "TESTED-MOCK" in md and "LTS: PLANNED" in md
-    # Honesty anchors: live PG / AI / k8s must not claim TESTED.
+    # Honesty anchors: PG live-tested 2026-12-21; MySQL/AI/k8s must not claim TESTED.
     by_item = {r["item"]: r["status"] for r in matrix}
-    assert by_item["PostgreSQL (psycopg, optional)"] == "SUBSET"
+    assert by_item["PostgreSQL (psycopg, optional)"] == "TESTED"
+    assert by_item["MySQL/MariaDB (pymysql, optional)"] == "SUBSET"
     assert by_item["Kubernetes manifests / Helm chart"] == "STRUCTURAL"
 
 

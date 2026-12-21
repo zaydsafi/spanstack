@@ -1,4 +1,4 @@
-// spanstack:generated sha256=a44fa5264f408ccd432f003c6c4feae558546b63118f5bb8610bc90ec319bbfd — edit with care; regeneration refuses to overwrite manual edits without force
+// spanstack:generated sha256=d9367edd7db8eea5431f40eef4829907d2bb33b651178779356be63d5f1f365d — edit with care; regeneration refuses to overwrite manual edits without force
 
 async function spanstackFetch(endpoint: string, options: RequestInit = {}): Promise<any> {
   const token = typeof localStorage !== "undefined"
@@ -11,15 +11,12 @@ async function spanstackFetch(endpoint: string, options: RequestInit = {}): Prom
   });
   return response.json().catch(() => ({}));
 }
-function jsonPath(data: any, path: string): any {
-  if (!path) return data;
-  return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);
-}
 async function submitForm(
-    event: { preventDefault(): void; currentTarget: HTMLFormElement },
+    event: { preventDefault(): void; currentTarget: EventTarget | null },
     endpoint: string, method: string): Promise<any> {
   event.preventDefault();
-  const payload = Object.fromEntries(new FormData(event.currentTarget));
+  const form = event.currentTarget as HTMLFormElement;
+  const payload = Object.fromEntries(new FormData(form));
   const data = await spanstackFetch(endpoint,
     { method, body: JSON.stringify(payload) });
   if (data && data.token) localStorage.setItem("spanstack_token", data.token);

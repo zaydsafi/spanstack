@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.14.0-alpha — Hardening: templates & live tests
+
+CI is green on the private GitHub repo (Python + Rust workflows,
+2026-12-21). This pass upgraded honest statuses with real evidence;
+still alpha, not production-ready, not published.
+
+- Frontend templates TESTED-BUILT: generated React 19.3.1/Vite 8.4.5,
+  Vue 3.5.48, Next 16.5.3 and Nuxt 4.7.1 apps were npm-installed,
+  typechecked (TypeScript 6.0.3; TS 7 blocked by vue-tsc/@volar),
+  built and HTTP-200 smoke-served. Tailwind v4 (React) and Bootstrap
+  5.3.9 (Vue) verified in built CSS. React hooks/Vue composables have
+  real render tests (jsdom; skip when frameworks absent). Fixes:
+  preserveSymlinks for file: SDKs, Next Turbopack root, Nuxt 4 layout,
+  strict-TS template fixes, @spanstack/react peer ^18 || ^19.
+- Visual codegen COMPILE-CHECKED: React/Next/Vue/Nuxt/Angular/Svelte
+  outputs all built + strict-typechecked from a representative
+  document (9 codegen bugs fixed: JSX repeat syntax, typed props,
+  brace escaping, unused helpers, Angular standalone, Svelte 5
+  syntax, …). Browser runtime of generated apps unverified.
+- PostgreSQL LIVE-TESTED vs real 16.2 (user-local, Unix socket):
+  env-gated live tests for database + ORM (migrations, CRUD,
+  transactions, relationships); 4 live-found bugs fixed (URL query
+  options, boolean adaptation, where_json, PK introspection). MySQL
+  live tests ready but no server available — still live-unverified.
+- AI: recorded-shape contract tests for all 11 provider adapters
+  (request/response/streaming/error). Still LIVE-NOT-VERIFIED (no keys).
+- Studio frontend tsc + vite build verified (tsconfig references fix);
+  Tauri binary still not built (no WebKitGTK/icons in VM). Docker
+  build still NOT-RUN (no Docker/Podman in VM).
+
 ## 0.13.0-alpha — Rename to Spanstack
 
 The framework was renamed from NEXORA to **Spanstack** on 2026-12-21

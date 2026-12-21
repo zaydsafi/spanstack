@@ -1,31 +1,6 @@
-<!-- spanstack:generated sha256=99553a9ceef40dbc18d1aafc54bb6e6e7138ad6257d5522c50163470918115f4 — edit with care; regeneration refuses to overwrite manual edits without force -->
+<!-- spanstack:generated sha256=f14028ded1d0dfecf81679ff712b565eebfb68bf42f09494dfb7a8a05be4761d — edit with care; regeneration refuses to overwrite manual edits without force -->
 <script setup lang="ts">
 import CtaBanner from "../components/CtaBanner.vue";
-async function spanstackFetch(endpoint: string, options: RequestInit = {}): Promise<any> {
-  const token = typeof localStorage !== "undefined"
-    ? localStorage.getItem("spanstack_token") : null;
-  const response = await fetch(endpoint, {
-    ...options,
-    headers: { "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}) },
-  });
-  return response.json().catch(() => ({}));
-}
-function jsonPath(data: any, path: string): any {
-  if (!path) return data;
-  return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);
-}
-async function submitForm(
-    event: { preventDefault(): void; currentTarget: HTMLFormElement },
-    endpoint: string, method: string): Promise<any> {
-  event.preventDefault();
-  const payload = Object.fromEntries(new FormData(event.currentTarget));
-  const data = await spanstackFetch(endpoint,
-    { method, body: JSON.stringify(payload) });
-  if (data && data.token) localStorage.setItem("spanstack_token", data.token);
-  return data;
-}
 </script>
 
 <template>

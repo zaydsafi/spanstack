@@ -1,7 +1,8 @@
 """Model fields: declaration, casting to/from database values, ULIDs.
 
 Casting rules (python <-> database):
-    bool <-> 0/1, Decimal <-> str, date/datetime <-> ISO-8601 str,
+    bool stays bool (SQLite/MySQL dialects adapt it to 0/1; PostgreSQL
+    needs a real boolean), Decimal <-> str, date/datetime <-> ISO-8601 str,
     dict/list <-> JSON str, UUID <-> str, ULID <-> 26-char str.
 
 Fields are descriptors: ``instance.name`` reads the stored value and
@@ -233,8 +234,10 @@ class BooleanField(Field):
             return value.strip().lower() in ("1", "true", "yes", "on")
         return bool(value)
 
-    def _to_db(self, value: bool) -> int:
-        return 1 if value else 0
+    def _to_db(self, value: bool) -> bool:
+        # PostgreSQL BOOLEAN rejects smallint params; SQLite/MySQL dialect
+        # adapt_value converts bool -> 0/1 at bind time.
+        return bool(value)
 
 
 class FloatField(Field):

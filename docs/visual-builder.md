@@ -13,7 +13,7 @@ Honest status up front:
 | Target | Status |
 | --- | --- |
 | HTML site | **TESTED-RUNNABLE** — served in tests; form + data-binding endpoints exercised against a test API |
-| React / Next / Vue / Nuxt / Angular / Svelte | **GENERATED-STRUCTURAL** — idiomatic source, golden-tested, **not compiled** here (no npm installs assumed) |
+| React / Next / Vue / Nuxt / Angular / Svelte | **COMPILE-CHECKED** 2026-12-21 — all six built + strict-typechecked from a representative document (React 19/Vite 8, Vue 3.5, Next 16, Nuxt 4, Angular 22 ngc, Svelte 5); browser runtime unverified, host scaffolding required |
 | Tailwind / Bootstrap styling | HTML + React; other targets report it unsupported and generate CSS |
 | Component-per-file | React + Vue; other targets expand custom components inline |
 | Database visual manager, visual logic/workflows | PLANNED (Milestone 9+) |

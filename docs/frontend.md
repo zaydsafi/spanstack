@@ -10,24 +10,28 @@ typed-client generation. The Python side lives in
 > verified or claimed, and `@spanstack/*` packages are not on npm. Reference
 > them with `file:` paths into this repository (the examples and the
 > generators do exactly that) until publishing is sorted out. JS package
-> version: `0.6.0-alpha`. Spanstack is a project codename; trademark,
-> domain, and registry availability have not been cleared.
+> version: `0.14.0-alpha`. Trademark clearance still required;
+> Spanstack was availability-checked 2026-12-21, not cleared.
 
 ## Compatibility matrix
 
 "SDK + template" means a JS SDK package and a generator template exist.
 Tested level is stated honestly: SDK framework-free cores are covered by
 node tests (`node --test packages/spanstack-frontend/js/tests/*.test.js`);
-React/Vue hook rendering and the Vite example apps are **not** built in CI
-(no npm installs there) — they are checked-in templates to run locally.
+Generated React/Next/Vue/Nuxt apps were npm-installed, typechecked,
+built and HTTP-smoke-served in a 2026-12-21 hardening pass (React
+19.3.1/Vite 8.4.5, Vue 3.5.48, Next 16.5.3, Nuxt 4.7.1, TypeScript
+6.0.3 — TS 7 blocked by vue-tsc/@volar). They are still **not** built
+in CI (no npm installs there). React hooks/Vue composables have real
+render tests (jsdom) that skip when frameworks are absent.
 
 | Framework | Support | Tested level |
 | --- | --- | --- |
 | Vanilla (no framework) | SDK (`@spanstack/client` + `@spanstack/auth`) + generator template + zero-install example | SDK cores node-tested; example backend contract-tested via TestClient; browser UI manual |
-| React | SDK (`@spanstack/react`) + generator template + example | Query/mutation/form cores node-tested; hook rendering not tested (React not installed in repo) |
-| Next.js | SDK (`@spanstack/next`, no `next` import) + generator template | Cookie/guard core node-tested; no Next app built in CI |
-| Vue 3 | SDK (`@spanstack/vue`) + generator template + example | Composable logic node-tested with stub primitives; SFC rendering not tested |
-| Nuxt | SDK (`@spanstack/nuxt`, thin layer over `@spanstack/vue`) + generator template | Plugin template/config/wrappers node-tested; no Nuxt app built in CI |
+| React | SDK (`@spanstack/react`) + generator template + example | TESTED-BUILT 2026-12-21; hook render tests pass with React+jsdom installed |
+| Next.js | SDK (`@spanstack/next`) + generator template | TESTED-BUILT 2026-12-21 (Next 16 build + start smoke); not in CI |
+| Vue 3 | SDK (`@spanstack/vue`) + generator template + example | TESTED-BUILT 2026-12-21; composable render tests pass with Vue+jsdom |
+| Nuxt | SDK (`@spanstack/nuxt`) + generator template | TESTED-BUILT 2026-12-21 (Nuxt 4 build+typecheck+preview smoke); not in CI |
 | Angular | PLANNED (adapter registry only) | — |
 | Svelte | PLANNED (adapter registry only) | — |
 | SvelteKit | PLANNED (adapter registry only) | — |

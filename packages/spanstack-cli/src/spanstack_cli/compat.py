@@ -74,8 +74,9 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
     _row(
         "Database",
         "PostgreSQL (psycopg, optional)",
-        "SUBSET",
-        "docs/database.md: SQL generation tested, live server NOT VERIFIED",
+        "TESTED",
+        "live-tested 2026-12-21 vs PostgreSQL 16.2 (local socket, env-gated tests)",
+        "TCP/password/SSL unverified",
     ),
     _row(
         "Database",
@@ -99,9 +100,10 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
     _row(
         "Frontend",
         "React / Next.js / Vue / Nuxt adapters",
-        "TEMPLATE-ONLY",
-        "feature-status M5: not npm-installed/built in CI",
-        "generated trees + SDK logic tested; rendering not tested",
+        "TESTED",
+        "generated apps npm-installed/typechecked/built/HTTP-smoke "
+        "2026-12-21 (React 19, Vue 3.5, Next 16, Nuxt 4)",
+        "not built in CI; render tests skip without frameworks installed",
     ),
     _row(
         "Frontend",
@@ -118,9 +120,9 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
     ),
     _row(
         "Frontend",
-        "Tailwind v3 / Bootstrap 5 styling manager",
+        "Tailwind v4 / Bootstrap 5 styling manager",
         "TESTED",
-        "feature-status M5 (file-level; CSS not compiled in CI)",
+        "built CSS verified 2026-12-21 (React+Tailwind, Vue+Bootstrap)",
     ),
     # AI providers (feature-status M6)
     _row(
@@ -135,7 +137,7 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
         "OpenAI / Anthropic / Gemini / Mistral / Groq / Cohere / "
         "Ollama / LM Studio / llama.cpp / Hugging Face / OpenAI-compatible",
         "TESTED-MOCK",
-        "feature-status M6: mock transport; live APIs NOT VERIFIED",
+        "feature-status M6: mock transport + recorded-shape contract tests; live APIs NOT VERIFIED",
     ),
     # Studio (feature-status M7, docs/studio.md)
     _row(
@@ -149,7 +151,7 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
         "Studio",
         "Desktop shell (Tauri 2 + React)",
         "STRUCTURAL",
-        "docs/studio.md: source present, no desktop build in VM",
+        "frontend tsc+vite build verified 2026-12-21; Tauri binary not built (no WebKitGTK)",
     ),
     _row(
         "Studio browser",

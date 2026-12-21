@@ -201,3 +201,43 @@ def test_missing_mysql_driver_error(monkeypatch):
     with pytest.raises(DatabaseError, match=r"spanstack-database\[mysql\]"):
         db.connection()
     db.close()
+
+
+def test_postgres_query_options_override_url_parts(monkeypatch):
+    """?host=/socket/dir (libpq Unix-socket form) must reach the driver."""
+    import types
+
+    captured = {}
+    fake_psycopg = types.ModuleType("psycopg")
+    fake_rows = types.ModuleType("psycopg.rows")
+    fake_rows.dict_row = object()
+    fake_psycopg.rows = fake_rows
+    fake_psycopg.connect = lambda **kwargs: captured.update(kwargs) or object()
+    monkeypatch.setitem(sys.modules, "psycopg", fake_psycopg)
+    monkeypatch.setitem(sys.modules, "psycopg.rows", fake_rows)
+    config = parse_database_url(
+        "postgresql://postgres@/postgres?host=/run/postgresql&sslmode=disable"
+    )
+    PostgresDialect().connect(config)
+    assert captured["host"] == "/run/postgresql"
+    assert captured["sslmode"] == "disable"
+    assert captured["dbname"] == "postgres"
+    assert captured["autocommit"] is True
+
+
+def test_mysql_query_options_override_url_parts(monkeypatch):
+    import types
+
+    captured = {}
+    fake_pymysql = types.ModuleType("pymysql")
+    fake_cursors = types.ModuleType("pymysql.cursors")
+    fake_cursors.DictCursor = object()
+    fake_pymysql.cursors = fake_cursors
+    fake_pymysql.connect = lambda **kwargs: captured.update(kwargs) or object()
+    monkeypatch.setitem(sys.modules, "pymysql", fake_pymysql)
+    monkeypatch.setitem(sys.modules, "pymysql.cursors", fake_cursors)
+    config = parse_database_url("mysql://root@/shop?unix_socket=/run/mysqld/mysqld.sock")
+    MySQLDialect().connect(config)
+    assert captured["unix_socket"] == "/run/mysqld/mysqld.sock"
+    assert captured["database"] == "shop"
+    assert captured["autocommit"] is True

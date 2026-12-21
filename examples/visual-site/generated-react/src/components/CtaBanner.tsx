@@ -1,4 +1,4 @@
-// spanstack:generated sha256=03ffefedeacdabf4e53cf532f0f02a2215bf2965166c84fb5b0737ac92bdc209 — edit with care; regeneration refuses to overwrite manual edits without force
+// spanstack:generated sha256=d9520aad4da8b4afbf13b41ec04062115d10a21288335189b84c874cce409b0f — edit with care; regeneration refuses to overwrite manual edits without force
 import type { ReactNode } from "react";
 
 export interface CtaBannerProps {

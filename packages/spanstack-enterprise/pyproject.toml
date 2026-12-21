@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-enterprise"
-version = "0.13.0a0"
+version = "0.14.0a0"
 description = "Spanstack Enterprise: multi-tenancy, identity (OIDC/SAML subset/SCIM/TOTP), RBAC/ABAC, API keys, field encryption, hash-chained audit, GDPR helpers"
 requires-python = ">=3.11"
 license = { text = "MIT" }

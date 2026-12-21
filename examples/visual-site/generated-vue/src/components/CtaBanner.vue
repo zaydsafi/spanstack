@@ -1,4 +1,4 @@
-<!-- spanstack:generated sha256=6bc606d46dacacf394135897d964ff857e8dcab92764192367aefb3e130051d6 — edit with care; regeneration refuses to overwrite manual edits without force -->
+<!-- spanstack:generated sha256=f5178d669f921024449c474d807c2073a09f6c6a1ce53700eb1e9cac5405d7d5 — edit with care; regeneration refuses to overwrite manual edits without force -->
 <script setup lang="ts">
 const props = defineProps<{
   title?: string;

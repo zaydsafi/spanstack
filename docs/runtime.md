@@ -60,7 +60,7 @@ Build it (release profile for meaningful performance):
 
 ```bash
 uv run maturin develop --release --manifest-path native/crates/spanstack-native/Cargo.toml
-uv run spanstack doctor   # native (Rust) yes (0.13.0-alpha)
+uv run spanstack doctor   # native (Rust) yes (0.14.0-alpha)
 ```
 
 Note: `uv sync` uninstalls `spanstack-native` (it is not in uv.lock);

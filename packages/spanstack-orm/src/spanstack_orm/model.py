@@ -803,13 +803,22 @@ class ModelQuery:
                 _, _, col, key, value = condition
                 dialect = _dialect(conn)
                 if "postgres" in dialect:
-                    expr = f"{_quote(conn, col)} ->> {ph}"
-                    params.append(key.split(".")[-1])
+                    # ->> yields text, so compare as text; walk nested keys
+                    # with -> and only the last segment with ->>.
+                    parts = key.split(".")
+                    expr = _quote(conn, col)
+                    for part in parts[:-1]:
+                        expr = f"{expr} -> {ph}"
+                        params.append(part)
+                    expr = f"{expr} ->> {ph}"
+                    params.append(parts[-1])
+                    fragment = f"{expr} = {ph}"
+                    params.append(str(value).lower() if isinstance(value, bool) else str(value))
                 else:  # sqlite / mysql json_extract
                     expr = f"json_extract({_quote(conn, col)}, {ph})"
                     params.append("$." + key)
-                fragment = f"{expr} = {ph}"
-                params.append(int(value) if isinstance(value, bool) else value)
+                    fragment = f"{expr} = {ph}"
+                    params.append(int(value) if isinstance(value, bool) else value)
             else:  # pragma: no cover
                 raise OrmError(f"unknown condition kind {kind!r}")
             fragments.append(fragment if index == 0 else f"{connector} {fragment}")

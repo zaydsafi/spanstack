@@ -218,11 +218,13 @@ def test_tailwind_add_idempotent_and_remove(tmp_path):
     result = add_styling(tmp_path, "tailwind")
     assert result.changed
     package = json.loads((tmp_path / "package.json").read_text())
-    assert package["devDependencies"]["tailwindcss"] == "3.4.15"
-    assert (tmp_path / "tailwind.config.js").exists()
-    assert (tmp_path / "postcss.config.js").exists()
+    assert package["devDependencies"]["tailwindcss"] == "4.3.5"
+    assert package["devDependencies"]["@tailwindcss/postcss"] == "4.3.5"
+    assert not (tmp_path / "tailwind.config.js").exists()  # v4 is CSS-first
+    assert "@tailwindcss/postcss" in (tmp_path / "postcss.config.js").read_text()
     css = (tmp_path / "src" / "index.css").read_text()
-    assert css.startswith("@tailwind base;")
+    assert css.startswith('@import "tailwindcss";')
+    assert "--color-spanstack-indigo" in css
     assert "body { margin: 0; }" in css
     # Idempotent.
     assert add_styling(tmp_path, "tailwind").changed == []
@@ -233,8 +235,8 @@ def test_tailwind_add_idempotent_and_remove(tmp_path):
     assert removed.changed
     package = json.loads((tmp_path / "package.json").read_text())
     assert "tailwindcss" not in package.get("devDependencies", {})
-    assert not (tmp_path / "tailwind.config.js").exists()
-    assert "@tailwind" not in (tmp_path / "src" / "index.css").read_text()
+    assert not (tmp_path / "postcss.config.js").exists()
+    assert "tailwindcss" not in (tmp_path / "src" / "index.css").read_text()
     assert "body { margin: 0; }" in (tmp_path / "src" / "index.css").read_text()
     assert remove_styling(tmp_path, "tailwind").changed == []
 
@@ -245,7 +247,7 @@ def test_bootstrap_add_conflict_warning_and_remove(tmp_path):
     result = add_styling(tmp_path, "bootstrap")
     assert any("warning" in w for w in result.warnings)
     package = json.loads((tmp_path / "package.json").read_text())
-    assert package["dependencies"]["bootstrap"] == "5.3.3"
+    assert package["dependencies"]["bootstrap"] == "5.3.9"
     assert "bootstrap/dist/css" in (tmp_path / "src" / "index.css").read_text()
     assert check_styling(tmp_path)["conflict"] is True
     remove_styling(tmp_path, "bootstrap")
@@ -257,6 +259,6 @@ def test_styling_dry_run_changes_nothing(tmp_path):
     make_frontend_fixture(tmp_path)
     result = add_styling(tmp_path, "tailwind", dry_run=True)
     assert result.changed
-    assert not (tmp_path / "tailwind.config.js").exists()
+    assert not (tmp_path / "postcss.config.js").exists()
     package = json.loads((tmp_path / "package.json").read_text())
     assert "tailwindcss" not in package.get("devDependencies", {})

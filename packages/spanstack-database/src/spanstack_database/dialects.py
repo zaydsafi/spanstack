@@ -347,11 +347,18 @@ class PostgresDialect(Dialect):
 
     def columns_sql(self, table):
         return (
-            "SELECT column_name AS name, data_type AS type, "
-            "(is_nullable = 'YES') AS nullable, column_default AS \"default\", "
-            "FALSE AS primary_key FROM information_schema.columns "
-            "WHERE table_schema = current_schema() AND table_name = %s "
-            "ORDER BY ordinal_position",
+            "SELECT c.column_name AS name, c.data_type AS type, "
+            "(c.is_nullable = 'YES') AS nullable, c.column_default AS \"default\", "
+            "EXISTS (SELECT 1 FROM information_schema.table_constraints tc "
+            "JOIN information_schema.key_column_usage kcu "
+            "ON kcu.constraint_name = tc.constraint_name "
+            "AND kcu.table_schema = tc.table_schema "
+            "WHERE tc.constraint_type = 'PRIMARY KEY' "
+            "AND tc.table_schema = c.table_schema AND tc.table_name = c.table_name "
+            "AND kcu.column_name = c.column_name) AS primary_key "
+            "FROM information_schema.columns c "
+            "WHERE c.table_schema = current_schema() AND c.table_name = %s "
+            "ORDER BY c.ordinal_position",
             (table,),
         )
 
@@ -373,8 +380,12 @@ class PostgresDialect(Dialect):
             "autocommit": True,
             "row_factory": rows.dict_row,
         }
+        # Query-string options override URL parts (e.g. ?host=/run/postgresql
+        # for a Unix socket, as libpq allows); driver-managed keys are fixed.
         options = config.get("options") or {}
-        kwargs.update({k: v for k, v in options.items() if k not in kwargs})
+        kwargs.update({k: v for k, v in options.items() if k not in ("autocommit", "row_factory")})
+        if kwargs.get("port") is not None:
+            kwargs["port"] = int(kwargs["port"])
         try:
             return psycopg.connect(**{k: v for k, v in kwargs.items() if v is not None})
         except Exception as exc:  # driver error type is driver-specific
@@ -471,8 +482,12 @@ class MySQLDialect(Dialect):
             "cursorclass": cursors.DictCursor,
             "charset": config.get("charset") or "utf8mb4",
         }
+        # Query-string options override URL parts (e.g. ?unix_socket=...);
+        # driver-managed keys are fixed.
         options = config.get("options") or {}
-        kwargs.update({k: v for k, v in options.items() if k not in kwargs})
+        kwargs.update({k: v for k, v in options.items() if k not in ("autocommit", "cursorclass")})
+        if kwargs.get("port") is not None:
+            kwargs["port"] = int(kwargs["port"])
         try:
             return pymysql.connect(**{k: v for k, v in kwargs.items() if v is not None})
         except Exception as exc:  # driver error type is driver-specific

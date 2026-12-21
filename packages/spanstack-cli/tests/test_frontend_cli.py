@@ -29,11 +29,11 @@ def test_create_frontend_combos(tmp_path, framework, styling):
     assert (root / ".env.example").exists()
     assert (root / "README.md").exists()
     if styling == "tailwind":
-        assert deps["tailwindcss"] == "3.4.15"
-        assert (root / "tailwind.config.js").exists()
+        assert deps["tailwindcss"] == "4.3.5"
+        assert deps["@tailwindcss/postcss"] == "4.3.5"
         assert (root / "postcss.config.js").exists()
     if styling == "bootstrap":
-        assert deps["bootstrap"] == "5.3.3"
+        assert deps["bootstrap"] == "5.3.9"
     # Entry files reference the SDK.
     sources = "\n".join(
         path.read_text(errors="ignore")
@@ -147,13 +147,13 @@ def test_styling_cli(tmp_path, capsys):
     assert main(["styling", "list"]) == 0
     assert "tailwind" in capsys.readouterr().out
     assert main(["styling", "add", "tailwind", "--dir", str(tmp_path)]) == 0
-    assert (tmp_path / "tailwind.config.js").exists()
+    assert (tmp_path / "postcss.config.js").exists()
     assert main(["styling", "check", "--dir", str(tmp_path)]) == 0
     assert "tailwind" in capsys.readouterr().out
     assert main(["styling", "add", "mui", "--dir", str(tmp_path)]) == 1
     assert "planned" in capsys.readouterr().err
     assert main(["styling", "remove", "tailwind", "--dir", str(tmp_path)]) == 0
-    assert not (tmp_path / "tailwind.config.js").exists()
+    assert not (tmp_path / "postcss.config.js").exists()
 
 
 def test_openapi_and_client_cli(tmp_path, monkeypatch, capsys):

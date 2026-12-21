@@ -7,7 +7,7 @@ hand-written `.d.ts` typings.
 > **Unpublished.** The `@spanstack` npm scope has **not** been verified or
 > claimed, and these packages are not on npm. Use them via `file:`
 > references to this repository (see `../README.md`) until publishing is
-> sorted out. Version `0.13.0-alpha`.
+> sorted out. Version `0.14.0-alpha`.
 
 ## Layout
 
@@ -15,7 +15,7 @@ Each package uses the same layout:
 
 ```
 <package>/
-  package.json     name @spanstack/<package>, version 0.13.0-alpha, type module,
+  package.json     name @spanstack/<package>, version 0.14.0-alpha, type module,
                    exports map, sideEffects: false, peer deps where relevant
   src/index.js     entry point (src/core.js = framework-free, node-testable
                    core where a framework peer is involved)

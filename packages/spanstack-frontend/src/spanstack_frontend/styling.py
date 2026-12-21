@@ -1,9 +1,11 @@
-# Styling manager: Tailwind CSS (v3) + Bootstrap first-class.
+# Styling manager: Tailwind CSS (v4) + Bootstrap first-class.
 #
 # add/remove are idempotent and operate on package.json + config/CSS
-# files in place. Tailwind uses the v3 setup (tailwind.config.js +
-# postcss.config.js + @tailwind directives) with pinned versions;
-# Bootstrap adds the dependency and an import in the entry file.
+# files in place. Tailwind uses the v4 CSS-first setup
+# (@import "tailwindcss" + @theme brand colors, compiled through
+# @tailwindcss/postcss; no tailwind.config.js, content is
+# auto-detected) with pinned versions; Bootstrap adds the dependency
+# and an import in the entry file.
 # Other styling systems are registered as PLANNED and refuse clearly.
 from __future__ import annotations
 
@@ -14,12 +16,24 @@ from typing import Any
 
 from spanstack_frontend.adapters import all_dependencies, detect_frontend, read_package_json
 
-TAILWIND_VERSION = "3.4.15"
-POSTCSS_VERSION = "8.4.49"
-AUTOPREFIXER_VERSION = "10.4.20"
-BOOTSTRAP_VERSION = "5.3.3"
+# Pinned to current stable (verified on npm 2026-12-21).
+TAILWIND_VERSION = "4.3.5"
+TAILWIND_POSTCSS_VERSION = "4.3.5"
+POSTCSS_VERSION = "8.5.35"
+BOOTSTRAP_VERSION = "5.3.9"
 
+# Legacy v3 artifacts, cleaned up by remove_styling.
 TAILWIND_DIRECTIVES = "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"
+TAILWIND_IMPORT = '@import "tailwindcss";\n'
+TAILWIND_THEME = (
+    "@theme {\n"
+    "  --color-spanstack-indigo: #6366F1;\n"
+    "  --color-spanstack-violet: #8B5CF6;\n"
+    "  --color-spanstack-cyan: #06B6D4;\n"
+    "  --color-spanstack-ink: #101426;\n"
+    "}\n"
+)
+TAILWIND_CSS = TAILWIND_IMPORT + TAILWIND_THEME
 BOOTSTRAP_IMPORT_CSS = '@import "bootstrap/dist/css/bootstrap.min.css";\n'
 BOOTSTRAP_IMPORT_JS = "import 'bootstrap/dist/css/bootstrap.min.css';\n"
 
@@ -33,7 +47,9 @@ class StylingOption:
 
 
 STYLING_OPTIONS: tuple[StylingOption, ...] = (
-    StylingOption("tailwind", "Tailwind CSS v3", "supported", "tailwind.config.js + PostCSS"),
+    StylingOption(
+        "tailwind", "Tailwind CSS v4", "supported", "CSS-first @import + @tailwindcss/postcss"
+    ),
     StylingOption("bootstrap", "Bootstrap 5", "supported", "CSS import in the entry file"),
     StylingOption("none", "No styling framework", "supported"),
     StylingOption("sass", "Sass/SCSS", "planned"),
@@ -99,6 +115,7 @@ def find_entry_css(root: Path) -> Path | None:
         "src/app.css",
         "app/globals.css",
         "src/app/globals.css",
+        "app/assets/css/main.css",
         "assets/css/main.css",
         "style.css",
         "styles.css",
@@ -152,6 +169,25 @@ class StylingResult:
     dry_run: bool = False
 
 
+def _prepend_tailwind(css_text: str) -> str:
+    """@import must precede other rules; @theme goes after leading imports."""
+    lines = css_text.splitlines(keepends=True)
+    index = 0
+    while index < len(lines) and (
+        lines[index].strip().startswith("@import") or not lines[index].strip()
+    ):
+        index += 1
+    return TAILWIND_IMPORT + "".join(lines[:index]) + TAILWIND_THEME + "".join(lines[index:])
+
+
+def _css_has_tailwind(root: Path) -> bool:
+    css_path = find_entry_css(root)
+    if css_path is None:
+        return False
+    text = css_path.read_text(encoding="utf-8", errors="ignore")
+    return '@import "tailwindcss"' in text or "@tailwind base" in text
+
+
 def check_styling(directory: str | Path) -> dict[str, Any]:
     root = Path(directory)
     detection = detect_frontend(root)
@@ -164,10 +200,13 @@ def check_styling(directory: str | Path) -> dict[str, Any]:
         "tailwind": {
             "installed": "tailwindcss" in deps,
             "version": deps.get("tailwindcss"),
+            # v4 is CSS-first: the @import in the entry CSS is the config
+            # (a legacy tailwind.config.* also counts).
             "config": any(
                 (root / name).exists()
                 for name in ("tailwind.config.js", "tailwind.config.ts", "tailwind.config.cjs")
-            ),
+            )
+            or _css_has_tailwind(root),
             "postcss_config": any(
                 (root / name).exists()
                 for name in ("postcss.config.js", "postcss.config.cjs", "postcss.config.mjs")
@@ -181,38 +220,7 @@ def check_styling(directory: str | Path) -> dict[str, Any]:
     }
 
 
-def _tailwind_config(framework: str | None) -> str:
-    content_globs = {
-        "react": "'./index.html', './src/**/*.{js,ts,jsx,tsx}'",
-        "vue": "'./index.html', './src/**/*.{vue,js,ts}'",
-        "next": "'./app/**/*.{js,ts,jsx,tsx}', './components/**/*.{js,ts,jsx,tsx}'",
-        "nuxt": "'./components/**/*.{vue,js,ts}', './pages/**/*.vue', './app.vue'",
-        "vanilla": "'./index.html', './src/**/*.{html,js}'",
-    }
-    globs = content_globs.get(
-        framework or "", "'./index.html', './src/**/*.{html,js,ts,jsx,tsx,vue}'"
-    )
-    return (
-        "/** @type {import('tailwindcss').Config} */\n"
-        "export default {\n"
-        f"  content: [{globs}],\n"
-        "  theme: {\n"
-        "    extend: {\n"
-        "      colors: {\n"
-        "        spanstack: {\n"
-        "          indigo: '#6366F1', violet: '#8B5CF6', cyan: '#06B6D4', ink: '#101426',\n"
-        "        },\n"
-        "      },\n"
-        "    },\n"
-        "  },\n"
-        "  plugins: [],\n"
-        "};\n"
-    )
-
-
-_POSTCSS_CONFIG = (
-    "export default {\n  plugins: {\n    tailwindcss: {},\n    autoprefixer: {},\n  },\n};\n"
-)
+_POSTCSS_CONFIG = "export default {\n  plugins: {\n    '@tailwindcss/postcss': {},\n  },\n};\n"
 
 
 def add_styling(directory: str | Path, name: str, *, dry_run: bool = False) -> StylingResult:
@@ -235,31 +243,33 @@ def add_styling(directory: str | Path, name: str, *, dry_run: bool = False) -> S
         dev = package_json.setdefault("devDependencies", {})
         for package, version in (
             ("tailwindcss", TAILWIND_VERSION),
+            ("@tailwindcss/postcss", TAILWIND_POSTCSS_VERSION),
             ("postcss", POSTCSS_VERSION),
-            ("autoprefixer", AUTOPREFIXER_VERSION),
         ):
             if dev.get(package) != version:
                 dev[package] = version
                 changed.append(f"package.json: devDependencies.{package}={version}")
-        detection = detect_frontend(root)
-        config_path = root / "tailwind.config.js"
-        if not config_path.exists():
-            changed.append("tailwind.config.js (created)")
-            if not dry_run:
-                config_path.write_text(_tailwind_config(detection.framework), encoding="utf-8")
         postcss_path = root / "postcss.config.js"
         if not postcss_path.exists():
             changed.append("postcss.config.js (created)")
             if not dry_run:
                 postcss_path.write_text(_POSTCSS_CONFIG, encoding="utf-8")
+        elif "@tailwindcss/postcss" not in postcss_path.read_text(
+            encoding="utf-8", errors="ignore"
+        ):
+            warnings.append(
+                "warning: existing postcss.config.js does not reference "
+                "@tailwindcss/postcss; add it to plugins for Tailwind v4"
+            )
         css_path = find_entry_css(root)
         css_text = css_path.read_text(encoding="utf-8") if css_path else ""
-        if "@tailwind base" not in css_text:
+        if '@import "tailwindcss"' not in css_text and "@tailwind base" not in css_text:
             target = css_path or (root / "src" / "index.css")
-            changed.append(f"{target.relative_to(root)}: @tailwind directives")
+            changed.append(f"{target.relative_to(root)}: tailwindcss @import + @theme")
             if not dry_run:
                 target = _ensure_css(root)
-                target.write_text(TAILWIND_DIRECTIVES + css_text, encoding="utf-8")
+                # @import must precede other rules in the stylesheet.
+                target.write_text(_prepend_tailwind(css_text), encoding="utf-8")
     else:  # bootstrap
         dependencies = package_json.setdefault("dependencies", {})
         if dependencies.get("bootstrap") != BOOTSTRAP_VERSION:
@@ -305,20 +315,24 @@ def remove_styling(directory: str | Path, name: str, *, dry_run: bool = False) -
         for section in ("devDependencies", "dependencies"):
             values = package_json.get(section)
             if isinstance(values, dict):
-                for package in ("tailwindcss", "postcss", "autoprefixer"):
+                for package in ("tailwindcss", "@tailwindcss/postcss", "postcss", "autoprefixer"):
                     if package in values:
                         del values[package]
                         changed.append(f"package.json: removed {section}.{package}")
         for filename in ("tailwind.config.js", "postcss.config.js"):
             path = root / filename
-            if path.exists():
+            if path.exists() and (
+                filename == "tailwind.config.js"
+                or "tailwind" in path.read_text(encoding="utf-8", errors="ignore")
+            ):
                 changed.append(f"{filename} (deleted)")
                 if not dry_run:
                     path.unlink()
         css_path = find_entry_css(root)
         if css_path is not None:
             text = css_path.read_text(encoding="utf-8")
-            cleaned = text.replace(TAILWIND_DIRECTIVES, "")
+            cleaned = text.replace(TAILWIND_CSS, "").replace(TAILWIND_DIRECTIVES, "")
+            cleaned = cleaned.replace(TAILWIND_IMPORT, "").replace(TAILWIND_THEME, "")
             for directive in (
                 "@tailwind base;\n",
                 "@tailwind components;\n",
@@ -326,7 +340,7 @@ def remove_styling(directory: str | Path, name: str, *, dry_run: bool = False) -
             ):
                 cleaned = cleaned.replace(directive, "")
             if cleaned != text:
-                changed.append(f"{css_path.relative_to(root)}: @tailwind directives removed")
+                changed.append(f"{css_path.relative_to(root)}: tailwindcss @import removed")
                 if not dry_run:
                     css_path.write_text(cleaned, encoding="utf-8")
     else:

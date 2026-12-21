@@ -9,8 +9,13 @@
 #
 # Honest status: the html target is TESTED-RUNNABLE (served and
 # exercised against a test API in the test suite).  Framework targets
-# are GENERATED-STRUCTURAL: idiomatic source generated and
-# golden-tested, but not compiled here (no npm installs assumed).
+# are golden-tested here and were compile-checked against a
+# representative document (all component types, bindings, repeat,
+# forms, custom components) with real toolchains: React/Vue via
+# Vite + tsc/vue-tsc, Next/Nuxt production builds, SvelteKit build +
+# svelte-check, Angular via ngc AOT (strictTemplates).  Generated
+# output still needs the host project's scaffold (entry point,
+# routing/module wiring, public assets).
 #
 # Manual-edit preservation: every generated file starts with a marker
 # comment carrying the sha256 of the rest of the file.
@@ -327,6 +332,21 @@ def _bootstrap_style_classes(styles: dict[str, str]) -> tuple[list[str], dict[st
 # -- renderer ---------------------------------------------------------------------
 
 
+def _angular_literal_braces(escaped: str) -> str:
+    """Keep literal {{ }} inert in Angular templates.
+
+    Angular decodes HTML entities before parsing interpolation, so
+    &#123; does not help; emit string-literal interpolations instead.
+    A lone { also starts an ICU message, so escape every brace.
+    """
+    return (
+        escaped.replace("{", "\x00")
+        .replace("}", "\x01")
+        .replace("\x00", "{{ '{' }}")
+        .replace("\x01", "{{ '}' }}")
+    )
+
+
 class _Renderer:
     """Render one page tree to a dialect (html/jsx/vue/angular/svelte)."""
 
@@ -349,6 +369,7 @@ class _Renderer:
         self.responsive_css: dict[str, dict[str, dict[str, str]]] = {}
         self.bindings: list[dict[str, Any]] = []  # {var, endpoint, jsonPath, repeat}
         self.used_custom: set[str] = set()
+        self.has_form = False
         self._binding_vars: dict[str, str] = {}
 
     # dialect primitives ------------------------------------------------------
@@ -385,14 +406,23 @@ class _Renderer:
                 return "{" + literal + "}"
             return escape_text(raw)
         escaped = escape_text(raw)
-        if self.dialect in ("vue", "angular", "svelte"):
+        if self.dialect in ("vue", "svelte"):
             escaped = escaped.replace("{", "&#123;").replace("}", "&#125;")
+        elif self.dialect == "angular":
+            escaped = _angular_literal_braces(escaped)
         return escaped
 
     def attr(self, name: str, value: Any) -> str:
         if self.jsx:
             name = {"class": "className", "for": "htmlFor"}.get(name, name)
-        return f' {name}="{escape_attr(value)}"'
+        escaped = escape_attr(value)
+        if self.dialect in ("vue", "svelte"):
+            # {{...}} / {...} in an attribute would be parsed as a
+            # template expression; the document value is literal text.
+            escaped = escaped.replace("{", "&#123;").replace("}", "&#125;")
+        elif self.dialect == "angular":
+            escaped = _angular_literal_braces(escaped)
+        return f' {name}="{escaped}"'
 
     def url_attr(self, name: str, value: Any) -> str:
         return self.attr(name, sanitize_url(value))
@@ -561,15 +591,16 @@ class _Renderer:
             self.used_custom.add(component_id)
             name = pascal(self.definitions.get(component_id, {}).get("name") or component_id)
             pad = "  " * indent
+
+            def prop_attr(key: str, value: Any) -> str:
+                if isinstance(value, str):
+                    return self.attr(camel(key) if self.jsx else kebab(key), value)
+                if self.jsx:
+                    return f" {camel(key)}={{{json.dumps(value)}}}"
+                return f' :{kebab(key)}="{escape_attr(json.dumps(value))}"'
+
             props = "".join(
-                self.attr(camel(str(key)), value)
-                if not isinstance(value, (dict, list))
-                else (
-                    f" {camel(str(key))}={{{json.dumps(value)}}}"
-                    if self.jsx
-                    else f' :{kebab(str(key))}="{escape_attr(json.dumps(value))}"'
-                )
-                for key, value in (node.get("props") or {}).items()
+                prop_attr(str(key), value) for key, value in (node.get("props") or {}).items()
             )
             inner = self._children(node, indent, placeholder)
             if inner.strip():
@@ -752,10 +783,10 @@ def _h_list(self: _Renderer, node: dict, indent: int, ph: str | None) -> str:
             body = self.render(template, indent + 2, "item")
             if self.jsx:
                 inner = (
-                    f"{pad}{{{var}.map((item, index) => (\n"
+                    f"{pad}{{{var}.map((item: any, index: number) => (\n"
                     f"{'  ' * (indent + 2)}<li key={{index}}>\n{body}"
                     + f"{'  ' * (indent + 2)}</li>\n{pad}"
-                    + ")))}\n"
+                    + "))}\n"
                 )
             elif self.dialect in ("vue", "angular"):
                 directive = (
@@ -883,6 +914,7 @@ def _form_target(node: dict[str, Any]) -> tuple[str, str]:
 
 
 def _h_form(self: _Renderer, node: dict, indent: int, ph: str | None) -> str:
+    self.has_form = True
     endpoint, method = _form_target(node)
     if self.dialect == "html":
         attrs = (
@@ -902,11 +934,10 @@ def _h_form(self: _Renderer, node: dict, indent: int, ph: str | None) -> str:
         )
     elif self.dialect == "svelte":
         attrs = (
-            f" on:submit|preventDefault={{(event) => submitForm(event, "
+            f" onsubmit={{(event) => submitForm(event, "
             f"{json.dumps(endpoint)}, {json.dumps(method)})}}"
         )
     else:  # angular
-        self.unsupported("form submit handler needs FormsModule wiring in Angular")
         attrs = (
             f' (ngSubmit)="submitForm({escape_attr(json.dumps(endpoint))}, '
             f'{escape_attr(json.dumps(method))})"'
@@ -1136,10 +1167,10 @@ def _h_chart(self: _Renderer, node: dict, indent: int, ph: str | None) -> str:
     for item in data:
         height = round(float(item.get("value") or 0) / peak * 100)
         style = f" style={{{{height: '{height}%'}}}}" if self.jsx else f' style="height: {height}%"'
+        title = f"{item.get('label') or ''}: {item.get('value') or 0}"
         bars += (
-            f"{pad}  <div{self.attr('class', 'ss-chart-bar')}{style} "
-            f'title="{escape_attr(item.get("label") or "")}: '
-            f'{escape_attr(item.get("value") or 0)}"></div>\n'
+            f"{pad}  <div{self.attr('class', 'ss-chart-bar')}{style}"
+            f"{self.attr('title', title)}></div>\n"
         )
     inner += f"{pad}<div{self.attr('class', 'ss-chart-bars')}>\n{bars}{pad}</div>\n"
     return self._element(
@@ -1288,8 +1319,17 @@ def _page_slug(page: dict[str, Any]) -> str:
     return slugify(route.replace("/", "-") or str(page.get("name") or "home"), "home")
 
 
-def _fetch_helper_js() -> str:
-    return (
+def _fetch_helper_js(
+    *, bindings: bool = True, form: bool = True, submit_function: bool = True
+) -> str:
+    """Fetch/submit helpers, only the parts the output actually calls.
+
+    Emitting all three unconditionally leaves unused declarations on
+    static pages (a hard error under ``noUnusedLocals``).
+    """
+    if not bindings and not form:
+        return ""
+    parts = [
         "async function spanstackFetch(endpoint: string, "
         "options: RequestInit = {}): Promise<any> {\n"
         '  const token = typeof localStorage !== "undefined"\n'
@@ -1302,21 +1342,29 @@ def _fetch_helper_js() -> str:
         "  });\n"
         "  return response.json().catch(() => ({}));\n"
         "}\n"
-        "function jsonPath(data: any, path: string): any {\n"
-        "  if (!path) return data;\n"
-        '  return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);\n'
-        "}\n"
-        "async function submitForm(\n"
-        "    event: { preventDefault(): void; currentTarget: HTMLFormElement },\n"
-        "    endpoint: string, method: string): Promise<any> {\n"
-        "  event.preventDefault();\n"
-        "  const payload = Object.fromEntries(new FormData(event.currentTarget));\n"
-        "  const data = await spanstackFetch(endpoint,\n"
-        "    { method, body: JSON.stringify(payload) });\n"
-        '  if (data && data.token) localStorage.setItem("spanstack_token", data.token);\n'
-        "  return data;\n"
-        "}\n"
-    )
+    ]
+    if bindings:
+        parts.append(
+            "function jsonPath(data: any, path: string): any {\n"
+            "  if (!path) return data;\n"
+            '  return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);\n'
+            "}\n"
+        )
+    if form and submit_function:
+        parts.append(
+            "async function submitForm(\n"
+            "    event: { preventDefault(): void; currentTarget: EventTarget | null },\n"
+            "    endpoint: string, method: string): Promise<any> {\n"
+            "  event.preventDefault();\n"
+            "  const form = event.currentTarget as HTMLFormElement;\n"
+            "  const payload = Object.fromEntries(new FormData(form));\n"
+            "  const data = await spanstackFetch(endpoint,\n"
+            "    { method, body: JSON.stringify(payload) });\n"
+            '  if (data && data.token) localStorage.setItem("spanstack_token", data.token);\n'
+            "  return data;\n"
+            "}\n"
+        )
+    return "".join(parts)
 
 
 def _binding_code_jsx(renderer: _Renderer) -> tuple[str, str]:
@@ -1362,9 +1410,8 @@ def _props_interface(definition: dict[str, Any]) -> str:
         "select": "string",
     }
     for name, spec in (definition.get("propsSchema") or {}).items():
-        ts_type = (
-            type_map.get(str(spec.get("type")), "unknown") if isinstance(spec, dict) else "unknown"
-        )
+        kind = str(spec.get("type") or spec.get("kind")) if isinstance(spec, dict) else ""
+        ts_type = type_map.get(kind, "unknown")
         lines.append(f"  {camel(str(name))}?: {ts_type};")
     return "\n".join(lines)
 
@@ -1415,21 +1462,36 @@ def _custom_component_files(
         renderer = _Renderer(project, dialect, styling, report, component_per_file=True)
         body = renderer.render(definition["root"], 2, placeholder="props")
         renderers.append(renderer)
+        helper = _fetch_helper_js(bindings=bool(renderer.bindings), form=renderer.has_form)
         if dialect == "jsx":
             interface = _props_interface(definition)
+            imports = 'import type { ReactNode } from "react";\n'
+            if renderer.bindings:
+                imports += 'import { useEffect, useState } from "react";\n'
+            states, effects = _binding_code_jsx(renderer)
+            effect_block = f"  useEffect(() => {{\n{effects}  }}, []);\n" if effects else ""
+            uses_children = "{children}" in body
+            param = "props" if uses_children or "props." in body else "_props"
+            destructure = "  const { children } = props;\n" if uses_children else ""
             files[f"src/components/{name}.tsx"] = (
-                'import type { ReactNode } from "react";\n\n'
+                f"{imports}\n"
                 f"export interface {name}Props {{\n{interface}\n"
                 "  children?: ReactNode;\n}\n\n"
-                f"export default function {name}(props: {name}Props) {{\n"
-                "  const { children } = props;\n"
+                + (f"{helper}\n" if helper else "")
+                + f"export default function {name}({param}: {name}Props) {{\n"
+                f"{destructure}{states}{effect_block}"
                 f"  return (\n{body}  );\n}}\n"
             )
         else:
+            states, effects = _binding_code_vue(renderer)
+            imports = 'import { onMounted, ref } from "vue";\n' if renderer.bindings else ""
+            mounted = f"onMounted(async () => {{\n{effects}}});\n" if effects else ""
+            define = "const props = defineProps" if "props." in body else "defineProps"
             files[f"src/components/{name}.vue"] = (
                 '<script setup lang="ts">\n'
-                f"const props = defineProps<{{\n{_props_interface(definition)}\n}}>();\n"
-                "</script>\n\n<template>\n" + body + "</template>\n"
+                f"{imports}{helper}"
+                f"{define}<{{\n{_props_interface(definition)}\n}}>();\n"
+                f"{states}{mounted}</script>\n\n<template>\n" + body + "</template>\n"
             )
     return files, renderers
 
@@ -1473,9 +1535,11 @@ def _generate_react(
         effect_block = ""
         if effects:
             effect_block = f"  useEffect(() => {{\n{effects}  }}, []);\n"
+        helper = _fetch_helper_js(bindings=bool(renderer.bindings), form=renderer.has_form)
         content = (
-            f"{imports}\n{_fetch_helper_js()}\n"
-            f"export default function {name}Page() {{\n{states}{effect_block}"
+            f"{imports}\n"
+            + (f"{helper}\n" if helper else "")
+            + f"export default function {name}Page() {{\n{states}{effect_block}"
             f"  return (\n{body}  );\n}}\n"
         )
         if nextjs:
@@ -1517,7 +1581,7 @@ def _generate_vue(
         custom_files, custom_renderers = _custom_component_files(project, "vue", styling, report)
         files.update(custom_files)
         renderers.extend(custom_renderers)
-    page_names: list[str] = []
+    page_names: list[tuple[str, str]] = []
     for page in project["pages"]:
         renderer = _Renderer(
             project, "vue", styling, report, component_per_file=component_per_file and not nuxt
@@ -1525,7 +1589,7 @@ def _generate_vue(
         body = renderer.render(page["root"], 1)
         renderers.append(renderer)
         name = pascal(page["name"])
-        page_names.append(name)
+        page_names.append((name, page["route"]))
         states, effects = _binding_code_vue(renderer)
         imports = ""
         if renderer.bindings:
@@ -1535,9 +1599,8 @@ def _generate_vue(
             comp_name = pascal(definition.get("name") or component_id)
             imports += f'import {comp_name} from "../components/{comp_name}.vue";\n'
         mounted = f"onMounted(async () => {{\n{effects}}});\n" if effects else ""
-        script = (
-            f'<script setup lang="ts">\n{imports}{_fetch_helper_js()}{states}{mounted}</script>\n\n'
-        )
+        helper = _fetch_helper_js(bindings=bool(renderer.bindings), form=renderer.has_form)
+        script = f'<script setup lang="ts">\n{imports}{helper}{states}{mounted}</script>\n\n'
         content = script + "<template>\n" + body + "</template>\n"
         if nuxt:
             slug = _page_slug(page)
@@ -1548,12 +1611,13 @@ def _generate_vue(
         files["assets/css/main.css"] = _css_for(project, renderers, styling)
         report["warnings"].append("nuxt: register assets/css/main.css in nuxt.config css array")
     else:
+        routes = ", ".join(f"{json.dumps(route)}: {name}" for name, route in page_names)
         files["src/App.vue"] = (
             '<script setup lang="ts">\n'
-            + "".join(f'import {name} from "./pages/{name}.vue";\n' for name in page_names)
-            + "</script>\n\n<template>\n  <"
-            + page_names[0]
-            + " />\n</template>\n"
+            + "".join(f'import {name} from "./pages/{name}.vue";\n' for name, _ in page_names)
+            + f"const pages: Record<string, any> = {{ {routes} }};\n"
+            + f"const Current = pages[window.location.pathname] ?? {page_names[0][0]};\n"
+            + '</script>\n\n<template>\n  <component :is="Current" />\n</template>\n'
             '<style src="./styles.css"></style>\n'
         )
         files["src/styles.css"] = _css_for(project, renderers, styling)
@@ -1564,7 +1628,7 @@ def _generate_angular(project: dict, styling: str, report: dict) -> dict[str, st
     files: dict[str, str] = {}
     renderers: list[_Renderer] = []
     report["unsupported"].append(
-        "angular: module/routing wiring not generated; declare components in your module"
+        "angular: routing wiring not generated; add the standalone components to your routes"
     )
     for page in project["pages"]:
         renderer = _Renderer(project, "angular", styling, report)
@@ -1584,18 +1648,37 @@ def _generate_angular(project: dict, styling: str, report: dict) -> dict[str, st
             )
         files[f"src/app/{slug}/{slug}.component.html"] = body
         files[f"src/app/{slug}/{slug}.component.css"] = _css_for(project, [renderer], styling)
+        helper = _fetch_helper_js(
+            bindings=bool(renderer.bindings),
+            form=renderer.has_form,
+            submit_function=False,
+        )
+        submit_method = (
+            "  async submitForm(endpoint: string, method: string): Promise<void> {\n"
+            "    await spanstackFetch(endpoint, { method });\n  }\n"
+            if renderer.has_form
+            else ""
+        )
+        ng_imports = []
+        if any(binding["repeat"] for binding in renderer.bindings):
+            ng_imports.append("CommonModule")
+        if renderer.has_form:
+            ng_imports.append("FormsModule")
+        import_lines = 'import { Component, OnInit } from "@angular/core";\n'
+        if "CommonModule" in ng_imports:
+            import_lines += 'import { CommonModule } from "@angular/common";\n'
+        if "FormsModule" in ng_imports:
+            import_lines += 'import { FormsModule } from "@angular/forms";\n'
+        imports_attr = f"  imports: [{', '.join(ng_imports)}],\n" if ng_imports else ""
         files[f"src/app/{slug}/{slug}.component.ts"] = (
-            'import { Component, OnInit } from "@angular/core";\n\n'
-            f"{_fetch_helper_js()}\n"
-            "@Component({\n"
+            import_lines + "\n" + (f"{helper}\n" if helper else "") + "@Component({\n"
             f'  selector: "app-{slug}",\n'
-            f'  templateUrl: "./{slug}.component.html",\n'
+            "  standalone: true,\n" + imports_attr + f'  templateUrl: "./{slug}.component.html",\n'
             f'  styleUrls: ["./{slug}.component.css"],\n'
             "})\n"
             f"export class {name}Component implements OnInit {{\n{fields}"
             f"  async ngOnInit(): Promise<void> {{\n{init}  }}\n"
-            "  async submitForm(endpoint: string, method: string): Promise<void> {\n"
-            "    await spanstackFetch(endpoint, { method });\n  }\n}\n"
+            f"{submit_method}}}\n"
         )
     return files
 
@@ -1611,7 +1694,7 @@ def _generate_svelte(project: dict, styling: str, report: dict) -> dict[str, str
         effects = ""
         for binding in renderer.bindings:
             initial = "[]" if binding["repeat"] else '""'
-            states += f"  let {binding['var']}: any = {initial};\n"
+            states += f"  let {binding['var']} = $state<any>({initial});\n"
             effects += (
                 f"    {binding['var']} = jsonPath(await spanstackFetch("
                 f"{json.dumps(binding['endpoint'])}), "
@@ -1621,9 +1704,8 @@ def _generate_svelte(project: dict, styling: str, report: dict) -> dict[str, str
         imports = '  import { onMount } from "svelte";\n' if effects else ""
         route = str(page["route"]).strip("/")
         path = f"src/routes/{route}/+page.svelte" if route else "src/routes/+page.svelte"
-        files[path] = (
-            f'<script lang="ts">\n{imports}{_fetch_helper_js()}{states}{mounted}</script>\n\n{body}'
-        )
+        helper = _fetch_helper_js(bindings=bool(renderer.bindings), form=renderer.has_form)
+        files[path] = f'<script lang="ts">\n{imports}{helper}{states}{mounted}</script>\n\n{body}'
     files["src/app.css"] = _css_for(project, renderers, styling)
     report["warnings"].append("svelte: import src/app.css from your root +layout.svelte")
     return files

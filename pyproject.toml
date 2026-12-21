@@ -1,6 +1,6 @@
 [project]
 name = "spanstack"
-version = "0.13.0a0"
+version = "0.14.0a0"
 description = "Spanstack Framework — Build Anything. Connect Everything. (Milestone 12 Production Ecosystem, alpha)"
 readme = "README.md"
 requires-python = ">=3.11"

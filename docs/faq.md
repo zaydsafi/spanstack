@@ -2,7 +2,7 @@
 
 ## Is Spanstack production-ready?
 
-No. 0.13.0-alpha, unpublished, trademark/domain/namespace not cleared.
+No. 0.14.0-alpha, unpublished, trademark/domain/namespace not cleared.
 See [known-limitations.md](known-limitations.md).
 
 ## `spanstack doctor` says a package is MISSING

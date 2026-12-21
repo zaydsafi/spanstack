@@ -9,7 +9,7 @@ from spanstack_templates.engine import (
 )
 from spanstack_templates.filters import FILTERS, Markup, escape
 
-__version__ = "0.13.0-alpha"
+__version__ = "0.14.0-alpha"
 
 __all__ = [
     "FILTERS",

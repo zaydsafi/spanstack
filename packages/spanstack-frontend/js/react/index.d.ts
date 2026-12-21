@@ -1,5 +1,5 @@
 // Type declarations for @spanstack/react.
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { SpanstackAuth, AuthState, SpanstackUser } from '@spanstack/auth';
 import type { SpanstackClient, QueryCache, QueryKey, MutationState } from '@spanstack/client';
 import type { QueryResult } from './core';
@@ -12,7 +12,7 @@ export interface SpanstackContextValue extends AuthState {
 }
 export function AuthProvider(props: {
   auth: SpanstackAuth; client?: SpanstackClient; queryCache?: QueryCache; children?: ReactNode;
-}): JSX.Element;
+}): ReactElement;
 export function useSpanstack(): SpanstackContextValue;
 export interface UseAuth extends AuthState {
   user: SpanstackUser | null;

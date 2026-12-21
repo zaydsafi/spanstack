@@ -1,25 +1,32 @@
-# Known Limitations (consolidated, Milestone 12)
+# Known Limitations (consolidated, 0.14.0-alpha hardening)
 
-Spanstack is **0.13.0-alpha**. Nothing here is production-ready, published,
+Spanstack is **0.14.0-alpha**. Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
 
-- Trademark, domain, social usernames, GitHub organization, PyPI/npm
-  namespaces (`@spanstack` scope) — **not checked, not cleared** (§0.8).
-- CI workflows are written but **unproven** (never pushed to GitHub).
+- Trademark attorney search still required; Spanstack was
+  availability-checked on PyPI/npm/GitHub/.dev/.io 2026-12-21, which is
+  not clearance. Names not yet secured/registered.
+- CI is green on the private GitHub repo (Python + Rust, 2026-12-21),
+  but frontend/visual npm builds and live-DB tests are not in CI.
 - MIT license is a placeholder choice.
 - No hosted registry/marketplace, docs site, or deployment exists.
 
 ## Verified vs not
 
-- SQLite fully live-tested; PostgreSQL/MySQL dialect SQL-tested only,
-  **not live-verified**. MongoDB/Redis/RabbitMQ/Memcached: PLANNED.
-- AI provider adapters (11) are TESTED-MOCK, **live-not-verified**;
-  local provider is deterministic offline, not a real model.
-- React/Next/Vue/Nuxt: SDKs + generator templates, not npm-built.
-  Visual-builder framework codegen is GENERATED-STRUCTURAL, not compiled.
-- Studio desktop (Tauri) is source only, DESKTOP-BUILD-NOT-VERIFIED.
+- SQLite fully live-tested; PostgreSQL live-tested 2026-12-21
+  (16.2, local socket; TCP/password/SSL unverified); MySQL dialect
+  SQL-tested only, **not live-verified**. Mongo/Redis/etc: PLANNED.
+- AI provider adapters (11) are TESTED-MOCK with recorded-shape
+  contract tests, **live-not-verified** (no keys); local provider is
+  deterministic offline, not a real model.
+- React/Next/Vue/Nuxt templates npm-installed/typechecked/built/
+  smoke-served 2026-12-21 (current majors; not in CI). Visual codegen
+  for React/Next/Vue/Nuxt/Angular/Svelte compile+typecheck-verified;
+  generated-app browser runtime unverified.
+- Studio frontend tsc+vite build verified 2026-12-21; Tauri desktop
+  binary still DESKTOP-BUILD-NOT-VERIFIED (no WebKitGTK/icons here).
   Studio web UI not exercised in a real browser (API + node tests).
 - OIDC TESTED-MOCK; SAML is a SUBSET; LDAP/WebAuthn PLANNED.
   Field encryption is unaudited ChaCha20+HMAC, not AES/Fernet.

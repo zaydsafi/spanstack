@@ -1,4 +1,4 @@
-// spanstack:generated sha256=967d1af718b1bed4abd84f34f86109bdd9a5c8fd1400dcbe06f64306945bd22e — edit with care; regeneration refuses to overwrite manual edits without force
+// spanstack:generated sha256=e7ac86735a7fa490075632e7cf463f4cb135c18135e72c7596d0d05fee28ff8d — edit with care; regeneration refuses to overwrite manual edits without force
 import { useState, useEffect } from "react";
 
 async function spanstackFetch(endpoint: string, options: RequestInit = {}): Promise<any> {
@@ -15,16 +15,6 @@ async function spanstackFetch(endpoint: string, options: RequestInit = {}): Prom
 function jsonPath(data: any, path: string): any {
   if (!path) return data;
   return path.split(".").reduce((acc: any, key: string) => acc?.[key], data);
-}
-async function submitForm(
-    event: { preventDefault(): void; currentTarget: HTMLFormElement },
-    endpoint: string, method: string): Promise<any> {
-  event.preventDefault();
-  const payload = Object.fromEntries(new FormData(event.currentTarget));
-  const data = await spanstackFetch(endpoint,
-    { method, body: JSON.stringify(payload) });
-  if (data && data.token) localStorage.setItem("spanstack_token", data.token);
-  return data;
 }
 
 export default function DashboardPage() {
@@ -61,14 +51,14 @@ export default function DashboardPage() {
         </div>
         <h2 className="ss-heading">Latest posts</h2>
         <ul className="ss-list">
-          {bound_n_049_repeat.map((item, index) => (
+          {bound_n_049_repeat.map((item: any, index: number) => (
             <li key={index}>
             <article className="ss-card">
               <h3>{item.title}</h3>
               <p>{item.excerpt}</p>
             </article>
             </li>
-          )))}
+          ))}
         </ul>
       </section>
     </div>

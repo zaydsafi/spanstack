@@ -28,7 +28,7 @@ is never stronger than its evidence column.
 | Item | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | SQLite (stdlib sqlite3, WAL) | TESTED | docs/database.md; spanstack-database/orm test suites |  |
-| PostgreSQL (psycopg, optional) | SUBSET | docs/database.md: SQL generation tested, live server NOT VERIFIED |  |
+| PostgreSQL (psycopg, optional) | TESTED | live-tested 2026-12-21 vs PostgreSQL 16.2 (local socket, env-gated tests) | TCP/password/SSL unverified |
 | MySQL/MariaDB (pymysql, optional) | SUBSET | docs/database.md: SQL generation tested, live server NOT VERIFIED |  |
 | SQL Server / Oracle / CockroachDB / MongoDB / Redis | PLANNED | docs/feature-status.md M3 |  |
 
@@ -37,24 +37,24 @@ is never stronger than its evidence column.
 | Item | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | Vanilla (zero-install example) | TESTED | examples/fullstack-vanilla end-to-end |  |
-| React / Next.js / Vue / Nuxt adapters | TEMPLATE-ONLY | feature-status M5: not npm-installed/built in CI | generated trees + SDK logic tested; rendering not tested |
+| React / Next.js / Vue / Nuxt adapters | TESTED | generated apps npm-installed/typechecked/built/HTTP-smoke 2026-12-21 (React 19, Vue 3.5, Next 16, Nuxt 4) | not built in CI; render tests skip without frameworks installed |
 | Angular/Svelte/Solid/Astro/Remix/... adapters | PLANNED | feature-status M5: registry entries only |  |
 | JS SDKs @spanstack/client, @spanstack/auth, @spanstack/ai | TESTED | node --test with mock fetch/websocket (M5/M6) | npm scope unverified, unpublished |
-| Tailwind v3 / Bootstrap 5 styling manager | TESTED | feature-status M5 (file-level; CSS not compiled in CI) |  |
+| Tailwind v4 / Bootstrap 5 styling manager | TESTED | built CSS verified 2026-12-21 (React+Tailwind, Vue+Bootstrap) |  |
 
 ## AI provider
 
 | Item | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | local (offline stand-in) | TESTED | feature-status M6 | explicitly not a real model |
-| OpenAI / Anthropic / Gemini / Mistral / Groq / Cohere / Ollama / LM Studio / llama.cpp / Hugging Face / OpenAI-compatible | TESTED-MOCK | feature-status M6: mock transport; live APIs NOT VERIFIED |  |
+| OpenAI / Anthropic / Gemini / Mistral / Groq / Cohere / Ollama / LM Studio / llama.cpp / Hugging Face / OpenAI-compatible | TESTED-MOCK | feature-status M6: mock transport + recorded-shape contract tests; live APIs NOT VERIFIED |  |
 
 ## Studio
 
 | Item | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | Web UI served by framework (HTTP API + JS) | TESTED | spanstack-studio tests; node-tested helpers | no real-browser test recorded |
-| Desktop shell (Tauri 2 + React) | STRUCTURAL | docs/studio.md: source present, no desktop build in VM |  |
+| Desktop shell (Tauri 2 + React) | STRUCTURAL | frontend tsc+vite build verified 2026-12-21; Tauri binary not built (no WebKitGTK) |  |
 
 ## Studio browser
 

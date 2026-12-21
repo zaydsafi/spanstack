@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/react",
-  "version": "0.13.0-alpha",
+  "version": "0.14.0-alpha",
   "description": "React bindings for Spanstack: AuthProvider, useAuth, useQuery, useMutation.",
   "type": "module",
   "main": "./src/index.js",
@@ -34,8 +34,8 @@
     "sdk"
   ],
   "peerDependencies": {
-    "react": "^18.0.0",
-    "@spanstack/client": "0.13.0-alpha",
-    "@spanstack/auth": "0.13.0-alpha"
+    "react": "^18.0.0 || ^19.0.0",
+    "@spanstack/client": "0.14.0-alpha",
+    "@spanstack/auth": "0.14.0-alpha"
   }
 }

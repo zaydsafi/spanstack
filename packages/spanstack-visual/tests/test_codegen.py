@@ -98,7 +98,7 @@ def test_html_golden():
                 "export default function HomePage()",
                 "useState",
                 "bound_stat_1_value",
-                "bound_list_1_repeat.map",
+                "bound_list_1_repeat.map((item: any, index: number)",
                 "{item.title}",
                 'submitForm(event, "/api/auth/login"',
             ],
@@ -132,7 +132,7 @@ def test_html_golden():
         (
             "svelte",
             {"src/routes/+page.svelte", "src/app.css"},
-            ["{#each bound_list_1_repeat as item}", "{item.title}", "on:submit|preventDefault"],
+            ["{#each bound_list_1_repeat as item}", "{item.title}", "onsubmit={"],
         ),
     ],
 )
@@ -310,3 +310,125 @@ def test_example_html_serves_and_api_contract_works():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def compile_checked_project():
+    """Regression fixture for bugs found by real toolchain builds.
+
+    A representative document (typed custom props, a custom component
+    with its own form+binding, literal braces in text/attributes, a
+    static page) was generated for every framework target and built:
+    React/Vue via Vite + tsc/vue-tsc (strict, noUnusedLocals), Next and
+    Nuxt production builds (+ Nuxt typecheck), SvelteKit build +
+    svelte-check, Angular via ngc AOT with strictTemplates.
+    """
+    project = fixture_project()
+    stat = make_node("stat", {"label": "Members", "value": "0"}, node_id="signup-stat")
+    stat["bindings"] = {"value": {"endpoint": "/api/stats", "jsonPath": "members"}}
+    form = make_node(
+        "form",
+        {"endpoint": "/api/signup", "method": "POST"},
+        children=[make_node("submit", {"text": "Join"}, node_id="signup-submit")],
+        node_id="signup-form",
+    )
+    form["events"] = {"submit": {"endpoint": "/api/signup", "method": "POST"}}
+    project["components"] = [
+        {
+            "id": "plain-note",
+            "name": "PlainNote",
+            "propsSchema": {
+                "count": {"type": "number", "default": 1},
+                "active": {"type": "boolean", "default": False},
+            },
+            "slots": ["default"],
+            "root": make_node("alert", {"text": "Static note"}, node_id="plain-root"),
+        },
+        {
+            "id": "signup-box",
+            "name": "SignupBox",
+            "propsSchema": {},
+            "slots": ["default"],
+            "root": make_node(
+                "card", {"title": "Join"}, children=[stat, form], node_id="signup-root"
+            ),
+        },
+    ]
+    project["pages"][0]["root"]["children"] += [
+        make_node("text", {"text": "Literal {{mustache}} and {single}"}, node_id="brace-text"),
+        make_node(
+            "input",
+            {"label": "Name {required}", "name": "name", "placeholder": "Type {{name}}"},
+            node_id="brace-input",
+        ),
+        make_node("custom:plain-note", {"count": 3, "active": True}, node_id="plain-instance"),
+        make_node("custom:signup-box", {}, node_id="signup-instance"),
+    ]
+    project["pages"].append(
+        {
+            "id": "about",
+            "name": "About",
+            "route": "/about",
+            "root": make_node(
+                "section",
+                children=[make_node("heading", {"text": "About"}, node_id="about-h")],
+                node_id="about-root",
+            ),
+        }
+    )
+    return validate_project(project)
+
+
+def test_compile_checked_regressions():
+    project = compile_checked_project()
+
+    react = generate(project, "react", component_per_file=True)["files"]
+    home = react["src/pages/Home.tsx"]
+    # Repeat map: balanced parens, typed params (noImplicitAny).
+    assert "bound_list_1_repeat.map((item: any, index: number)" in home
+    assert ")))}" not in home
+    # Custom props keep JSON types, not Python str() spellings.
+    assert "<PlainNote count={3} active={true} />" in home
+    # Static page: no unused fetch helpers (noUnusedLocals).
+    assert "spanstackFetch" not in react["src/pages/About.tsx"]
+    # Per-file custom component carries its own binding state + submit.
+    signup = react["src/components/SignupBox.tsx"]
+    assert "useState" in signup and "submitForm(event," in signup
+    # No slot/placeholder use: no unused children destructure.
+    assert "const { children }" not in react["src/components/PlainNote.tsx"]
+
+    vue = generate(project, "vue", component_per_file=True)["files"]
+    assert ':count="3"' in vue["src/pages/Home.vue"]
+    assert ':active="true"' in vue["src/pages/Home.vue"]
+    # Literal braces in attributes are not template expressions.
+    assert 'placeholder="Type &#123;&#123;name&#125;&#125;"' in vue["src/pages/Home.vue"]
+    assert "spanstackFetch" not in vue["src/pages/About.vue"]
+    # App routes by pathname so every page import is used.
+    assert '<component :is="Current" />' in vue["src/App.vue"]
+    assert "onMounted" in vue["src/components/SignupBox.vue"]
+    assert "const props = defineProps" not in vue["src/components/PlainNote.vue"]
+    # Vue $event currentTarget is nullable.
+    assert "currentTarget: EventTarget | null" in vue["src/pages/Home.vue"]
+
+    angular = generate(project, "angular")["files"]
+    home_ts = angular["src/app/home/home.component.ts"]
+    # Standalone (Angular >= 19 default) with its own imports.
+    assert "standalone: true" in home_ts and "FormsModule" in home_ts
+    assert "CommonModule" in home_ts  # repeat *ngFor on the home page
+    # Angular decodes entities before interpolation: string literals.
+    home_html = angular["src/app/home/home.component.html"]
+    assert "{{ '{' }}{{ '{' }}mustache" in home_html
+    assert "&#123;" not in home_html
+    # Static page: no helper, no submit method.
+    assert "spanstackFetch" not in angular["src/app/about/about.component.ts"]
+
+    svelte = generate(project, "svelte")["files"]
+    page = svelte["src/routes/+page.svelte"]
+    assert "onsubmit={" in page and "on:submit" not in page
+    assert "$state<any>" in page  # Svelte 5, no legacy-mode warning
+    assert 'placeholder="Type &#123;&#123;name&#125;&#125;"' in page
+    assert "spanstackFetch" not in svelte["src/routes/about/+page.svelte"]
+
+    next_files = generate(project, "next")["files"]
+    assert "spanstackFetch" not in next_files["app/about/page.tsx"]
+    nuxt = generate(project, "nuxt")["files"]
+    assert "spanstackFetch" not in nuxt["pages/about.vue"]

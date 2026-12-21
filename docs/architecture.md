@@ -101,8 +101,8 @@ middleware is ASGI (`app.add_middleware(...)`).
 - **Parameterized SQL only.** The query builder and ORM bind every
   value as a parameter and validate/quote identifiers per dialect;
   raw SQL helpers also take bound parameters. SQLite is the fully
-  tested adapter; PostgreSQL/MySQL dialect SQL is unit-tested but
-  live servers are not yet verified (see feature-status.md).
+  tested adapter; PostgreSQL was live-tested 2026-12-21 (local
+  socket), MySQL dialect SQL is unit-tested, live-unverified.
 - **Honest status.** Feature status lives in
   [feature-status.md](feature-status.md) using PLANNED / IN DEVELOPMENT /
   IMPLEMENTED / TESTED / PRODUCTION READY (brief §29.2). A directory or
@@ -116,7 +116,8 @@ middleware is ASGI (`app.add_middleware(...)`).
   modules inside `spanstack_language` (lexer/parser/ast_nodes/semantic/
   typesys/interpreter/codegen/stdlib/loader/diagnostics) rather than
   the canonical subpackage tree — simpler imports, same boundaries.
-- **Frontend honesty.** Adapter status is TESTED vs TEMPLATE-ONLY vs
+- **Frontend honesty.** Adapter status is TESTED-BUILT (npm-built
+  2026-12-21, not in CI) vs TEMPLATE-ONLY vs
   PLANNED in the compatibility matrix (docs/frontend.md). JS SDKs are
   zero-dependency ESM with framework-free cores (node-tested) and thin
   React/Vue/Next/Nuxt layers; `@spanstack/*` is unpublished (npm scope
@@ -140,8 +141,9 @@ middleware is ASGI (`app.add_middleware(...)`).
 - **Visual honesty.** `spanstack-visual` is dependency-free; Studio mounts
   it at `/api/visual/*` (studio → visual, never the reverse) and the
   CLI drives the same service. The HTML code-generation target is
-  TESTED-RUNNABLE; framework targets are GENERATED-STRUCTURAL
-  (golden-tested source, not compiled here). Generated files carry a
+  TESTED-RUNNABLE; framework targets are COMPILE-CHECKED
+  (built + strict-typechecked 2026-12-21; browser runtime unverified).
+  Generated files carry a
   content-hash marker so regeneration never silently overwrites
   manual edits.
 - **Data honesty.** `spanstack-data` is dependency-free and in-memory;
@@ -190,6 +192,6 @@ middleware is ASGI (`app.add_middleware(...)`).
     tooling/SBOM, final audit) — **Milestone 12, built** (alpha;
     hosted registry PLANNED; deploy templates STRUCTURAL)
 
-Beyond 0.13.0-alpha everything is PLANNED: see docs/roadmap.md and
+Beyond 0.14.0-alpha everything is PLANNED: see docs/roadmap.md and
 docs/known-limitations.md. Pre-public-launch gates (trademark/domain/
 namespace/CI/hosting) remain open — docs/release-checklist.md.

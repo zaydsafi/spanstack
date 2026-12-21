@@ -130,7 +130,7 @@ from spanstack_enterprise.tenancy import (
     validate_slug,
 )
 
-__version__ = "0.13.0-alpha"
+__version__ = "0.14.0-alpha"
 
 __all__ = [
     "validate_scaling_config",

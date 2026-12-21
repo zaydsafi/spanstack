@@ -13,7 +13,8 @@ A visual-builder project and its generated code:
   against a test API.
 - `generated-react/` + `generated-vue/` — framework samples for
   inspection (component-per-file for `CtaBanner`).
-  **GENERATED-STRUCTURAL**: not compiled here (no npm installs).
+  **COMPILE-CHECKED** 2026-12-21 (all six framework targets built +
+  strict-typechecked in a hardening pass; browser runtime unverified).
 
 Build Anything. Connect Everything.
 
