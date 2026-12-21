@@ -7,7 +7,7 @@
   each template with the CLI, npm-install, typecheck and build it; the
   sdk leg installs react/vue/jsdom (`--no-save`) so the render tests
   run instead of skipping, and fails if they skip. All five legs pass
-  locally (2026-12-21); workflow pending its first green CI run.
+  locally and in CI (Frontend run #1 green 2026-12-21, 50798652370).
   `node_modules/` and the JS workspace lockfile are now gitignored.
 
 ## 0.15.0-alpha — Advanced features batch

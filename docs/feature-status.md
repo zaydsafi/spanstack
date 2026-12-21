@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: advanced-features pass (2026-12-21), version 0.15.0-alpha. CI green on private GitHub repo (Python + Rust workflows); Frontend workflow added 2026-12-21, pending first green run.
+Last updated: advanced-features pass (2026-12-21), version 0.15.0-alpha. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -123,7 +123,7 @@ floor division, not a comment. No language performance claims.
 | Websockets: `@app.websocket` routes, auth hook, rooms/broadcast Hub, ASGI scope handling, RFC 6455 in stdlib dev server (real-socket tested); SSE `SSEResponse` + heartbeat | IMPLEMENTED, TESTED (dev-proxy websocket relay NOT implemented — closes 1011) |
 | OpenAPI 3.1 from routes + validation schemas, `/openapi.json` + `/docs`, typed TypeScript client generation, `app.api_version()` | IMPLEMENTED, TESTED |
 | `spanstack-frontend` Python: adapter registry + detection, compatibility matrix, static/SPA serving (cache headers, traversal protection), ASGI dev proxy (HTTP), `spanstack.toml` frontend config | IMPLEMENTED, TESTED |
-| Frontend adapters React / Next.js / Vue / Nuxt / Vanilla: SDKs + generator templates | **TESTED-BUILT** 2026-12-21: generated React 19.3.1/Vite 8.4.5, Vue 3.5.48, Next 16.5.3, Nuxt 4.7.1 apps npm-installed, typechecked, built and HTTP-200 smoke-served; Frontend CI workflow (matrix react/vue/next/nuxt/sdk, `scripts/ci-frontend.sh`) added 2026-12-21, all legs pass locally, pending first green CI run |
+| Frontend adapters React / Next.js / Vue / Nuxt / Vanilla: SDKs + generator templates | **TESTED-BUILT** 2026-12-21: generated React 19.3.1/Vite 8.4.5, Vue 3.5.48, Next 16.5.3, Nuxt 4.7.1 apps npm-installed, typechecked, built and HTTP-200 smoke-served; Frontend CI workflow (matrix react/vue/next/nuxt/sdk, `scripts/ci-frontend.sh`) added 2026-12-21, all legs pass locally and in CI (Frontend run #1 green 2026-12-21) |
 | Frontend adapters Angular/Svelte/SvelteKit/Solid/Astro/Remix/Qwik/HTMX/Alpine/Stimulus/jQuery/WebComponents/Ember/Preact/Lit/Marko/Fresh/Analog/Redwood/Gatsby/TanStack | PLANNED (registry entries only) |
 | JS SDKs `@spanstack/client` (envelope, refresh-on-401 single-flight, idempotent retry, timeout, typed errors incl. 422 fields, upload, websocket/SSE, forms, query cache), `@spanstack/auth` (state store, session restore), zero-dependency ESM + `.d.ts` | IMPLEMENTED, TESTED (`node --test`, mock fetch/websocket) |
 | `@spanstack/react` hooks / `@spanstack/vue` composables / `@spanstack/next` helpers+guard / `@spanstack/nuxt` thin layer | IMPLEMENTED, TESTED incl. real React/Vue render tests (jsdom; committed tests skip when frameworks absent, proven in scratch 2026-12-21) |
@@ -144,7 +144,7 @@ websocket Hub are per-process/in-memory; mailers are console/file/memory
 no permessage-deflate; upload progress is XHR-only in the JS client;
 Next.js guard checks cookie presence, not validity; frontend templates
 were npm-built in a 2026-12-21 hardening pass; a Frontend CI workflow
-now builds them per push/PR (added 2026-12-21, pending first green
+now builds them per push/PR (added 2026-12-21, first run green
 run), so future framework majors get re-verified by CI.
 TypeScript pinned 6.0.3 (vue-tsc/@volar do not support TS 7 yet).
 

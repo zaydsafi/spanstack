@@ -8,10 +8,9 @@ or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md)
 - Trademark attorney search still required; Spanstack was
   availability-checked on PyPI/npm/GitHub/.dev/.io 2026-12-21, which is
   not clearance. Names not yet secured/registered.
-- CI is green on the private GitHub repo (Python + Rust, 2026-12-21).
+- CI is green on the private GitHub repo (Python + Rust + Frontend, 2026-12-21).
   A Frontend workflow (react/vue/next/nuxt template builds + JS SDK
-  tests) was added 2026-12-21 and passes locally on all five legs, but
-  is **pending its first green CI run**; visual-codegen npm builds and
+  tests) was added 2026-12-21 and passes locally and in CI on all five legs (Frontend run #1 green 2026-12-21); visual-codegen npm builds and
   live-DB tests are still not in CI.
 - MIT license is a placeholder choice.
 - No hosted registry/marketplace, docs site, or deployment exists.
@@ -25,7 +24,7 @@ or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md)
   contract tests, **live-not-verified** (no keys); local provider is
   deterministic offline, not a real model.
 - React/Next/Vue/Nuxt templates npm-installed/typechecked/built/
-  smoke-served 2026-12-21 (current majors; Frontend CI workflow added, pending first green run). Visual codegen
+  smoke-served 2026-12-21 (current majors; Frontend CI green 2026-12-21 (run 50798652370, all 5 legs)). Visual codegen
   for React/Next/Vue/Nuxt/Angular/Svelte compile+typecheck-verified;
   generated-app browser runtime unverified.
 - Studio frontend tsc+vite build verified 2026-12-21; Tauri desktop

@@ -26,7 +26,7 @@ built and HTTP-smoke-served in a 2026-12-21 hardening pass (React
 `scripts/ci-frontend.sh`) now generates each template, npm-installs,
 typechecks and builds it, and runs the JS SDK suite with
 react/vue/jsdom installed so the render tests really run — workflow
-added 2026-12-21, **pending its first green run** (all five legs pass
+added 2026-12-21, **first run green** (run 50798652370; all five legs pass
 locally). React hooks/Vue composables have real render tests (jsdom)
 that skip when frameworks are absent locally.
 
@@ -34,9 +34,9 @@ that skip when frameworks are absent locally.
 | --- | --- | --- |
 | Vanilla (no framework) | SDK (`@spanstack/client` + `@spanstack/auth`) + generator template + zero-install example | SDK cores node-tested; example backend contract-tested via TestClient; browser UI manual |
 | React | SDK (`@spanstack/react`) + generator template + example | TESTED-BUILT 2026-12-21; hook render tests pass with React+jsdom installed |
-| Next.js | SDK (`@spanstack/next`) + generator template | TESTED-BUILT 2026-12-21 (Next 16 build + start smoke); Frontend CI workflow added, pending first green run |
+| Next.js | SDK (`@spanstack/next`) + generator template | TESTED-BUILT 2026-12-21 (Next 16 build + start smoke); Frontend CI green 2026-12-21 (run 50798652370, all 5 legs) |
 | Vue 3 | SDK (`@spanstack/vue`) + generator template + example | TESTED-BUILT 2026-12-21; composable render tests pass with Vue+jsdom |
-| Nuxt | SDK (`@spanstack/nuxt`) + generator template | TESTED-BUILT 2026-12-21 (Nuxt 4 build+typecheck+preview smoke); Frontend CI workflow added, pending first green run |
+| Nuxt | SDK (`@spanstack/nuxt`) + generator template | TESTED-BUILT 2026-12-21 (Nuxt 4 build+typecheck+preview smoke); Frontend CI green 2026-12-21 (run 50798652370, all 5 legs) |
 | Angular | PLANNED (adapter registry only) | — |
 | Svelte | PLANNED (adapter registry only) | — |
 | SvelteKit | PLANNED (adapter registry only) | — |

@@ -50,7 +50,7 @@ AI, development tools and infrastructure into one extensible ecosystem:
 > tested; PostgreSQL was **live-tested 2026-12-21** (real 16.2,
 > local socket), MySQL dialect SQL-tested, live-unverified.
 > React/Next.js/Vue/Nuxt templates were npm-installed, typechecked,
-> built and smoke-served 2026-12-21 (Frontend CI workflow added, pending first green run); other
+> built and smoke-served 2026-12-21 (Frontend CI green 2026-12-21 (run 50798652370, all 5 legs)); other
 > frameworks in the brief are PLANNED registry entries — see the
 > compatibility matrix in [docs/frontend.md](docs/frontend.md), and an
 > AI ecosystem (`spanstack-ai`: provider adapters for OpenAI/Anthropic/
@@ -515,8 +515,7 @@ CI lives in `.github/workflows/`: Python and Rust workflows are green
 on the private GitHub repo; the Frontend workflow (matrix
 react/vue/next/nuxt/sdk via `scripts/ci-frontend.sh` — generate,
 npm install, typecheck, build; SDK leg runs the node suite with render
-tests un-skipped) was added 2026-12-21 and is pending its first green
-run.
+tests un-skipped) was added 2026-12-21; first run green (50798652370, all 5 legs).
 
 ## Brand
 
