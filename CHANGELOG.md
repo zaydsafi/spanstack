@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Frontend CI: `.github/workflows/frontend.yml` (matrix
+  react/vue/next/nuxt/sdk, node 24) + `scripts/ci-frontend.sh` generate
+  each template with the CLI, npm-install, typecheck and build it; the
+  sdk leg installs react/vue/jsdom (`--no-save`) so the render tests
+  run instead of skipping, and fails if they skip. All five legs pass
+  locally (2026-12-21); workflow pending its first green CI run.
+  `node_modules/` and the JS workspace lockfile are now gitignored.
+
 ## 0.15.0-alpha — Advanced features batch
 
 Nine new packages (31 total), stdlib-first, honest labels; still alpha,

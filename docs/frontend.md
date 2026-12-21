@@ -21,17 +21,22 @@ node tests (`node --test packages/spanstack-frontend/js/tests/*.test.js`);
 Generated React/Next/Vue/Nuxt apps were npm-installed, typechecked,
 built and HTTP-smoke-served in a 2026-12-21 hardening pass (React
 19.3.1/Vite 8.4.5, Vue 3.5.48, Next 16.5.3, Nuxt 4.7.1, TypeScript
-6.0.3 — TS 7 blocked by vue-tsc/@volar). They are still **not** built
-in CI (no npm installs there). React hooks/Vue composables have real
-render tests (jsdom) that skip when frameworks are absent.
+6.0.3 — TS 7 blocked by vue-tsc/@volar). A Frontend CI workflow
+(`.github/workflows/frontend.yml`, matrix react/vue/next/nuxt/sdk via
+`scripts/ci-frontend.sh`) now generates each template, npm-installs,
+typechecks and builds it, and runs the JS SDK suite with
+react/vue/jsdom installed so the render tests really run — workflow
+added 2026-12-21, **pending its first green run** (all five legs pass
+locally). React hooks/Vue composables have real render tests (jsdom)
+that skip when frameworks are absent locally.
 
 | Framework | Support | Tested level |
 | --- | --- | --- |
 | Vanilla (no framework) | SDK (`@spanstack/client` + `@spanstack/auth`) + generator template + zero-install example | SDK cores node-tested; example backend contract-tested via TestClient; browser UI manual |
 | React | SDK (`@spanstack/react`) + generator template + example | TESTED-BUILT 2026-12-21; hook render tests pass with React+jsdom installed |
-| Next.js | SDK (`@spanstack/next`) + generator template | TESTED-BUILT 2026-12-21 (Next 16 build + start smoke); not in CI |
+| Next.js | SDK (`@spanstack/next`) + generator template | TESTED-BUILT 2026-12-21 (Next 16 build + start smoke); Frontend CI workflow added, pending first green run |
 | Vue 3 | SDK (`@spanstack/vue`) + generator template + example | TESTED-BUILT 2026-12-21; composable render tests pass with Vue+jsdom |
-| Nuxt | SDK (`@spanstack/nuxt`) + generator template | TESTED-BUILT 2026-12-21 (Nuxt 4 build+typecheck+preview smoke); not in CI |
+| Nuxt | SDK (`@spanstack/nuxt`) + generator template | TESTED-BUILT 2026-12-21 (Nuxt 4 build+typecheck+preview smoke); Frontend CI workflow added, pending first green run |
 | Angular | PLANNED (adapter registry only) | — |
 | Svelte | PLANNED (adapter registry only) | — |
 | SvelteKit | PLANNED (adapter registry only) | — |
@@ -353,5 +358,7 @@ from the same document — a complement to, not a replacement for,
 | `examples/fullstack-react` | Vite React 18 + `@spanstack/react`, `/api` proxy to `spanstack dev` |
 | `examples/fullstack-vue` | Vite Vue 3.5 + `@spanstack/vue`, composition API, `/api` proxy |
 
-React/Vue examples are templates: not built in CI, run them locally with
-`npm install && npm run dev` next to `spanstack dev`.
+React/Vue examples are templates (the generator templates are built by
+the Frontend CI workflow; the examples themselves are not separately
+npm-built). Run them locally with `npm install && npm run dev` next to
+`spanstack dev`.
