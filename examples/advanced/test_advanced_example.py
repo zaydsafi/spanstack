@@ -1,13 +1,14 @@
 import importlib.util
 from pathlib import Path
 
+from spanstack_http import TestClient
+
 _spec = importlib.util.spec_from_file_location(
     "advanced_example_app", Path(__file__).parent / "main.py"
 )
 _module = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_module)
 app, application = _module.app, _module.application
-from spanstack_http import TestClient
 
 
 def test_graphql_query_and_mutation():
