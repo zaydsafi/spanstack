@@ -62,6 +62,10 @@ def test_vanilla_vendor_copies_sdk_when_available(tmp_path):
     root = create_frontend("plain", tmp_path, framework="vanilla")
     index = (root / "index.html").read_text()
     assert "importmap" in index
+    # Global-first: English default, switcher with RTL handling.
+    assert '<html lang="en" dir="ltr">' in index
+    assert 'id="locale-switcher"' in index
+    assert "'rtl'" in index
     # In the framework repo the SDK sources are found and vendored.
     assert (root / "vendor" / "spanstack-client" / "src" / "index.js").exists()
     assert (root / "vendor" / "spanstack-auth" / "src" / "index.js").exists()

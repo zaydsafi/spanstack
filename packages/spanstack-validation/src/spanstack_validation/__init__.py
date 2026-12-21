@@ -1,4 +1,5 @@
-# Spanstack validation: schemas, fields, localized messages (en/fa/ps).
+# Spanstack validation: schemas, fields, localized messages
+# (en/es/fr/de/pt/ru/ar/ur/hi/zh/ja/tr/fa/ps).
 from spanstack_validation.core import (
     Any,
     Boolean,
@@ -17,9 +18,9 @@ from spanstack_validation.core import (
     validate_async,
     validate_request,
 )
-from spanstack_validation.messages import SUPPORTED_LOCALES
+from spanstack_validation.messages import SUPPORTED_LOCALES, messages_for, resolve_locale
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 # Field-suffix aliases for readers who prefer explicit names.
 StringField = String
@@ -59,6 +60,8 @@ __all__ = [
     "UrlField",
     "ValidationError",
     "__version__",
+    "messages_for",
+    "resolve_locale",
     "validate",
     "validate_async",
     "validate_request",

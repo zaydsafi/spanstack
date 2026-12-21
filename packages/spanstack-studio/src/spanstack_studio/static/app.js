@@ -3,6 +3,7 @@ import {
   escapeHtml, flattenTree, fuzzyFilter, highlight, languageForPath,
   lineColAt, offsetOfLine, stripAnsi,
 } from "./lib.js";
+import { DEFAULT_LOCALE, applyLocale } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.search).get("token") || "";
@@ -544,12 +545,16 @@ $("dbg-pause").addEventListener("click", () => debugSend("pause"));
 $("dbg-stop").addEventListener("click", () => debugSend("stop"));
 $("dbg-eval").addEventListener("click", () =>
   debugSend("evaluate", { expr: $("dbg-expr").value }));
+$("locale-switcher").addEventListener("change", (ev) => applyLocale(ev.target.value));
+applyLocale(DEFAULT_LOCALE); // global default: English, dir=ltr
 $("btn-settings-save").addEventListener("click", async () => {
-  const settings = { theme: $("set-theme").value, fontSize: Number($("set-font").value) };
+  const settings = { theme: $("set-theme").value, fontSize: Number($("set-font").value),
+    locale: $("locale-switcher").value };
   await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings }) });
   applySettings(settings); note("settings saved");
 });
 function applySettings(settings) {
+  applyLocale(settings.locale || DEFAULT_LOCALE);
   if (settings.theme) { document.documentElement.dataset.theme = settings.theme; $("set-theme").value = settings.theme; }
   if (settings.fontSize) {
     document.documentElement.style.setProperty("--editor-font", `${settings.fontSize}px`);

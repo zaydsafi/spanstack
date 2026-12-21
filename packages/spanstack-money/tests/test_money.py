@@ -20,6 +20,7 @@ from spanstack_money import (
     is_known_currency,
     list_currencies,
     register_currency,
+    supported_locales,
 )
 
 
@@ -181,7 +182,7 @@ def test_format_fa_ps_digit_shaping():
 
 def test_format_bad_locale():
     with pytest.raises(InvalidMoneyError):
-        format_money(Money("1", "USD"), locale="de")
+        format_money(Money("1", "USD"), locale="xx")
 
 
 def test_static_provider_and_convert():
@@ -217,3 +218,110 @@ def test_json_round_trip():
 def test_str_repr():
     assert str(Money("12.3", "USD")) == "12.30 USD"
     assert repr(Money("12.30", "USD")) == "Money('12.30', 'USD')"
+
+
+def test_registry_is_global_major_currencies():
+    currencies = list_currencies()
+    # 67 built-ins; >= because test_register_custom_currency adds XTS.
+    assert len(currencies) >= 40
+    codes = {c.code for c in currencies}
+    assert {
+        "AFN",
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "CNY",
+        "CHF",
+        "CAD",
+        "AUD",
+        "NZD",
+        "HKD",
+        "SGD",
+        "KRW",
+        "INR",
+        "BRL",
+        "MXN",
+        "ZAR",
+        "NGN",
+        "RUB",
+        "PLN",
+        "SEK",
+        "TRY",
+        "AED",
+        "SAR",
+        "THB",
+        "IDR",
+        "PHP",
+    } <= codes
+    # Every built-in has a symbol and ISO-style minor units.
+    assert all(c.symbol and 0 <= c.minor_units <= 3 for c in currencies)
+
+
+def test_currency_decimal_places():
+    for code in ("JPY", "KRW", "VND", "CLP", "ISK", "IRR"):
+        assert get_currency(code).minor_units == 0, code
+    for code in ("KWD", "BHD", "OMR", "JOD", "IQD"):
+        assert get_currency(code).minor_units == 3, code
+    assert get_currency("AFN").minor_units == 2
+    assert Money("12345.6", "KRW").quantize() == Money("12346", "KRW")
+    assert Money.from_minor(1234567, "BHD") == Money("1234.567", "BHD")
+    assert format_money(Money("1234.567", "KWD"), show_code=True) == "1,234.567 KWD"
+
+
+def test_supported_locales_are_the_14():
+    assert supported_locales() == [
+        "ar",
+        "de",
+        "en",
+        "es",
+        "fa",
+        "fr",
+        "hi",
+        "ja",
+        "ps",
+        "pt",
+        "ru",
+        "tr",
+        "ur",
+        "zh",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("locale", "expected"),
+    [
+        ("en", "$1,234,567.89"),
+        ("es", "1.234.567,89 $"),
+        ("fr", "1\u202f234\u202f567,89 $"),
+        ("de", "1.234.567,89 $"),
+        ("pt", "$1.234.567,89"),
+        ("ru", "1\u00a0234\u00a0567,89 $"),
+        ("ar", "١٬٢٣٤٬٥٦٧٫٨٩ $"),
+        ("ur", "۱۲٬۳۴٬۵۶۷٫۸۹ $"),  # lakh grouping
+        ("hi", "$12,34,567.89"),  # lakh grouping, Latin digits
+        ("zh", "$1,234,567.89"),
+        ("ja", "$1,234,567.89"),
+        ("tr", "$1.234.567,89"),
+        ("fa", "۱٬۲۳۴٬۵۶۷٫۸۹ $"),
+        ("ps", "۱٬۲۳۴٬۵۶۷٫۸۹ $"),
+    ],
+)
+def test_format_all_locales(locale, expected):
+    assert format_money(Money("1234567.89", "USD"), locale=locale) == expected
+
+
+def test_format_locale_currency_pairs():
+    assert format_money(Money("1234.5", "EUR"), locale="de") == "1.234,50 €"
+    assert format_money(Money("1234.5", "EUR"), locale="es") == "1.234,50 €"
+    assert format_money(Money("1234.5", "EUR"), locale="fr") == "1\u202f234,50 €"
+    assert format_money(Money("1234.5", "BRL"), locale="pt") == "R$ 1.234,50"
+    assert format_money(Money("1234.5", "TRY"), locale="tr") == "₺1.234,50"
+    assert format_money(Money("1234567.89", "INR"), locale="hi") == "₹12,34,567.89"
+    assert format_money(Money("12345", "JPY"), locale="ja") == "¥12,345"
+    assert format_money(Money("1234.5", "CNY"), locale="zh") == "¥1,234.50"
+    assert format_money(Money("1234.5", "AFN"), locale="ar") == "١٬٢٣٤٫٥٠ ؋"
+    assert format_money(Money("-1234.5", "EUR"), locale="de") == "-1.234,50 €"
+    # Region subtags fall back to the base language; show_code stays last.
+    assert format_money(Money("1234.5", "EUR"), locale="de-DE") == "1.234,50 €"
+    assert format_money(Money("1234.5", "EUR"), locale="de", show_code=True) == "1.234,50 EUR"

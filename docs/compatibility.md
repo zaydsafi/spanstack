@@ -91,7 +91,7 @@ is never stronger than its evidence column.
 | Storage local disk (spanstack-storage) | TESTED | 0.15 local tests incl. signed URLs |  |
 | Storage S3-compatible | TESTED-MOCK | 0.15 SigV4 recomputed + mock transport | no live bucket |
 | Search FTS5 (spanstack-search) | TESTED | 0.15 live SQLite FTS5 + LIKE fallback | term-AND/prefix only |
-| i18n en/fa/ps (spanstack-i18n) | TESTED | 0.15 catalog/negotiation/format tests | Gregorian only |
+| i18n 14 locales (spanstack-i18n) | TESTED | 0.19 catalog/negotiation/plural/format tests | Gregorian only; starter translations |
 | Image (spanstack-image) | SUBSET | 0.15 PNG-subset/EXIF/dimension tests | Pillow adapter TESTED-MOCK |
 | API toolkit (spanstack-api) | TESTED | 0.15 middleware/health tests | idempotency store process-local |
 | CLI make:* generators | TESTED | 0.15 generate+compile tests |  |

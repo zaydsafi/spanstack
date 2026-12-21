@@ -255,10 +255,10 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
     ),
     _row(
         "Advanced",
-        "i18n en/fa/ps (spanstack-i18n)",
+        "i18n 14 locales (spanstack-i18n)",
         "TESTED",
-        "0.15 catalog/negotiation/format tests",
-        "Gregorian only",
+        "0.19 catalog/negotiation/plural/format tests",
+        "Gregorian only; starter translations",
     ),
     _row(
         "Advanced",

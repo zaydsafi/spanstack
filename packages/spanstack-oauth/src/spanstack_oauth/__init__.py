@@ -40,7 +40,7 @@ from spanstack_oauth.linking import (
     link_or_create_user,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "AccountLinkConflictError",

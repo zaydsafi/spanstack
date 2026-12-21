@@ -558,7 +558,7 @@ function renderCanvas() {
   $("visual-canvas").srcdoc = renderDocument(page(), S.project.theme, {
     breakpoint: S.breakpoint, preview: S.preview, selectedId: S.selectedId,
     catalog: catalogMap(), customComponents: S.project.components || [],
-    scrollY: S.scrollY,
+    scrollY: S.scrollY, locale: S.project.locale || "en",
   });
   layoutCanvas();
 }

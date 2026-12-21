@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-booking"
-version = "0.18.0a0"
+version = "0.19.0a0"
 description = "Spanstack Booking: resources, availability windows, slot generation, appointments with conflict detection, cancellation policy and reminders"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -20,7 +20,7 @@ from spanstack_social.core import (
     parse_mentions,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "BlockedError",

@@ -1,6 +1,6 @@
 # ML-lite (`spanstack-ml`)
 
-Status: **TESTED vs known values (classical ML only, dense, small lexicons)** (0.18.0-alpha). Package README is the source; mirrored here.
+Status: **TESTED vs known values (classical ML only, dense, small lexicons)** (0.19.0-alpha). Package README is the source; mirrored here.
 
 Classical machine learning for Spanstack. Pure Python, stdlib-only —
 no numpy, no scikit-learn, no neural networks.
@@ -22,8 +22,8 @@ clf.predict(["great story"])              # ['pos']
 clf.predict_proba(["great story"])        # rows sum to 1.0
 
 SentimentScorer().score("not bad")                       # positive
-SentimentScorer(lang="fa").score("این فیلم خیلی خوب است")  # positive
-SentimentScorer(lang="ps").score("دا ډېر ښه دی")            # positive
+SentimentScorer(lang="es").score("esta película es muy buena")  # positive
+SentimentScorer(lang="ar").score("هذا الفيلم جيد جدا")           # positive
 
 knn = KNeighborsClassifier(k=3).fit(X_train, y_train)
 reg = LinearRegression().fit(X, y)        # or method="gradient"
@@ -42,8 +42,9 @@ accuracy_score(y_test, clf.predict(X_test))
   `min_df` (count or fraction), `max_features`, `stop_words`.
   `MultinomialNB(alpha=1.0)` over count matrices + the
   `NaiveBayesTextClassifier` raw-text pipeline.
-- **Sentiment**: small hand-written lexicons for English, Dari/Persian
-  (`fa`) and Pashto (`ps`), merged under `lang="auto"`. Negation flips a
+- **Sentiment**: small hand-written starter lexicons for `en es fr de
+  ar fa ps` (draft, not native-reviewed), merged under `lang="auto"`.
+  Negation flips a
   sentiment word within a 3-token window (fa/ps postposed negation like
   خوب نیست / ښه نه دی included); intensifiers (very / خیلی / ډېر) scale by
   1.5. Score is VADER-style normalized to (-1, 1) with

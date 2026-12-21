@@ -419,6 +419,7 @@ export function normalizeProject(payload) {
   return {
     schemaVersion: p.schemaVersion || 1,
     id: p.id || null,
+    locale: normalizeLocale(p.locale),
     name: p.name || "Untitled project",
     theme: {
       name: p.theme?.name || "Spanstack",
@@ -467,11 +468,22 @@ export function defaultTheme() {
 }
 
 /** Client-side project used for local mode / when create returns no body. */
-export function blankProject(name = "Untitled project", template = "blank") {
+export const DEFAULT_LOCALE = "en";
+export const SUPPORTED_LOCALES = ["en", "es", "ar", "fa", "ps"];
+const RTL_LOCALES = new Set(["ar", "fa", "ps", "ur", "he", "yi", "dv", "ckb", "sd", "ug"]);
+export function normalizeLocale(locale) {
+  const base = String(locale || "").trim().toLowerCase().replace(/_/g, "-").split("-")[0];
+  return SUPPORTED_LOCALES.includes(base) ? base : DEFAULT_LOCALE;
+}
+export function directionFor(locale) {
+  return RTL_LOCALES.has(normalizeLocale(locale)) ? "rtl" : "ltr";
+}
+
+export function blankProject(name = "Untitled project", template = "blank", locale = DEFAULT_LOCALE) {
   const page = blankPage();
   if (template === "landing") page.root = landingRoot();
   return {
-    schemaVersion: 1, id: null, name,
+    schemaVersion: 1, id: null, name, locale: normalizeLocale(locale),
     theme: defaultTheme(), pages: [page], components: [], assets: [],
   };
 }
@@ -747,7 +759,8 @@ export function renderDocument(page, theme, ctx = {}) {
       /dark/i.test(theme?.name || ""));
   const body = renderNodeHtml(page?.root, ctx);
   const scroll = Number(ctx.scrollY) > 0 ? Math.floor(Number(ctx.scrollY)) : 0;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">` +
+  const locale = normalizeLocale(ctx.locale);
+  return `<!DOCTYPE html><html lang="${locale}" dir="${directionFor(locale)}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<style>:root{${vars}}${CANVAS_BASE_CSS}` +
     `body{background:var(--ss-colors-background,${dark ? "#101426" : "#F8FAFC"});` +

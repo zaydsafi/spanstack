@@ -19,6 +19,10 @@ before any public launch.
 Spanstack is a universal full-stack development platform designed to connect
 programming languages, backend systems, frontend technologies, databases,
 AI, development tools and infrastructure into one extensible ecosystem.
+It is a **global framework, built for developers everywhere**: worldwide
+languages (14 bundled locales, RTL + LTR), currencies, and timezones,
+with English as the default locale and Pashto/Dari among the supported
+locales — not the headline. See [global.md](global.md).
 
 - **Mission:** simplify and unify modern software development through one
   powerful, modular and extensible ecosystem.

@@ -275,7 +275,7 @@ def _react_files(
             "});\n"
         ),
         "index.html": (
-            '<!doctype html>\n<html lang="en">\n  <head>\n'
+            '<!doctype html>\n<html lang="en" dir="ltr">\n  <head>\n'
             '    <meta charset="UTF-8" />\n'
             '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
             f"    <title>{name} — Spanstack</title>\n  </head>\n  <body>\n"
@@ -406,7 +406,7 @@ def _vue_files(name: str, typescript: bool, sdk_path: str, styling: str = "none"
             "});\n"
         ),
         "index.html": (
-            '<!doctype html>\n<html lang="en">\n  <head>\n'
+            '<!doctype html>\n<html lang="en" dir="ltr">\n  <head>\n'
             '    <meta charset="UTF-8" />\n'
             '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'
             f"    <title>{name} — Spanstack</title>\n  </head>\n  <body>\n"
@@ -560,7 +560,7 @@ def _next_files(
             + (": { children: ReactNode }" if typescript else "")
             + ") {\n"
             "  return (\n"
-            '    <html lang="en">\n'
+            '    <html lang="en" dir="ltr">\n'
             "      <body>{children}</body>\n"
             "    </html>\n"
             "  );\n"
@@ -819,7 +819,7 @@ def _vanilla_files(name: str, sdk_path: str, vendor: bool, styling: str = "none"
             dependencies=_sdk_deps(sdk_path, "client", "auth"),
         ),
         "index.html": f"""<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -832,7 +832,29 @@ def _vanilla_files(name: str, sdk_path: str, vendor: bool, styling: str = "none"
   <body>
     <main class="{cls["shell"]}">
       <h1 class="{cls["title"]}">Spanstack</h1>
-      <p>Build Anything. Connect Everything.</p>
+      <p id="tagline">Build Anything. Connect Everything.</p>
+      <label>Language
+        <select id="locale-switcher">
+          <option value="en" selected>English</option>
+          <option value="es">Español</option>
+          <option value="ar">العربية</option>
+          <option value="fa">فارسی</option>
+        </select>
+      </label>
+      <script>
+        const taglines = {{
+          en: 'Build Anything. Connect Everything.',
+          es: 'Construye cualquier cosa. Conecta todo.',
+          ar: 'ابنِ أي شيء. صِل كل شيء.',
+          fa: 'هر چیزی بسازید. همه چیز را متصل کنید.',
+        }};
+        document.querySelector('#locale-switcher').addEventListener('change', (e) => {{
+          const locale = e.target.value;
+          document.documentElement.lang = locale;
+          document.documentElement.dir = ['ar','fa'].includes(locale) ? 'rtl' : 'ltr';
+          document.querySelector('#tagline').textContent = taglines[locale];
+        }});
+      </script>
       <section id="signed-in" class="{cls["card"]}" hidden>
         <p>Signed in as <span id="user-email"></span></p>
         <ul id="posts"></ul>

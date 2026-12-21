@@ -261,8 +261,10 @@ def test_localized_messages_fa_and_ps():
     too_short = Schema(fields).errors({"name": "ab"}, locale="fa")
     assert "3" in too_short["name"][0]
     assert too_short["name"][0] != Schema(fields).errors({"name": "ab"})["name"][0]
+    # German is supported; a truly unknown locale still raises.
+    assert "erforderlich" in Schema(fields, locale="de").errors({})["name"][0]
     with pytest.raises(ValueError):
-        Schema(fields, locale="de")
+        Schema(fields, locale="xx")
 
 
 def test_module_level_validate_and_any():

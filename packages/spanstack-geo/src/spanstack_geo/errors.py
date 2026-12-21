@@ -19,3 +19,7 @@ class GeoJSONError(GeoError, ValueError):
 
 class GeoStoreError(GeoError):
     """SQLite point-store failure (duplicate id, unknown id, ...)."""
+
+
+class UnknownCountryError(GeoError, ValueError):
+    """Country code/name is not in the embedded reference subset."""

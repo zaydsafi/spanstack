@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-i18n"
-version = "0.18.0a0"
-description = "Spanstack i18n: translator with plurals, Accept-Language negotiation, en/fa/ps number/date/currency formatting"
+version = "0.19.0a0"
+description = "Spanstack i18n: translator with CLDR plurals, Accept-Language negotiation, number/date/currency formatting for 14 locales"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 # Stdlib-only by design.

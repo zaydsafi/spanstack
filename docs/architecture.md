@@ -23,7 +23,7 @@ spanstack/
 │   ├── spanstack-core/      Application, lifecycle, config/profiles, DI, providers, context
 │   ├── spanstack-http/      ASGI Request/Response, uploads, middleware suite, test client
 │   ├── spanstack-routing/   Routing, groups, controllers/resources, binders, 404/405
-│   ├── spanstack-validation/ Schema validation, en/fa/ps messages, JSON-Schema export
+│   ├── spanstack-validation/ Schema validation, 14-locale messages, JSON-Schema export
 │   ├── spanstack-templates/ Autoescaping template engine, loaders, cache
 │   ├── spanstack-database/  Connections/pooling, dialects, query + schema builders,
 │   │                     transactions, migrations, seeders/factories

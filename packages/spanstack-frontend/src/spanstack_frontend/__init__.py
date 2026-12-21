@@ -23,6 +23,19 @@ from spanstack_frontend.config import (
     load_spanstack_toml,
     write_frontend_config,
 )
+from spanstack_frontend.locale import (
+    DEFAULT_LOCALE,
+    LOCALE_LABELS,
+    RTL_LOCALES,
+    SAMPLE_MESSAGES,
+    SUPPORTED_LOCALES,
+    direction_for,
+    html_attrs,
+    is_rtl,
+    language_switcher_html,
+    normalize_locale,
+    resolve_locale,
+)
 from spanstack_frontend.proxy import DevProxy, dev_proxy
 from spanstack_frontend.static import cache_control_for, mount_frontend, resolve_static_file
 from spanstack_frontend.styling import (
@@ -37,10 +50,21 @@ from spanstack_frontend.styling import (
     remove_styling,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "ADAPTERS",
+    "DEFAULT_LOCALE",
+    "LOCALE_LABELS",
+    "RTL_LOCALES",
+    "SAMPLE_MESSAGES",
+    "SUPPORTED_LOCALES",
+    "direction_for",
+    "html_attrs",
+    "is_rtl",
+    "language_switcher_html",
+    "normalize_locale",
+    "resolve_locale",
     "GENERATOR_FRAMEWORKS",
     "STYLING_OPTIONS",
     "Detection",

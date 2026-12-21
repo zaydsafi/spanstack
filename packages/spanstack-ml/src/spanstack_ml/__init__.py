@@ -1,7 +1,8 @@
 """Spanstack ML: classical machine learning in pure Python.
 
 TF-IDF / count vectorizers, multinomial naive Bayes text classification,
-en/fa/ps lexicon sentiment, kNN classification/regression, linear
+en/fa/ps/es/fr/de/ar lexicon sentiment (es/fr/de/ar are small starter
+drafts), kNN classification/regression, linear
 regression (normal equations or gradient descent), item-item cosine
 recommendations, a seeded train/test split and metrics.  Stdlib only,
 dense ``list[list[float]]`` matrices -- see the README for honest limits.
@@ -45,7 +46,7 @@ from spanstack_ml.text import (
     tokenize,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "LEXICONS",

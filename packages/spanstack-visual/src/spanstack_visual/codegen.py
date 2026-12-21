@@ -1440,7 +1440,7 @@ def _generate_html(project: dict, styling: str, report: dict) -> dict[str, str]:
         filename = "index.html" if page["route"] == "/" else f"{slug}.html"
         files[filename] = (
             "<!DOCTYPE html>\n"
-            '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            '<html lang="en" dir="ltr">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{escape_text(page['name'])} — {escape_text(project['name'])}</title>\n"
             '<link rel="stylesheet" href="styles.css">\n'
@@ -1552,7 +1552,7 @@ def _generate_react(
         files["app/layout.tsx"] = (
             'import "./globals.css";\nimport type { ReactNode } from "react";\n\n'
             "export default function RootLayout({ children }: { children: ReactNode }) {\n"
-            '  return (\n    <html lang="en">\n      <body>{children}</body>\n'
+            '  return (\n    <html lang="en" dir="ltr">\n      <body>{children}</body>\n'
             "    </html>\n  );\n}\n"
         )
         files["app/globals.css"] = _css_for(project, renderers, styling)

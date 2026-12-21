@@ -39,6 +39,18 @@ def test_web_ui_shell_and_assets(tmp_path):
         assert data_js.status_code == 200
         assert "/api/data/workbooks" in data_js.text
         assert "data.js" in app_js.text
+        # Globalization: English default, language switcher, rtl handling.
+        assert '<html lang="en" dir="ltr"' in index.text
+        assert 'id="locale-switcher"' in index.text
+        assert '<option value="en" selected>English</option>' in index.text
+        for loc in ("es", "ar", "fa", "ps"):
+            assert f'value="{loc}"' in index.text
+        i18n_js = http.get("/static/i18n.js")
+        assert i18n_js.status_code == 200
+        assert 'DEFAULT_LOCALE = "en"' in i18n_js.text
+        assert "documentElement" in i18n_js.text and '"rtl"' in i18n_js.text
+        assert "applyLocale(DEFAULT_LOCALE)" in app_js.text
+        assert "locale-switcher" in app_js.text
         lib = http.get("/static/lib.js")
         assert "highlight" in lib.text and "fuzzyFilter" in lib.text
         # Static traversal stays confined.

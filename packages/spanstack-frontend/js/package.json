@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/frontend-js",
-  "version": "0.18.0-alpha",
+  "version": "0.19.0-alpha",
   "private": true,
   "type": "module",
   "description": "Spanstack frontend JS SDKs (unpublished; use file: references).",
@@ -13,7 +13,8 @@
     "nuxt",
     "ai",
     "data",
-    "realtime"
+    "realtime",
+    "i18n"
   ],
   "scripts": {
     "test": "node --test tests/*.test.js"

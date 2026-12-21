@@ -26,7 +26,7 @@ from spanstack_lms.core import (
 )
 from spanstack_lms.store import SqliteLmsStore
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "AttemptsExhaustedError",

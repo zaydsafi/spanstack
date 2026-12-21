@@ -24,7 +24,7 @@ from spanstack_chat.core import (
     make_realtime_hook,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "ChatError",

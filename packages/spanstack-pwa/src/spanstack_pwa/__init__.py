@@ -36,7 +36,7 @@ from spanstack_pwa.service_worker import (
     register_service_worker_snippet,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "MAX_PAYLOAD_BYTES",

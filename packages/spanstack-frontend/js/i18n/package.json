@@ -1,0 +1,31 @@
+{
+  "name": "@spanstack/i18n",
+  "version": "0.19.0-alpha",
+  "description": "Locale helpers for Spanstack frontends: English default, easy switching, RTL (ar/fa/ps) lang/dir handling, language switcher.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "index.d.ts",
+    "README.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "spanstack",
+    "frontend",
+    "i18n",
+    "rtl"
+  ]
+}

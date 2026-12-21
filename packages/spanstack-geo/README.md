@@ -16,24 +16,23 @@ from spanstack_geo import (
     timezone_for,
 )
 
-kabul = Point(34.5328, 69.1655)
-herat = Point(34.3529, 62.2040)
-haversine_km(kabul, herat)  # ~639 km (spherical Earth)
-geohash_encode(kabul, precision=6)  # cell id; geohash_neighbors() for adjacency
-timezone_for(kabul)  # "Asia/Kabul" (coarse subset, see below)
+nyc = Point(40.7128, -74.0060)
+london = Point(51.5074, -0.1278)
+haversine_km(nyc, london)  # ~5570 km (spherical Earth)
+geohash_encode(nyc, precision=6)  # cell id; geohash_neighbors() for adjacency
+timezone_for(nyc)  # "America/New_York" (coarse subset, see below)
 timezone_for(Point(0, -25))  # None — mid-Atlantic, not guessed
 
 store = GeoStore("places.db")  # or ":memory:"
-store.add(kabul, name="Kabul")
-store.add(herat, name="Herat")
-store.within_radius(kabul, 700)  # [NearbyPoint(... distance_km=0), Herat...]
-store.nearest(kabul, k=1)
+store.add(nyc, name="New York")
+store.add(london, name="London")
+store.within_radius(nyc, 6000)  # [NearbyPoint(... distance_km=0), London...]
+store.nearest(nyc, k=1)
 
-feature_collection([point_feature(kabul, {"name": "Kabul"})])
+feature_collection([point_feature(nyc, {"name": "New York"})])
 point_in_polygon(
-    kabul,
-    [(34, 68), (34, 70), (35, 70), (35, 68)],
-    holes=[[(34.4, 69.0), (34.4, 69.3), (34.6, 69.3), (34.6, 69.0)]],
+    nyc,
+    [(40, -75), (40, -73), (41, -73), (41, -75)],
 )
 ```
 
@@ -60,10 +59,13 @@ point_in_polygon(
   refine, nearest-first) and `nearest(k)`. One-node scale; not a
   spatial index.
 - **Timezone subset — read this**: `timezone_for` uses a small embedded
-  table of lat/lon *boxes* for ~37 major regions/cities (incl.
-  `Asia/Kabul`), smallest box wins, unknown → `None`. Rectangles are
+  table of lat/lon *boxes* — 141 boxes / 140 IANA zones across
+  the Americas, Europe, Africa, Asia, and Oceania, smallest box wins, unknown → `None`. Rectangles are
   wrong near borders and coverage is partial; it is a convenience
   fallback, not a boundary database. For production, plug a real
   dataset (e.g. `timezonefinder`) in behind the `TimezoneLookup`
   protocol / `CoarseTimezoneLookup(regions=...)`. Returns IANA names;
   offsets/DST belong to `zoneinfo`.
+- **Countries**: `get_country("DE")` / `list_countries()` — 70-country
+  ISO reference subset (alpha-2/3, capital, currency, languages,
+  calling code). See docs/global.md.

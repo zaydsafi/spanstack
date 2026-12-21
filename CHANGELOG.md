@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.19.0-alpha — Global release
+
+Spanstack is a global framework, built for developers everywhere.
+English is the default locale; Pashto/Dari are supported among 14
+locales, not the headline. Docs: docs/global.md. Still alpha.
+
+- i18n + validation messages: 14 locales (en es fr de pt ru ar ur
+  hi zh ja tr fa ps), CLDR plurals, fallback chains, RTL detection,
+  completeness checker CLI. Starter/draft translations.
+- Money: 67 world currencies, 14-locale formatting.
+- Geo: 141 timezone boxes / 140 IANA zones, 70-country reference.
+- ML sentiment lexicons: es/fr/de/ar added (en/es/fr/de/ar/fa/ps).
+- Templates/Studio: en default, language switchers, dir=rtl
+  handling, `@spanstack/i18n` JS SDK.
+
 - Frontend CI: `.github/workflows/frontend.yml` (matrix
   react/vue/next/nuxt/sdk, node 24) + `scripts/ci-frontend.sh` generate
   each template with the CLI, npm-install, typecheck and build it; the

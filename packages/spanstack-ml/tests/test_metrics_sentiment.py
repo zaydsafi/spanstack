@@ -124,10 +124,59 @@ def test_sentiment_pashto():
     assert scorer.score("مننه، ډېره مهرباني").label == "positive"
 
 
+def test_sentiment_spanish_starter():
+    scorer = SentimentScorer(lang="es")
+    assert scorer.score("esta película es muy buena").label == "positive"
+    assert scorer.score("esta película es mala").label == "negative"
+    assert scorer.score("no es bueno").label == "negative"  # negation
+    assert scorer.score("no es malo").label == "positive"
+    assert scorer.score("muy bueno").raw == pytest.approx(1.5)  # intensifier
+    # Acute accents fold: accented and unaccented spellings both match.
+    assert scorer.score("es fantástico").label == "positive"
+    assert scorer.score("es fantastico").label == "positive"
+
+
+def test_sentiment_french_starter():
+    scorer = SentimentScorer(lang="fr")
+    assert scorer.score("ce film est très bon").label == "positive"
+    assert scorer.score("ce film est mauvais").label == "negative"
+    assert scorer.score("ce film n'est pas bon").label == "negative"  # negation
+    assert scorer.score("pas mauvais").label == "positive"
+    assert scorer.score("je n'aime pas ce film").label == "negative"
+    assert scorer.score("l'excellent film").label == "positive"  # elision
+    assert scorer.score("très bon").raw == pytest.approx(1.5)  # intensifier
+
+
+def test_sentiment_german_starter():
+    scorer = SentimentScorer(lang="de")
+    assert scorer.score("dieser Film ist sehr gut").label == "positive"
+    assert scorer.score("dieser Film ist schlecht").label == "negative"
+    assert scorer.score("das ist nicht gut").label == "negative"  # negation
+    assert scorer.score("nicht schlecht").label == "positive"
+    assert scorer.score("sehr gut").raw == pytest.approx(1.5)  # intensifier
+    # ß folds to ss, but umlauts stay distinct (schön != schon "already").
+    assert scorer.score("großartig").label == "positive"
+    assert scorer.score("grossartig").label == "positive"
+    assert scorer.score("er ist schon da").label == "neutral"
+
+
+def test_sentiment_arabic_starter():
+    scorer = SentimentScorer(lang="ar")
+    assert scorer.score("هذا الفيلم جيد").label == "positive"
+    assert scorer.score("هذا الفيلم سيئ").label == "negative"
+    assert scorer.score("هذا الفيلم ليس جيدا").label == "negative"  # negation
+    assert scorer.score("ليس سيئا").label == "positive"
+    assert scorer.score("لا أحب هذا").label == "negative"
+    # جدا follows the adjective in Arabic and still intensifies it.
+    assert scorer.score("جيد جدا").raw == pytest.approx(1.5)
+
+
 def test_sentiment_auto_merges_and_lang_restricts():
     assert sentiment_score("good خوب ښه").raw == pytest.approx(3.0)
+    assert sentiment_score("good bueno bon gut جيد").raw == pytest.approx(5.0)
     assert SentimentScorer(lang="fa").score("good").label == "neutral"
+    assert SentimentScorer(lang="es").score("good").label == "neutral"
     with pytest.raises(ValueError):
-        SentimentScorer(lang="de")
-    for lang in ("en", "fa", "ps"):
+        SentimentScorer(lang="xx")
+    for lang in ("en", "fa", "ps", "es", "fr", "de", "ar"):
         assert len(LEXICONS[lang]) >= 40

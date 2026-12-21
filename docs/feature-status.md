@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: advanced-features batch 4 (2026-12-21), version 0.18.0-alpha (61 Python packages). CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: Global release (2026-12-21), version 0.19.0-alpha (61 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -29,7 +29,7 @@ Last updated: advanced-features batch 4 (2026-12-21), version 0.18.0-alpha (61 P
 
 | Feature | Status |
 | --- | --- |
-| `spanstack-validation`: schemas/fields (string, integer, number, boolean, email, URL, date, list, nested), required/required_if, custom sync+async rules, structured errors with field paths, defaults, unknown-key modes, JSON-Schema export, `validate_request`, localized messages en/fa/ps | IMPLEMENTED, TESTED |
+| `spanstack-validation`: schemas/fields (string, integer, number, boolean, email, URL, date, list, nested), required/required_if, custom sync+async rules, structured errors with field paths, defaults, unknown-key modes, JSON-Schema export, `validate_request`, localized messages in 14 locales | IMPLEMENTED, TESTED |
 | `spanstack-templates`: `{{ }}`/`{% %}` engine — variables/dot/index access, HTML autoescaping (XSS-safe default, `\|safe`), filters, if/elif/else, for + loop vars, include, extends/block/super, comments, whitespace control, dict + directory loaders (traversal-safe), mtime cache, syntax errors with line numbers | IMPLEMENTED, TESTED |
 | Controllers (§5.4): class-based `Controller`, `@action` routes, resource controllers (index/store/show/update/destroy, only/except), `ApiController` JSON envelopes + pagination, route-model binding hooks | IMPLEMENTED, TESTED |
 | Middleware suite (ASGI): CORS (preflight/credentials), security headers (CSP/HSTS/…), rate limiting (429 + Retry-After), request logging + request IDs, gzip, signed-cookie sessions, CSRF double-submit, maintenance mode | IMPLEMENTED, TESTED |
@@ -381,7 +381,7 @@ fastest-framework claim is made (brief §4.4).
 | Mail (`spanstack-mail`): SMTP/array/log mailers, mailables/templates, queue hook, reset/verify emails | TESTED-MOCK (no live SMTP) |
 | Storage (`spanstack-storage`): local disk + signed URLs, S3-compatible SigV4/presigned, upload validation | TESTED local; TESTED-MOCK S3 |
 | Search (`spanstack-search`): SQLite FTS5 rank/highlight/filters + LIKE fallback, model hooks | TESTED (live SQLite) |
-| i18n (`spanstack-i18n`): catalogs, negotiation, plurals, number/date formatting, en/fa/ps | TESTED |
+| i18n (`spanstack-i18n`): catalogs, negotiation/fallback, CLDR plurals, RTL, number/date formatting, 14 locales | TESTED (starter translations) |
 | Image (`spanstack-image`): detect/dimensions, JPEG EXIF strip, PNG-subset resize/thumbnail, PPM/BMP, Pillow adapter | SUBSET, TESTED; Pillow TESTED-MOCK |
 | API toolkit (`spanstack-api`): versioning, idempotency, request-id/JSON log, health probes | TESTED |
 | CLI generators `make:*` (controller/model/migration/resource/policy/job/mail/notification/test, --dry-run) | TESTED (generated code compiles) |
@@ -397,7 +397,7 @@ fastest-framework claim is made (brief §4.4).
 | Payments (`spanstack-payments`): checkout sessions, plans/subscriptions, invoices, refunds, Stripe adapter, signed + idempotent webhooks | TESTED-MOCK (no real keys/charges; FakeGateway for local dev) |
 | Passkeys (`spanstack-passkeys`): WebAuthn ceremonies, challenge store, none + packed self-attestation, ES256/RS256, clone detection | SUBSET, TESTED with synthetic authenticator (no x5c/tpm/apple/android attestation, no MDS) |
 | QR (`spanstack-qr`): pure-Python byte-mode encoder V1-10, EC L/M/Q/H, mask penalties, SVG/PNG/terminal | TESTED vs spec tables/vectors; decode NOT claimed |
-| Money (`spanstack-money`): Decimal money, 20-currency registry incl. AFN, allocation, en/fa/ps formatting, FX provider interface | TESTED (FX rates bring-your-own) |
+| Money (`spanstack-money`): Decimal money, 67-currency world registry, allocation, 14-locale formatting, FX provider interface | TESTED (FX rates bring-your-own) |
 | Workflow (`spanstack-workflow`): states/transitions/guards/hooks, audit trail, SQLite store, Mermaid/DOT diagrams | TESTED |
 | Import/export (`spanstack-importexport`): streaming CSV/NDJSON + JSON import, validation report/dry-run/error rows, mapped export | TESTED (JSON import loads whole document) |
 | PWA (`spanstack-pwa`): manifest + service-worker generators, offline fallback, head tags, VAPID/push helpers | TESTED (SW node --check; push TESTED-MOCK, no aes128gcm encryption) |
@@ -432,6 +432,16 @@ fastest-framework claim is made (brief §4.4).
 | Chat (`spanstack-chat`): DM/group, edit/delete, read receipts/unread, typing TTL, reactions, search, realtime channel hooks | TESTED incl. real broker hook (in-memory; no E2E/attachments) |
 | Revisions (`spanstack-revisions`): snapshots, field + unified text diff, restore, blame/history, retention, SQLite store | TESTED (whole-record snapshots, linear history) |
 | ETL (`spanstack-etl`): CSV/JSON/NDJSON/SQLite connectors, schema mapping/coercion, transforms, quality checks + quarantine, incremental cursors, run history | TESTED (no parallelism/scheduling; JSON whole-document) |
-| ML-lite (`spanstack-ml`): TF-IDF, naive Bayes, sentiment en/fa/ps, kNN, linear regression, item-item recommend, metrics/split | TESTED vs known values (classical ML only; dense; small lexicons) |
+| ML-lite (`spanstack-ml`): TF-IDF, naive Bayes, sentiment en/es/fr/de/ar/fa/ps, kNN, linear regression, item-item recommend, metrics/split | TESTED vs known values (classical ML only; dense; small lexicons) |
 | Spans tools (`spanstack-spans-tools`): .spans formatter, linter ST000-ST009, Markdown doc generator | TESTED (formatter idempotent + identity on shipped examples; name-based lint) |
 | Example `examples/advanced4` (commerce checkout + booking) | TESTED |
+
+## Global release (0.19.0-alpha)
+
+Global-first positioning and defaults (English default locale;
+ps/fa supported among 14 locales, not the headline): i18n +
+validation messages for 14 locales with CLDR plurals/RTL/fallback
+chains, 67 world currencies + 14-locale money formatting, 141
+timezone boxes / 140 zones + 70-country reference data, sentiment
+lexicons es/fr/de/ar added, template/Studio language switchers
+with dir=rtl handling, `@spanstack/i18n` JS SDK. See global.md.

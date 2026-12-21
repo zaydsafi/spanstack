@@ -8,7 +8,9 @@
 
 <p align="center">
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
-  Version 0.18.0-alpha · Advanced features batch 4 — alpha, not production-ready
+  Built for developers everywhere — worldwide languages, currencies,
+  timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
+  Version 0.19.0-alpha · Global release — alpha, not production-ready
 </p>
 
 ---
@@ -41,7 +43,7 @@ AI, development tools and infrastructure into one extensible ecosystem:
 > a unified dev server — application lifecycle, ASGI
 > HTTP handling, routing with groups/controllers/resources, a middleware
 > suite (CORS, sessions, CSRF, rate limiting, gzip, security headers),
-> schema validation with English/Dari/Pashto messages, an autoescaping
+> schema validation with messages in 14 locales, an autoescaping
 > template engine, dependency injection, a database layer (connections,
 > query builder, schema builder, migrations, seeders/factories) and an
 > ORM (models, relationships, eager loading, soft deletes, events),
@@ -438,7 +440,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-core` | Application, lifecycle, config/env + profiles, DI (constructor injection, lifetimes), service providers, request context, debug pages, maintenance mode |
 | `packages/spanstack-http` | ASGI Request/Response, streaming/file/XML, uploads, ETag/304, negotiation, middleware suite (CORS, sessions, CSRF, rate limit, gzip, security headers, logging), test client |
 | `packages/spanstack-routing` | Decorator routing, typed/optional params, groups, constraints, subdomains, controllers + resource routes, pagination, binders, named routes + URL generation, 404/405 |
-| `packages/spanstack-validation` | Schema validation (nested/list/custom/async), structured errors, JSON-Schema export, en/fa/ps messages |
+| `packages/spanstack-validation` | Schema validation (nested/list/custom/async), structured errors, JSON-Schema export, 14-locale messages |
 | `packages/spanstack-templates` | Autoescaping template engine: filters, loops, includes, inheritance, loaders + cache |
 | `packages/spanstack-runtime` | Native utilities (20 functions) + Python fallbacks, async concurrency, metrics/Prometheus/health/trace-id, process pool + worker supervisor, memory tooling |
 | `packages/spanstack-queues` | Job queues: memory/SQLite backends, priority/delay/retries/DLQ/cron, worker, CLI (Redis/RabbitMQ PLANNED) |
@@ -451,7 +453,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-mail` | SMTP/array/log mailers, mailables, queue hook, auth emails (TESTED-MOCK) |
 | `packages/spanstack-storage` | Local/S3-compatible storage, signed URLs, upload validation |
 | `packages/spanstack-search` | SQLite FTS5 search + LIKE fallback, model indexing hooks |
-| `packages/spanstack-i18n` | Catalogs, negotiation, plurals, en/fa/ps formatting |
+| `packages/spanstack-i18n` | Catalogs, negotiation, CLDR plurals, 14-locale formatting, RTL |
 | `packages/spanstack-image` | Image detect/dimensions/EXIF-strip/PNG-subset resize (SUBSET) |
 | `packages/spanstack-api` | API versioning, idempotency, request-id/JSON log, health probes |
 | `packages/spanstack-testing` | FakerLite, factories, snapshots, DB refresh/rollback |
@@ -460,7 +462,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-payments` | Checkout/subscriptions/invoices/refunds, Stripe adapter + signed webhooks (TESTED-MOCK) |
 | `packages/spanstack-passkeys` | WebAuthn passkeys SUBSET: ceremonies, ES256/RS256, clone detection |
 | `packages/spanstack-qr` | Pure-Python QR encoder V1-10, SVG/PNG/terminal (no decode) |
-| `packages/spanstack-money` | Decimal money, AFN+19 currencies, allocation, en/fa/ps formatting, FX interface |
+| `packages/spanstack-money` | Decimal money, 67 world currencies, allocation, 14-locale formatting, FX interface |
 | `packages/spanstack-workflow` | State machines: guards/hooks/audit/SQLite, Mermaid/DOT diagrams |
 | `packages/spanstack-importexport` | Streaming CSV/JSON/NDJSON import/export, validation reports |
 | `packages/spanstack-pwa` | Manifest/service-worker generators, offline fallback, VAPID push helpers |
@@ -483,7 +485,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-chat` | Chat: DM/group, read receipts, typing, reactions, search, realtime hooks |
 | `packages/spanstack-revisions` | Revisions: snapshots, field/text diff, restore, blame, retention |
 | `packages/spanstack-etl` | ETL pipelines: connectors, mapping, quality checks, cursors, run history |
-| `packages/spanstack-ml` | ML-lite: TF-IDF, naive Bayes, sentiment en/fa/ps, kNN, regression, recommend |
+| `packages/spanstack-ml` | ML-lite: TF-IDF, naive Bayes, sentiment en/es/fr/de/ar/fa/ps, kNN, regression, recommend |
 | `packages/spanstack-spans-tools` | .spans formatter (idempotent), linter, doc generator |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |

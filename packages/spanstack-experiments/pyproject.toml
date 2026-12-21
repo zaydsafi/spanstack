@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-experiments"
-version = "0.18.0a0"
+version = "0.19.0a0"
 description = "Spanstack Experiments: A/B/n tests, deterministic bucketing, feature-flag targeting and pure-Python significance tests"
 requires-python = ">=3.11"
 license = { text = "MIT" }

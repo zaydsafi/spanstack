@@ -49,12 +49,12 @@ from spanstack_studio.workspace import (
     record_recent_workspace,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 _PLACEHOLDER = """<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
 <title>Spanstack Studio</title></head>
 <body style="background:#101426;color:#F8FAFC;font-family:system-ui,sans-serif">
 <h1>Spanstack Studio</h1>

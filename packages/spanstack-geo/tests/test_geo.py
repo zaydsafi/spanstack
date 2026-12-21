@@ -13,21 +13,28 @@ from spanstack_geo import (
     InvalidGeohashError,
     Point,
     TimezoneRegion,
+    UnknownCountryError,
     bbox_around_points,
     bounding_box,
+    countries_by_currency,
+    countries_by_language,
     destination_point,
     distance,
     extract_points,
     feature,
     feature_collection,
     final_bearing_deg,
+    find_country,
     geohash_bbox,
     geohash_decode,
     geohash_encode,
     geohash_neighbors,
+    get_country,
     haversine_km,
     initial_bearing_deg,
+    is_known_country,
     line_string_geometry,
+    list_countries,
     midpoint,
     parse_geojson,
     point_feature,
@@ -344,3 +351,174 @@ def test_timezone_custom_lookup_smallest_box_wins():
     assert lookup.lookup((15, 15)) == "Small/Zone"
     assert lookup.lookup((30, 30)) == "Big/Zone"
     assert lookup.lookup((-10, -10)) is None
+
+
+# Major-city samples per continent; coordinates are city centers and the
+# expected zone is that city's IANA zone. Boxes are coarse, so border
+# towns are deliberately not sampled here.
+TIMEZONE_SAMPLES = [
+    # Americas
+    ((61.22, -149.90), "America/Anchorage"),
+    ((21.31, -157.86), "Pacific/Honolulu"),
+    ((49.28, -123.12), "America/Vancouver"),
+    ((43.65, -79.38), "America/Toronto"),
+    ((41.88, -87.63), "America/Chicago"),
+    ((34.05, -118.24), "America/Los_Angeles"),
+    ((19.43, -99.13), "America/Mexico_City"),
+    ((23.11, -82.37), "America/Havana"),
+    ((4.71, -74.07), "America/Bogota"),
+    ((-12.05, -77.04), "America/Lima"),
+    ((-23.55, -46.63), "America/Sao_Paulo"),
+    ((-34.60, -58.38), "America/Argentina/Buenos_Aires"),
+    ((-33.45, -70.67), "America/Santiago"),
+    # Europe
+    ((64.15, -21.94), "Atlantic/Reykjavik"),
+    ((53.35, -6.26), "Europe/Dublin"),
+    ((38.72, -9.14), "Europe/Lisbon"),
+    ((40.42, -3.70), "Europe/Madrid"),
+    ((52.52, 13.40), "Europe/Berlin"),
+    ((52.23, 21.01), "Europe/Warsaw"),
+    ((50.08, 14.42), "Europe/Prague"),
+    ((48.21, 16.37), "Europe/Vienna"),
+    ((41.90, 12.50), "Europe/Rome"),
+    ((37.98, 23.73), "Europe/Athens"),
+    ((44.43, 26.10), "Europe/Bucharest"),
+    ((50.45, 30.52), "Europe/Kyiv"),
+    ((53.90, 27.56), "Europe/Minsk"),
+    ((55.76, 37.62), "Europe/Moscow"),
+    ((59.33, 18.07), "Europe/Stockholm"),
+    ((59.91, 10.75), "Europe/Oslo"),
+    ((60.17, 24.94), "Europe/Helsinki"),
+    ((55.68, 12.57), "Europe/Copenhagen"),
+    ((56.95, 24.11), "Europe/Riga"),
+    # Africa
+    ((33.57, -7.59), "Africa/Casablanca"),
+    ((36.75, 3.06), "Africa/Algiers"),
+    ((36.80, 10.18), "Africa/Tunis"),
+    ((32.90, 13.19), "Africa/Tripoli"),
+    ((30.04, 31.24), "Africa/Cairo"),
+    ((15.60, 32.53), "Africa/Khartoum"),
+    ((9.03, 38.74), "Africa/Addis_Ababa"),
+    ((-1.29, 36.82), "Africa/Nairobi"),
+    ((-6.79, 39.28), "Africa/Dar_es_Salaam"),
+    ((-25.97, 32.58), "Africa/Maputo"),
+    ((-17.82, 31.05), "Africa/Harare"),
+    ((-4.32, 15.31), "Africa/Kinshasa"),
+    ((-8.84, 13.23), "Africa/Luanda"),
+    ((-22.56, 17.07), "Africa/Windhoek"),
+    ((-26.20, 28.05), "Africa/Johannesburg"),
+    ((-18.91, 47.52), "Indian/Antananarivo"),
+    ((14.72, -17.47), "Africa/Dakar"),
+    ((12.64, -8.00), "Africa/Bamako"),
+    ((5.60, -0.19), "Africa/Accra"),
+    ((6.52, 3.37), "Africa/Lagos"),
+    # Asia
+    ((35.69, 51.39), "Asia/Tehran"),
+    ((33.31, 44.36), "Asia/Baghdad"),
+    ((31.95, 35.93), "Asia/Amman"),
+    ((41.01, 28.98), "Asia/Istanbul"),
+    ((40.41, 49.87), "Asia/Baku"),
+    ((41.72, 44.78), "Asia/Tbilisi"),
+    ((37.95, 58.38), "Asia/Ashgabat"),
+    ((41.31, 69.24), "Asia/Tashkent"),
+    ((38.56, 68.79), "Asia/Dushanbe"),
+    ((42.87, 74.59), "Asia/Bishkek"),
+    ((43.24, 76.89), "Asia/Almaty"),
+    ((27.71, 85.32), "Asia/Kathmandu"),
+    ((23.81, 90.41), "Asia/Dhaka"),
+    ((6.93, 79.86), "Asia/Colombo"),
+    ((16.84, 96.17), "Asia/Yangon"),
+    ((13.76, 100.50), "Asia/Bangkok"),
+    ((11.54, 104.92), "Asia/Phnom_Penh"),
+    ((10.82, 106.63), "Asia/Ho_Chi_Minh"),
+    ((1.35, 103.82), "Asia/Singapore"),
+    ((-6.21, 106.85), "Asia/Jakarta"),
+    ((-5.15, 119.43), "Asia/Makassar"),
+    ((14.60, 120.98), "Asia/Manila"),
+    ((22.32, 114.17), "Asia/Hong_Kong"),
+    ((25.03, 121.57), "Asia/Taipei"),
+    ((39.90, 116.40), "Asia/Shanghai"),
+    ((47.92, 106.92), "Asia/Ulaanbaatar"),
+    ((37.57, 126.98), "Asia/Seoul"),
+    ((25.29, 51.53), "Asia/Qatar"),
+    ((24.71, 46.68), "Asia/Riyadh"),
+    ((24.86, 67.00), "Asia/Karachi"),
+    ((56.84, 60.65), "Asia/Yekaterinburg"),
+    ((55.01, 82.93), "Asia/Novosibirsk"),
+    ((52.29, 104.28), "Asia/Irkutsk"),
+    ((62.03, 129.73), "Asia/Yakutsk"),
+    ((43.12, 131.89), "Asia/Vladivostok"),
+    ((53.02, 158.65), "Asia/Kamchatka"),
+    # Oceania
+    ((-31.95, 115.86), "Australia/Perth"),
+    ((-12.46, 130.84), "Australia/Darwin"),
+    ((-34.93, 138.60), "Australia/Adelaide"),
+    ((-27.47, 153.03), "Australia/Brisbane"),
+    ((-37.81, 144.96), "Australia/Melbourne"),
+    ((-42.88, 147.33), "Australia/Hobart"),
+    ((-36.85, 174.76), "Pacific/Auckland"),
+    ((-18.14, 178.44), "Pacific/Fiji"),
+    ((-9.44, 147.15), "Pacific/Port_Moresby"),
+    ((-13.85, -171.75), "Pacific/Apia"),
+]
+
+
+@pytest.mark.parametrize(("point", "expected"), TIMEZONE_SAMPLES)
+def test_timezone_major_cities_worldwide(point, expected):
+    assert timezone_for(point) == expected
+
+
+def test_timezone_table_is_global_subset():
+    zones = supported_timezones()
+    assert len(zones) >= 120
+    for prefix in ("America/", "Europe/", "Africa/", "Asia/", "Australia/", "Pacific/"):
+        assert any(zone.startswith(prefix) for zone in zones), prefix
+    # Oceans / poles stay honestly unknown rather than guessed.
+    assert timezone_for((0, 0)) is None
+    assert timezone_for((-90, 0)) is None
+    assert timezone_for((85, 0)) is None
+
+
+def test_country_lookup_by_code_and_name():
+    afghanistan = get_country("AF")
+    assert afghanistan.alpha3 == "AFG"
+    assert afghanistan.name == "Afghanistan"
+    assert afghanistan.capital == "Kabul"
+    assert afghanistan.currency == "AFN"
+    assert afghanistan.languages == ("ps", "fa")
+    assert afghanistan.calling_code == "+93"
+    assert get_country("afg") == afghanistan
+    assert get_country("Afghanistan") == afghanistan
+    assert get_country("JP").currency == "JPY"
+    assert get_country("de").capital == "Berlin"
+    assert is_known_country("BR") and not is_known_country("XX")
+    assert find_country("XX") is None
+    assert find_country(None) is None  # type: ignore[arg-type]
+    with pytest.raises(UnknownCountryError):
+        get_country("XX")
+
+
+def test_country_reference_subset_shape():
+    countries = list_countries()
+    assert len(countries) >= 60
+    assert len({c.alpha2 for c in countries}) == len(countries)
+    assert len({c.alpha3 for c in countries}) == len(countries)
+    for country in countries:
+        assert len(country.alpha2) == 2 and len(country.alpha3) == 3
+        assert len(country.currency) == 3
+        assert country.capital and country.languages
+        assert country.calling_code.startswith("+")
+        assert country.calling_code[1:].isdigit()
+    names = [c.name for c in countries]
+    assert names == sorted(names)
+
+
+def test_countries_by_currency_and_language():
+    euro = {c.alpha2 for c in countries_by_currency("eur")}
+    assert {"DE", "FR", "ES", "IT", "NL", "IE"} <= euro
+    assert [c.alpha2 for c in countries_by_currency("AFN")] == ["AF"]
+    assert countries_by_currency("XXX") == []
+    assert {c.alpha2 for c in countries_by_language("ps")} == {"AF"}
+    assert {c.alpha2 for c in countries_by_language("fa")} == {"AF", "IR"}
+    assert {"ES", "MX", "AR", "CO", "CL", "PE"} <= {c.alpha2 for c in countries_by_language("es")}
+    assert countries_by_language("xx") == []

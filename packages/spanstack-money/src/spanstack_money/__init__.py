@@ -1,4 +1,5 @@
-"""Spanstack Money: Decimal money, currencies, en/fa/ps formatting, FX."""
+"""Spanstack Money: Decimal money, 67-currency registry, formatting in
+14 locales (en/es/fr/de/pt/ru/ar/ur/hi/zh/ja/tr/fa/ps), and FX."""
 
 from .currency import Currency, get_currency, is_known_currency, list_currencies, register_currency
 from .errors import (
@@ -18,7 +19,7 @@ from .fx import (
 )
 from .money import Money
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "CallableRateProvider",

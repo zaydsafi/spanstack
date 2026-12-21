@@ -6,6 +6,8 @@
 #   styling = "tailwind"
 #   package_manager = "npm"
 #   port = 5173
+#   locale = "en"          # default locale (global default: English)
+#   locales = ["en", "es", "ar", "fa", "ps"]
 #   # dev_command = "npm run dev"   (optional override)
 #   # output_dir = "dist"
 #
@@ -18,6 +20,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from spanstack_frontend.locale import DEFAULT_LOCALE, SUPPORTED_LOCALES, normalize_locale
 
 
 @dataclass
@@ -32,6 +36,8 @@ class FrontendConfig:
     output_dir: str | None = None
     env: dict[str, str] = field(default_factory=dict)
     name: str = "default"
+    locale: str = DEFAULT_LOCALE  # "en" unless the app opts into another
+    locales: tuple[str, ...] = SUPPORTED_LOCALES
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], name: str = "default") -> FrontendConfig:
@@ -48,6 +54,10 @@ class FrontendConfig:
             output_dir=str(data["output_dir"]) if data.get("output_dir") else None,
             env={str(k): str(v) for k, v in env.items()},
             name=name,
+            locale=normalize_locale(str(data["locale"])) if data.get("locale") else DEFAULT_LOCALE,
+            locales=tuple(
+                normalize_locale(str(loc)) for loc in (data.get("locales") or SUPPORTED_LOCALES)
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -56,6 +66,8 @@ class FrontendConfig:
             "directory": self.directory,
             "styling": self.styling,
             "package_manager": self.package_manager,
+            "locale": self.locale,
+            "locales": list(self.locales),
         }
         if self.port is not None:
             data["port"] = self.port

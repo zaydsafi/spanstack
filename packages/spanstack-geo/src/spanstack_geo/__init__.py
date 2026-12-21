@@ -1,4 +1,5 @@
-"""Spanstack Geo: distances, geohash, GeoJSON, SQLite radius, timezones."""
+"""Spanstack Geo: distances, geohash, GeoJSON, SQLite radius, coarse
+timezone-by-coordinates subset, and a country/currency/language subset."""
 
 from .core import (
     EARTH_RADIUS_KM,
@@ -18,12 +19,22 @@ from .core import (
     midpoint,
     point_in_polygon,
 )
+from .countries import (
+    Country,
+    countries_by_currency,
+    countries_by_language,
+    find_country,
+    get_country,
+    is_known_country,
+    list_countries,
+)
 from .errors import (
     GeoError,
     GeoJSONError,
     GeoStoreError,
     InvalidCoordinateError,
     InvalidGeohashError,
+    UnknownCountryError,
 )
 from .geohash import geohash_bbox, geohash_decode, geohash_encode, geohash_neighbors
 from .geojson import (
@@ -49,13 +60,14 @@ from .timezone import (
     timezone_match,
 )
 
-__version__ = "0.18.0-alpha"
+__version__ = "0.19.0-alpha"
 
 __all__ = [
     "DEFAULT_REGIONS",
     "EARTH_RADIUS_KM",
     "BoundingBox",
     "CoarseTimezoneLookup",
+    "Country",
     "GeoError",
     "GeoJSONError",
     "GeoStore",
@@ -70,11 +82,14 @@ __all__ = [
     "TimezoneLookup",
     "TimezoneMatch",
     "TimezoneRegion",
+    "UnknownCountryError",
     "__version__",
     "as_point",
     "bbox_around_points",
     "bearing_deg",
     "bounding_box",
+    "countries_by_currency",
+    "countries_by_language",
     "destination_point",
     "distance",
     "distance_km",
@@ -82,13 +97,17 @@ __all__ = [
     "feature",
     "feature_collection",
     "final_bearing_deg",
+    "find_country",
     "geohash_bbox",
     "geohash_decode",
     "geohash_encode",
     "geohash_neighbors",
+    "get_country",
     "haversine_km",
     "initial_bearing_deg",
+    "is_known_country",
     "line_string_geometry",
+    "list_countries",
     "midpoint",
     "parse_geojson",
     "point_feature",

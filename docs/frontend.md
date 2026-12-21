@@ -10,7 +10,7 @@ typed-client generation. The Python side lives in
 > verified or claimed, and `@spanstack/*` packages are not on npm. Reference
 > them with `file:` paths into this repository (the examples and the
 > generators do exactly that) until publishing is sorted out. JS package
-> version: `0.14.0-alpha`. Trademark clearance still required;
+> version: `0.19.0-alpha`. Trademark clearance still required;
 > Spanstack was availability-checked 2026-12-21, not cleared.
 
 ## Compatibility matrix
@@ -362,3 +362,13 @@ React/Vue examples are templates (the generator templates are built by
 the Frontend CI workflow; the examples themselves are not separately
 npm-built). Run them locally with `npm install && npm run dev` next to
 `spanstack dev`.
+
+## Globalization (0.19.0-alpha)
+
+Generated apps default to English (`<html lang="en" dir="ltr">`).
+The vanilla template ships a language switcher sample (en/es/ar/fa)
+that switches `lang`/`dir` (RTL for ar/fa); the `@spanstack/i18n`
+JS SDK (`createI18n`, `applyLocale`, switcher helpers) and the Nuxt
+generator plugin provide the same for framework apps, with
+`en es ar fa ps` sample locales. Studio has a shell language
+switcher with RTL handling. See [global.md](global.md).

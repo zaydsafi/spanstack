@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,12 +10,20 @@
 <header id="titlebar">
   <span class="logo" aria-hidden="true">N</span>
   <strong>Spanstack Studio</strong>
-  <span class="slogan">Build Anything. Connect Everything.</span>
+  <span class="slogan" data-i18n="slogan">Build Anything. Connect Everything.</span>
   <span id="workspace-name" class="muted"></span>
   <span class="spacer"></span>
-  <button id="btn-quickopen" title="Quick open (Ctrl+P)">Quick Open</button>
-  <button id="btn-commands" title="Command palette (Ctrl+Shift+P)">Commands</button>
-  <button id="btn-save" title="Save (Ctrl+S)">Save</button>
+  <button id="btn-quickopen" title="Quick open (Ctrl+P)" data-i18n="quickOpen">Quick Open</button>
+  <button id="btn-commands" title="Command palette (Ctrl+Shift+P)" data-i18n="commands">Commands</button>
+  <button id="btn-save" title="Save (Ctrl+S)" data-i18n="save">Save</button>
+  <label><span data-i18n="language">Language</span>
+    <select id="locale-switcher" aria-label="Language">
+      <option value="en" selected>English</option>
+      <option value="es">Español</option>
+      <option value="ar">العربية</option>
+      <option value="fa">فارسی</option>
+      <option value="ps">پښتو</option>
+    </select></label>
 </header>
 <div id="workbench">
   <nav id="activitybar" aria-label="Views">
@@ -81,7 +89,7 @@
       <pre id="dbg-output"></pre>
     </section>
     <section id="view-settings" class="view">
-      <div class="view-head"><span>Settings</span></div>
+      <div class="view-head"><span data-i18n="settings">Settings</span></div>
       <label>Theme
         <select id="set-theme"><option value="dark">Dark (Midnight Navy)</option>
         <option value="light">Light</option></select></label>

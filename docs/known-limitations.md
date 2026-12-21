@@ -68,8 +68,8 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
 - Payments/Stripe TESTED-MOCK only — no live charges; webhook/event
   stores in-memory by default.
 - QR encoder only (no decode), byte mode, versions 1-10.
-- Money FX rates are bring-your-own; formatting is a small en/fa/ps
-  table, not full CLDR.
+- Money FX rates are bring-your-own; 14-locale formatting is a
+  curated table, not full CLDR.
 - PWA push has no RFC 8291 payload encryption or HTTP delivery.
 - UI kit has no hydration; native HTML + small tabs script.
 
@@ -111,7 +111,19 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
   ETL: no parallelism/scheduling; exactly-once only via SQLite
   rollback; quarantined rows below a watermark are not revisited.
 - ML-lite is classical ML only: dense matrices, O(n) kNN, sentiment
-  lexicons are a few dozen words per language (en/fa/ps).
+  lexicons are a few dozen words per language (en/es/fr/de/ar/fa/ps,
+  starter drafts).
 - Spans formatter is token-based, not an AST pretty-printer; linter
   unused-checks are name-based. The lexer's `//` ambiguity can break
   parsing of some doc comments (see docs/spans-tools.md).
+
+## Global release limits (0.19.0-alpha)
+
+- Bundled i18n catalogs, validation messages, and sentiment
+  lexicons are starter/draft translations, not native-speaker
+  reviewed. Gregorian dates only; no ICU MessageFormat.
+- Timezone-by-coordinates is a coarse rectangle SUBSET (141 boxes);
+  borders misassign, oceans return None. Country data is a
+  70-country subset with main languages only.
+- Studio/template translation covers shell/sample strings, not
+  whole UIs.

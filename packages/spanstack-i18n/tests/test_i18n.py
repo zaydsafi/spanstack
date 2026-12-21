@@ -158,7 +158,22 @@ def test_validation_messages():
 
 def test_sample_catalogs():
     tr = default_translator("ps")
-    assert set(SAMPLE_CATALOGS) == {"en", "fa", "ps"}
+    assert set(SAMPLE_CATALOGS) == {
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt",
+        "ru",
+        "ar",
+        "ur",
+        "hi",
+        "zh",
+        "ja",
+        "tr",
+        "fa",
+        "ps",
+    }
     assert tr.t("welcome", name="Ada") == "ښه راغلاست، Ada!"
     assert tr.t("items", locale="en", count=2) == "2 items"
     assert tr.t("search", locale="fa") == "جستجو"

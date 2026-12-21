@@ -22,12 +22,20 @@ import {
   type SidebarView,
 } from "./lib/types";
 import logoUrl from "./assets/spanstack-logo.svg";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+  applyLocale,
+  type Locale,
+} from "./lib/locale";
 
 export default function App() {
   const [view, setView] = useState<SidebarView>("explorer");
   const [panel, setPanel] = useState<PanelTab>("terminal");
   const [panelOpen, setPanelOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
 
   const [rootName, setRootName] = useState("");
   const [tree, setTree] = useState<FileNode[]>([]);
@@ -309,6 +317,21 @@ export default function App() {
               <img src={logoUrl} alt="" className="h-20 w-20 rounded-2xl opacity-90" />
               <h1 className="font-heading text-2xl font-semibold">Spanstack Studio</h1>
               <p className="text-sm text-spanstack-slate">Build Anything. Connect Everything.</p>
+              <label className="text-sm text-spanstack-slate">
+                Language{" "}
+                <select
+                  aria-label="Language"
+                  value={locale}
+                  onChange={(e) => setLocale(applyLocale(e.target.value))}
+                  className="rounded border border-spanstack-border bg-spanstack-panel px-1.5 py-0.5"
+                >
+                  {SUPPORTED_LOCALES.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {LOCALE_LABELS[loc]}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <p className="max-w-md text-sm text-spanstack-slate">
                 Open a file from the Explorer, or press{" "}
                 <kbd className="rounded border border-spanstack-border bg-spanstack-panel px-1.5 py-0.5 font-mono text-xs text-spanstack-cloud">
