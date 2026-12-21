@@ -21,7 +21,7 @@ from spanstack_importexport.core import (
     normalize_format,
 )
 
-__version__ = "0.17.0-alpha"
+__version__ = "0.18.0-alpha"
 
 __all__ = [
     "ImportExportError",

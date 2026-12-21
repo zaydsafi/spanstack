@@ -80,7 +80,7 @@ from spanstack_runtime.process_pool import (
 )
 from spanstack_runtime.supervisor import WorkerInfo, WorkerSupervisor, proc_stats, read_state
 
-__version__ = "0.17.0-alpha"
+__version__ = "0.18.0-alpha"
 
 __all__ = [
     "AsyncBridge",

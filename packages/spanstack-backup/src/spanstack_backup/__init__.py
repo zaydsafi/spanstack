@@ -13,7 +13,7 @@ from .core import (
 )
 from .crypto import DecryptionError, decrypt_bytes, encrypt_bytes, is_encrypted_file
 
-__version__ = "0.17.0-alpha"
+__version__ = "0.18.0-alpha"
 
 __all__ = [
     "BackupEntry",

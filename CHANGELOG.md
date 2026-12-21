@@ -10,6 +10,34 @@
   locally and in CI (Frontend run #1 green 2026-12-21, 50798652370).
   `node_modules/` and the JS workspace lockfile are now gitignored.
 
+## 0.18.0-alpha — Advanced features batch 4
+
+Ten new domain packages (61 total), stdlib-first, honest labels; still
+alpha, not production-ready, not published. Docs: docs/advanced.md.
+
+- E-commerce (`spanstack-commerce`, TESTED): catalog/variants/SKU,
+  inventory reservations, cart, coupons, tax/shipping calculators,
+  checkout totals with Money (half-up, exact), order lifecycle/events.
+- Booking (`spanstack-booking`, TESTED): resources, availability
+  windows/overrides/blackouts, slots, conflict detection with
+  buffers/capacity, cancellation policy, reminders, .ics export.
+- LMS (`spanstack-lms`, TESTED): courses/modules/lessons, enrollment
+  capacity/waitlist/prerequisites, progress, quizzes, certificates.
+- Helpdesk (`spanstack-helpdesk`, TESTED): tickets, SLA timers,
+  assignment, canned replies, internal/public messages, CSAT.
+- Social (`spanstack-social`, TESTED): follows/private requests,
+  reactions, bookmarks, mentions, feed, blocks/mutes, privacy.
+- Chat (`spanstack-chat`, TESTED): DM/group, read receipts, typing,
+  reactions, edit/delete, search, realtime hooks.
+- Revisions (`spanstack-revisions`, TESTED): snapshots, field/text
+  diff, restore, blame/history, retention, SQLite store.
+- ETL (`spanstack-etl`, TESTED): CSV/JSON/NDJSON/SQLite connectors,
+  schema mapping, quality checks/quarantine, cursors, run history.
+- ML-lite (`spanstack-ml`, TESTED): TF-IDF, naive Bayes, sentiment
+  en/fa/ps, kNN, linear regression, recommendation, metrics.
+- Spans tools (`spanstack-spans-tools`, TESTED): .spans formatter
+  (idempotent), linter, Markdown doc generator.
+
 ## 0.17.0-alpha — Advanced features batch 3
 
 Ten new packages (51 total), stdlib-first, honest labels; still alpha,

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-graphql"
-version = "0.17.0a0"
+version = "0.18.0a0"
 description = "Spanstack GraphQL: schema definition, query/mutation execution, introspection subset, HTTP mounting with playground"
 requires-python = ">=3.11"
 license = { text = "MIT" }

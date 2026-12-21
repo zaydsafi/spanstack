@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: advanced-features batch 3 (2026-12-21), version 0.17.0-alpha (51 Python packages). CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: advanced-features batch 4 (2026-12-21), version 0.18.0-alpha (61 Python packages). CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -419,3 +419,19 @@ fastest-framework claim is made (brief §4.4).
 | Form builder (`spanstack-forms`): declarative schema, UI-kit rendering, validation, wizard, conditional fields, CSRF, submission storage/export | TESTED incl. XSS escaping |
 | Admin generator (`spanstack-admin`): model-driven CRUD, search/filter/sort/paginate, bulk actions, per-resource permissions, audit, dashboard | TESTED incl. permission denial (no built-in auth — supply callback) |
 | Example `examples/advanced3` (analytics + forms + admin) | TESTED |
+
+## Advanced features batch 4 (0.18.0-alpha)
+
+| Feature | Status |
+| --- | --- |
+| E-commerce (`spanstack-commerce`): products/variants/SKU, inventory reservations, cart, coupons, tax/shipping, checkout totals (Money, half-up), order lifecycle + events | TESTED exact totals (in-memory; no payments, one coupon, flat tax) |
+| Booking (`spanstack-booking`): resources, weekly availability + overrides/blackouts, slots, conflict detection with buffers/capacity, cancellation policy, reminder hooks, .ics export | TESTED incl. overlap edges (in-memory; same-day windows) |
+| LMS (`spanstack-lms`): courses/modules/lessons, enrollment capacity/waitlist/prerequisites, progress, quizzes (MCQ/TF/short-answer), certificates HTML/JSON | TESTED (snapshot store; no content hosting/auth) |
+| Helpdesk (`spanstack-helpdesk`): tickets, per-priority SLA timers/breach, round-robin assignment, canned replies, internal vs public messages, CSAT, status workflow | TESTED (wall-clock SLA; pull-based breach) |
+| Social (`spanstack-social`): follows + private-account requests, typed reactions, bookmarks, mentions parsing, fan-out-on-read feed, blocks/mutes, privacy | TESTED (in-memory; feed scans posts) |
+| Chat (`spanstack-chat`): DM/group, edit/delete, read receipts/unread, typing TTL, reactions, search, realtime channel hooks | TESTED incl. real broker hook (in-memory; no E2E/attachments) |
+| Revisions (`spanstack-revisions`): snapshots, field + unified text diff, restore, blame/history, retention, SQLite store | TESTED (whole-record snapshots, linear history) |
+| ETL (`spanstack-etl`): CSV/JSON/NDJSON/SQLite connectors, schema mapping/coercion, transforms, quality checks + quarantine, incremental cursors, run history | TESTED (no parallelism/scheduling; JSON whole-document) |
+| ML-lite (`spanstack-ml`): TF-IDF, naive Bayes, sentiment en/fa/ps, kNN, linear regression, item-item recommend, metrics/split | TESTED vs known values (classical ML only; dense; small lexicons) |
+| Spans tools (`spanstack-spans-tools`): .spans formatter, linter ST000-ST009, Markdown doc generator | TESTED (formatter idempotent + identity on shipped examples; name-based lint) |
+| Example `examples/advanced4` (commerce checkout + booking) | TESTED |

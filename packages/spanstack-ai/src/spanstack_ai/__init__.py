@@ -119,7 +119,7 @@ from spanstack_ai.vectors import (
     load_text,
 )
 
-__version__ = "0.17.0-alpha"
+__version__ = "0.18.0-alpha"
 
 __all__ = [
     "PROVIDER_KEY_ENV",

@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.17.0-alpha)
+# Known Limitations (consolidated, 0.18.0-alpha)
 
-Spanstack is **0.17.0-alpha** (51 Python packages). Nothing here is production-ready, published,
+Spanstack is **0.18.0-alpha** (61 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -92,3 +92,26 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
 - Forms: no client-side conditional toggling; wizard state must stay
   server-side. Admin: no built-in auth (permission callback required
   for safety); list operations run in Python over repository records.
+
+## Batch 4 limits (0.18.0-alpha)
+
+- Commerce/booking/social/chat are single-process in-memory domain
+  cores: host app owns persistence, auth, payments (commerce computes
+  totals, never charges), notifications delivery, and abuse controls.
+  Commerce: one coupon, single flat tax rate, cancel does not restock.
+  Booking: same-day windows only, late fee computed not charged.
+- LMS/helpdesk SQLite stores are whole-state snapshots, not per-row
+  queries. LMS short-answer grading is exact-after-normalization;
+  certificate verification is store lookup, not offline signature.
+  Helpdesk SLA is wall-clock (no business hours/pause), breach
+  detection pull-based.
+- Social feed scans all posts per call; chat search is substring scan;
+  no attachments/threads/E2E/offline delivery.
+- Revisions store whole-record snapshots (no deltas), linear history.
+  ETL: no parallelism/scheduling; exactly-once only via SQLite
+  rollback; quarantined rows below a watermark are not revisited.
+- ML-lite is classical ML only: dense matrices, O(n) kNN, sentiment
+  lexicons are a few dozen words per language (en/fa/ps).
+- Spans formatter is token-based, not an AST pretty-printer; linter
+  unused-checks are name-based. The lexer's `//` ambiguity can break
+  parsing of some doc comments (see docs/spans-tools.md).

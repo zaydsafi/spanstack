@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-commerce"
+version = "0.18.0a0"
+description = "Spanstack Commerce: products/variants/SKU, inventory reservations, cart, coupons, tax/shipping, checkout totals and order lifecycle"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "spanstack-money",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_commerce"]
+
+[tool.uv.sources]
+spanstack-money = { workspace = true }
+
+[tool.ruff]
+line-length = 100

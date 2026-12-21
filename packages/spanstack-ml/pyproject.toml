@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-ml"
+version = "0.18.0a0"
+description = "Spanstack ML: classical machine learning in pure Python (TF-IDF, naive Bayes, sentiment, kNN, linear regression, recommendations, metrics)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design: classical ML, no numpy/scikit-learn.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_ml"]

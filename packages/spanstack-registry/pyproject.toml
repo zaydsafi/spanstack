@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-registry"
-version = "0.17.0a0"
+version = "0.18.0a0"
 description = "Spanstack package registry + marketplace: publish/search/install, signing, lockfile"
 requires-python = ">=3.11"
 license = { text = "MIT" }

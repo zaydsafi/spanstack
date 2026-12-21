@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-social"
+version = "0.18.0a0"
+description = "Spanstack Social: follows, typed reactions, bookmarks, mentions, fan-out-on-read feed, blocks/mutes, private accounts"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design. User/post identity and persistence belong to
+# the host app; ids are opaque hashables, storage is in-memory.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_social"]

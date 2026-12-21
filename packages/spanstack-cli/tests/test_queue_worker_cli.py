@@ -67,10 +67,10 @@ def test_queue_cli_work_stats_failed_retry_flush(tmp_path, monkeypatch, capsys):
     assert "No failed" in capsys.readouterr().out
 
 
-def test_doctor_lists_51_packages(capsys):
+def test_doctor_lists_61_packages(capsys):
     assert main(["doctor"]) == 0
     out = capsys.readouterr().out
-    assert "packages      51" in out
+    assert "packages      61" in out
     assert "spanstack_queues" in out
     assert "spanstack_cache" in out
 

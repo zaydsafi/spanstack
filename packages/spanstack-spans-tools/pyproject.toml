@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-spans-tools"
+version = "0.18.0a0"
+description = "Spanstack .spans tools: formatter, linter and Markdown doc generator built on the spanstack-language lexer/parser"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "spanstack-language",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_spans_tools"]
+
+[tool.uv.sources]
+spanstack-language = { workspace = true }

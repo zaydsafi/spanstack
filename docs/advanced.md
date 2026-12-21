@@ -30,3 +30,12 @@ Example: `examples/advanced2` (realtime + notifications + UI kit).
   [forms](forms.md) · [admin](admin.md)
 
 Example: `examples/advanced3` (analytics + forms + admin).
+
+## Batch 4 (0.18.0-alpha)
+
+- [commerce](commerce.md) · [booking](booking.md) · [lms](lms.md) ·
+  [helpdesk](helpdesk.md) · [social](social.md) · [chat](chat.md) ·
+  [revisions](revisions.md) · [etl](etl.md) · [ml](ml.md) ·
+  [spans-tools](spans-tools.md)
+
+Example: `examples/advanced4` (e-commerce checkout + booking).

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-booking"
+version = "0.18.0a0"
+description = "Spanstack Booking: resources, availability windows, slot generation, appointments with conflict detection, cancellation policy and reminders"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "spanstack-calendar",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_booking"]
+
+[tool.uv.sources]
+spanstack-calendar = { workspace = true }
+
+[tool.ruff]
+line-length = 100

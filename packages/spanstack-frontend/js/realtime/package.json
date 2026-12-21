@@ -28,5 +28,5 @@
   "sideEffects": false,
   "type": "module",
   "types": "./index.d.ts",
-  "version": "0.17.0-alpha"
+  "version": "0.18.0-alpha"
 }

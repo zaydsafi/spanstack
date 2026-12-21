@@ -116,6 +116,16 @@ is never stronger than its evidence column.
 | SEO (spanstack-seo) | TESTED | 0.17 sitemap/robots/meta/JSON-LD/audit tests | audit takes caller facts |
 | Form builder (spanstack-forms) | TESTED | 0.17 schema/render/wizard/CSRF/XSS tests | no client JS toggling |
 | Admin generator (spanstack-admin) | TESTED | 0.17 CRUD/search/bulk/permission/audit tests | no built-in auth; supply permission callback |
+| E-commerce (spanstack-commerce) | TESTED | 0.18 catalog/inventory/cart/coupon/tax/shipping/order tests | in-memory; no payments |
+| Booking (spanstack-booking) | TESTED | 0.18 availability/slots/conflict/buffer/cancel tests | in-memory; same-day windows |
+| LMS (spanstack-lms) | TESTED | 0.18 enrollment/progress/quiz/certificate tests | snapshot store; no content hosting |
+| Helpdesk (spanstack-helpdesk) | TESTED | 0.18 ticket/SLA/assignment/CSAT tests | wall-clock SLA; pull-based breach |
+| Social (spanstack-social) | TESTED | 0.18 follow/reaction/feed/block/privacy tests | in-memory; feed scan |
+| Chat (spanstack-chat) | TESTED | 0.18 DM/group/receipts/typing/search/realtime-hook tests | in-memory; no E2E/attachments |
+| Revisions (spanstack-revisions) | TESTED | 0.18 snapshot/diff/restore/blame/retention tests | whole-record snapshots |
+| ETL (spanstack-etl) | TESTED | 0.18 connectors/mapping/checks/cursor/history tests | no parallelism/scheduling |
+| ML-lite (spanstack-ml) | TESTED | 0.18 TF-IDF/NB/kNN/regression/recommend/metrics known values | classical ML only; dense, small lexicons |
+| Spans tools (spanstack-spans-tools) | TESTED | 0.18 formatter idempotent on examples/linter/docgen tests | token-based formatter; name-based lint |
 
 ## Versioning, deprecation, LTS
 
