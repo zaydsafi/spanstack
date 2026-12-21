@@ -1,0 +1,17 @@
+@view
+@extends("layouts/app")
+@section("title"){{ post.title }} — Spanstack Blog@endsection
+@section("content")
+<article>
+  <h1>{{ post.title }}</h1>
+  <p>{{ post.body }}</p>
+  <p class="muted">by {{ post.author }}</p>
+</article>
+@if(post.comments)
+<h2>Comments</h2>
+@foreach(comment in post.comments)
+<article><p>{{ comment.body }}</p><p class="muted">by {{ comment.author }}</p></article>
+@endforeach
+@endif
+<p><a href="{{ url('home') }}">← All posts</a></p>
+@endsection

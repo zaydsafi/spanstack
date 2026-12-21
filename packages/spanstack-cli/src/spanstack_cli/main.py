@@ -23,7 +23,8 @@ from spanstack_cli import __version__
 
 def _cmd_new(args: argparse.Namespace) -> int:
     # Ready-made templates are OPTIONAL: only with --template.  The
-    # default `spanstack new <name>` behaviour is unchanged.
+    # default `spanstack new <name>` is an MVC project; --api keeps
+    # the previous API-style structure.
     if getattr(args, "template", None):
         from spanstack_cli.app_templates import create_from_template
 
@@ -47,11 +48,16 @@ def _cmd_new(args: argparse.Namespace) -> int:
     from spanstack_cli.generator import create_project
 
     try:
-        root = create_project(args.name, Path(args.directory) if args.directory else None)
+        root = create_project(
+            args.name,
+            Path(args.directory) if args.directory else None,
+            api=getattr(args, "api", False),
+        )
     except (ValueError, FileExistsError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"Created Spanstack project '{args.name}' in {root}")
+    kind = "API" if getattr(args, "api", False) else "MVC"
+    print(f"Created Spanstack {kind} project '{args.name}' in {root}")
     print("Next steps:")
     print(f"  cd {args.name}")
     print("  spanstack dev --app app.main:app")
@@ -63,7 +69,8 @@ def _cmd_templates(_args: argparse.Namespace) -> int:
     from spanstack_cli.app_templates import list_templates
 
     print("Optional ready-made Spanstack templates (opt-in; default `spanstack new`")
-    print("is unchanged). Each is a complete frontend + backend built with")
+    print("is an MVC project, --api for the API style). Each is a complete")
+    print("frontend + backend built with")
     print("Spanstack, runnable standalone with `python3 run.py`:")
     print()
     for spec in list_templates():
@@ -211,6 +218,7 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         "spanstack_routing",
         "spanstack_runtime",
         "spanstack_cli",
+        "spanstack_mvc",
         "spanstack_validation",
         "spanstack_templates",
         "spanstack_database",
@@ -294,7 +302,7 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         print(f"  native (Rust) {native}")
     except ImportError:
         print("  native (Rust) unknown")
-    print("  packages      71 (core/http/routing/runtime/cli/validation/templates/")
+    print("  packages      72 (core/http/routing/runtime/cli/mvc/validation/templates/")
     print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
     print("                queues/cache/enterprise/plugins/registry/graphql/search/i18n/")
     print("                oauth/mail/storage/image/api/testing/realtime/notifications/")
@@ -331,9 +339,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"spanstack {__version__}")
     sub = parser.add_subparsers(dest="command")
 
-    new = sub.add_parser("new", help="Create a new Spanstack project")
+    new = sub.add_parser(
+        "new", help="Create a new Spanstack project (MVC by default; --api for API style)"
+    )
     new.add_argument("name", help="Project name (also the folder name)")
     new.add_argument("--directory", help="Parent directory (default: current directory)")
+    new.add_argument(
+        "--api",
+        action="store_true",
+        help="API-style project instead of the default MVC structure "
+        "(app/models, app/views, app/controllers, routes/web.py)",
+    )
     new.add_argument(
         "--template",
         metavar="ID",

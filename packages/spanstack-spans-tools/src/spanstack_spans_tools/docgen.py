@@ -14,12 +14,13 @@ Private members (``private`` or ``_``-prefixed) are omitted unless
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from spanstack_language import ast_nodes as ast
-from spanstack_language import parse
+from spanstack_language import is_view_source, parse
 
 __all__ = [
     "Symbol",
@@ -304,6 +305,46 @@ def extract_symbols(
 
 # -- markdown rendering -------------------------------------------------------------
 
+_VIEW_DIRECTIVE = re.compile(
+    r"@(extends|section|yield|include|component|method)\s*\(\s*[\"']([^\"']+)[\"']"
+)
+_VIEW_BARE_DIRECTIVE = re.compile(r"@(csrf|if|elseif|else|endif|foreach|endforeach)\b")
+
+
+def _view_docs(source: str, *, filename: str, title: str | None) -> str:
+    """Short Markdown page for a ``.spans`` view (not a program)."""
+    if title is None:
+        title = Path(filename).stem if filename != "<spans>" else "View"
+    out = [
+        f"# {title}",
+        "",
+        "_View (`.spans` page) — render with `spanstack_mvc.ViewEngine`._",
+        "",
+    ]
+    named: dict[str, list[str]] = {}
+    for directive, name in _VIEW_DIRECTIVE.findall(source):
+        named.setdefault(directive, [])
+        if name not in named[directive]:
+            named[directive].append(name)
+    labels = {
+        "extends": "Extends layout",
+        "section": "Sections",
+        "yield": "Yields",
+        "include": "Includes",
+        "component": "Components",
+        "method": "Method overrides",
+    }
+    for directive, label in labels.items():
+        if named.get(directive):
+            values = ", ".join(f"`{name}`" for name in named[directive])
+            out += [f"- **{label}:** {values}"]
+    bare = sorted(set(_VIEW_BARE_DIRECTIVE.findall(source)))
+    if bare:
+        out += ["- **Directives:** " + ", ".join(f"`@{name}`" for name in bare)]
+    if len(out) > 4:
+        out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
 
 def generate_docs(
     source: str,
@@ -312,7 +353,13 @@ def generate_docs(
     title: str | None = None,
     include_private: bool = False,
 ) -> str:
-    """Render Markdown API docs for one ``.spans`` source text."""
+    """Render Markdown API docs for one ``.spans`` source text.
+
+    View sources (``@view`` first line) get a short page noting the view
+    and the sections/directives it uses, instead of a parse error.
+    """
+    if is_view_source(source):
+        return _view_docs(source, filename=filename, title=title)
     program = parse(source, filename)
     lines = source.split("\n")
     symbols = _symbols_from(program, lines, include_private)

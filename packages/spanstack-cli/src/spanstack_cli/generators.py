@@ -1,11 +1,18 @@
 # `spanstack make:*` code generators.
 #
-# Each command writes ONE compilable, stdlib-only Python scaffold:
+# Each command writes ONE compilable Python scaffold (make:mvc writes
+# the model + controller + views + routes snippet as a set):
 #
 #   make:controller    app/controllers/<name>_controller.py
-#   make:model         models/<name>.py            (app/models.py is the
-#                      generated project's example module, so models get
-#                      their own top-level package dir to avoid shadowing)
+#                      (spanstack_mvc.Controller subclass)
+#   make:model         app/models/<name>.py in an MVC project (when
+#                      app/models/ or app/views/ exists), else the
+#                      legacy models/<name>.py; spanstack_mvc.Model
+#                      subclass either way
+#   make:view          app/views/<name>.spans (nested names allowed,
+#                      e.g. posts/index -> app/views/posts/index.spans)
+#   make:mvc           model + controller + app/views/<plural>/
+#                      {index,show,create,edit}.spans + routes/<plural>.py
 #   make:migration     database/migrations/<date>_<seq>_<name>.py
 #                      (same timestamped naming as spanstack_database.
 #                      make_migration; --migrations is kept as an alias
@@ -19,8 +26,9 @@
 #
 # --path DIR overrides the directory, --dry-run writes nothing (and
 # creates no directories), --force overwrites an existing file.
-# Names may be PascalCase, snake_case or kebab-case; path separators
-# and leading digits are rejected.
+# Names may be PascalCase, snake_case or kebab-case; leading digits
+# are rejected, and path separators only in make:view names (each
+# segment is validated on its own).
 from __future__ import annotations
 
 import argparse
@@ -36,12 +44,15 @@ __all__ = [
     "GeneratedFile",
     "add_generator_commands",
     "generate",
+    "generate_mvc",
     "render",
 ]
 
 GENERATOR_KINDS = (
     "controller",
     "model",
+    "view",
+    "mvc",
     "migration",
     "resource",
     "policy",
@@ -56,7 +67,11 @@ _WORD_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z0-9]*|[a-z]+|[0-9]+")
 
 _DEFAULT_DIRS = {
     "controller": "app/controllers",
+    # Legacy default; generate() upgrades this to app/models when the
+    # project looks like an MVC project (app/models/ or app/views/).
     "model": "models",
+    "view": "app/views",
+    "mvc": "app",
     "migration": "database/migrations",
     "resource": "app/resources",
     "policy": "app/policies",
@@ -103,9 +118,24 @@ def _plural(snake: str) -> str:
     return snake + "s"
 
 
+def _view_segments(name: str) -> list[str]:
+    """Validated snake_case segments for a (possibly nested) view name."""
+    cleaned = name[: -len(".spans")] if name.endswith(".spans") else name
+    segments = cleaned.split("/")
+    if not cleaned or any(not _NAME_RE.match(segment) for segment in segments):
+        raise ValueError(
+            f"invalid view name {name!r}: '/'-separated segments of letters, "
+            "digits, '-' and '_', each starting with a letter"
+        )
+    return [_snake(segment) for segment in segments]
+
+
 def _validate(kind: str, name: str) -> None:
     if kind not in GENERATOR_KINDS:
         raise ValueError(f"unknown generator {kind!r}; choose from {', '.join(GENERATOR_KINDS)}")
+    if kind == "view":
+        _view_segments(name)
+        return
     if not _NAME_RE.match(name):
         raise ValueError(
             f"invalid name {name!r}: letters, digits, '-' and '_' only, "
@@ -113,6 +143,31 @@ def _validate(kind: str, name: str) -> None:
         )
     if keyword.iskeyword(_snake(name)):
         raise ValueError(f"invalid name {name!r}: {_snake(name)!r} is a Python keyword")
+
+
+def _base_name(name: str) -> str:
+    """PascalCase resource name with any generator suffix stripped."""
+    base = _pascal(name)
+    for suffix in _CLASS_SUFFIXES.values():
+        if base.endswith(suffix) and len(base) > len(suffix):
+            return base[: -len(suffix)]
+    return base
+
+
+def _render_view(body: str = "") -> str:
+    """One .spans view: extends the app layout, fills its content section.
+
+    ``@extends`` must be the first tag after ``@view`` — nothing (not
+    even an HTML comment) may precede it.
+    """
+    extra = f"\n{body}" if body else ""
+    return f"""@view
+@extends("layouts/app")
+
+@section("content")
+    <h1>{{{{ title }}}}</h1>{extra}
+@endsection
+"""
 
 
 def _class_name(kind: str, name: str) -> str:
@@ -139,74 +194,100 @@ def render(kind: str, name: str) -> str:
     _validate(kind, name)
     cls = _class_name(kind, name)
     snake = _snake(name)
-    base = _pascal(name)
-    for suffix in _CLASS_SUFFIXES.values():
-        if base.endswith(suffix) and len(base) > len(suffix):
-            base = base[: -len(suffix)]
-            break
+    base = _base_name(name)
+    if kind == "view":
+        _view_segments(name)  # validate the nested name
+        return _render_view()
+    if kind == "mvc":
+        # The routes snippet: the one file make:mvc cannot infer a home
+        # for inside an existing routes module, so it gets its own file
+        # under routes/ and register(app) is called from routes/web.py
+        # (or app/main.py). Compilable Python, like every scaffold.
+        plural = _plural(_snake(base))
+        return f'''# {base} web routes — generated by `spanstack make:mvc {name}`.
+# Call register(app) from routes/web.py (or app/main.py).
+from __future__ import annotations
+
+from typing import Any
+
+from app.controllers.{_snake(base)}_controller import {base}Controller
+
+
+def register(app: Any) -> None:
+    """Register the {plural} resource routes (index/create/store/show/
+    edit/update/destroy) on the application."""
+    app.mvc_resource("/{plural}", {base}Controller)
+'''
     if kind == "controller":
+        plural = _plural(_snake(base))
+        title = plural.replace("_", " ").title()
         return f'''# {cls} — generated by `spanstack make:controller {name}`.
 from __future__ import annotations
 
 from typing import Any
 
+from spanstack_mvc import Controller
 
-class {cls}:
-    """HTTP controller for {base} resources. Wire routes to these methods."""
 
-    async def index(self, request: Any) -> dict[str, Any]:
-        return {{"data": []}}
+class {cls}(Controller):
+    """Web controller for {base} resources (views in app/views/{plural}/)."""
 
-    async def show(self, request: Any, id: int) -> dict[str, Any]:
-        return {{"data": {{"id": id}}}}
+    async def index(self, request: Any) -> Any:
+        # TODO: load the {plural} from the model instead of an empty list.
+        return self.view("{plural}/index", {{"title": "{title}", "items": []}})
 
-    async def store(self, request: Any) -> dict[str, Any]:
-        # TODO: validate the payload and create the {base}.
-        return {{"data": {{}}, "created": True}}
+    async def create(self, request: Any) -> Any:
+        return self.view("{plural}/create", {{"title": "Create {base}"}})
 
-    async def update(self, request: Any, id: int) -> dict[str, Any]:
-        # TODO: validate the payload and update {base} `id`.
-        return {{"data": {{"id": id}}}}
+    async def store(self, request: Any) -> Any:
+        data = await self.validate({{"name": "required|min:1|max:120"}})
+        # TODO: create the {base} from `data`.
+        _ = data
+        return self.redirect("/{plural}")
 
-    async def destroy(self, request: Any, id: int) -> dict[str, Any]:
+    async def show(self, request: Any, id: int) -> Any:
+        return self.view(
+            "{plural}/show", {{"title": "{base}", "item": {{"id": id}}}}
+        )
+
+    async def edit(self, request: Any, id: int) -> Any:
+        return self.view(
+            "{plural}/edit", {{"title": "Edit {base}", "item": {{"id": id}}}}
+        )
+
+    async def update(self, request: Any, id: int) -> Any:
+        data = await self.validate({{"name": "required|min:1|max:120"}})
+        # TODO: update {base} `id` from `data`.
+        _ = data
+        return self.redirect(f"/{plural}/{{id}}")
+
+    async def destroy(self, request: Any, id: int) -> Any:
         # TODO: delete {base} `id`.
-        return {{"deleted": True, "id": id}}
+        return self.redirect("/{plural}")
 '''
     if kind == "model":
         return f'''# {base} model — generated by `spanstack make:model {name}`.
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
-from typing import Any, ClassVar
+from typing import ClassVar
+
+from spanstack_mvc import Model
+from spanstack_orm import IntegerField, StringField
 
 
-@dataclass
-class {base}:
-    """ORM-ish model scaffold: add fields, then wire persistence.
+class {base}(Model):
+    """MVC model for the {_plural(_snake(base))} table.
 
-    For the full ORM see spanstack_orm.Model in the framework docs;
-    this dataclass keeps the same table/fillable conventions.
+    Add fields below (and to `fillable`/`rules`) as the table grows;
+    Model provides from_dict()/to_dict(), validation and persistence.
     """
 
-    table: ClassVar[str] = "{_plural(snake)}"
+    table: ClassVar[str] = "{_plural(_snake(base))}"
     fillable: ClassVar[list[str]] = ["name"]
+    rules: ClassVar[dict[str, str]] = {{"name": "required|min:1|max:120"}}
 
-    id: int | None = None
-    name: str = ""
-    attributes: dict[str, Any] = field(default_factory=dict)
-
-    def to_dict(self) -> dict[str, Any]:
-        data = asdict(self)
-        data.update(data.pop("attributes"))
-        return data
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> {base}:
-        known = {{"id", "name"}}
-        return cls(
-            **{{key: value for key, value in data.items() if key in known}},
-            attributes={{key: value for key, value in data.items() if key not in known}},
-        )
+    id = IntegerField(primary_key=True, auto_increment=True)
+    name = StringField(max_length=120)
 '''
     if kind == "migration":
         table = _migration_table(snake)
@@ -394,7 +475,9 @@ def _target_path(kind: str, name: str, directory: Path) -> Path:
             sequence += 1
         return directory / f"{prefix}_{sequence:06d}_{slug}.py"
     if kind == "model":
-        return directory / f"{_snake(name)}.py"
+        return directory / f"{_snake(_base_name(name))}.py"
+    if kind == "view":
+        return directory.joinpath(*_view_segments(name)).with_suffix(".spans")
     if kind == "test":
         snake = _snake(name)
         stem = snake if snake.startswith("test_") else f"test_{snake}"
@@ -418,8 +501,18 @@ def generate(
     and creates no directories.
     """
     _validate(kind, name)
+    if kind == "mvc":
+        raise ValueError("make:mvc writes several files; use generate_mvc() instead")
     root = base_path or Path.cwd()
-    directory = path if path is not None else root / _DEFAULT_DIRS[kind]
+    if path is not None:
+        directory = path
+    elif kind == "model" and (
+        (root / "app" / "models").is_dir() or (root / "app" / "views").is_dir()
+    ):
+        # MVC project (spanstack new default): models live in app/models/.
+        directory = root / "app" / "models"
+    else:
+        directory = root / _DEFAULT_DIRS[kind]
     if not directory.is_absolute():
         directory = root / directory
     target = _target_path(kind, name, directory)
@@ -433,6 +526,78 @@ def generate(
     return GeneratedFile(kind=kind, path=target, content=content, written=True)
 
 
+def generate_mvc(
+    name: str,
+    base_path: Path | None = None,
+    *,
+    dry_run: bool = False,
+    force: bool = False,
+) -> list[GeneratedFile]:
+    """Generate a full MVC resource: model, controller, the four views
+    (index/show/create/edit) and a routes snippet under routes/.
+
+    All targets are checked before anything is written: if any exists
+    and ``force`` is false, FileExistsError is raised and no file is
+    created.  ``dry_run`` writes nothing and creates no directories.
+    """
+    _validate("mvc", name)
+    root = base_path or Path.cwd()
+    base = _base_name(name)
+    snake = _snake(base)
+    plural = _plural(snake)
+    views_dir = root / "app" / "views" / plural
+    planned: list[tuple[str, Path, str]] = [
+        ("model", root / "app" / "models" / f"{snake}.py", render("model", name)),
+        (
+            "controller",
+            root / "app" / "controllers" / f"{snake}_controller.py",
+            render("controller", name),
+        ),
+        (
+            "view",
+            views_dir / "index.spans",
+            _render_view(f'    <p><a href="/{plural}/create">Create {base}</a></p>'),
+        ),
+        ("view", views_dir / "show.spans", _render_view()),
+        (
+            "view",
+            views_dir / "create.spans",
+            _render_view(
+                f'    <form method="post" action="/{plural}">\n'
+                "        @csrf\n"
+                '        <label>Name <input name="name" maxlength="120" required></label>\n'
+                '        <button type="submit">Create</button>\n'
+                "    </form>",
+            ),
+        ),
+        (
+            "view",
+            views_dir / "edit.spans",
+            _render_view(
+                f'    <form method="post" action="/{plural}">\n'
+                "        @csrf\n"
+                '        <label>Name <input name="name" maxlength="120" required></label>\n'
+                '        <button type="submit">Save</button>\n'
+                "    </form>",
+            ),
+        ),
+        ("mvc", root / "routes" / f"{plural}.py", render("mvc", name)),
+    ]
+    if not dry_run and not force:
+        existing = [str(target) for _kind, target, _content in planned if target.exists()]
+        if existing:
+            raise FileExistsError(
+                f"{', '.join(existing)} already exists (use --force to overwrite)"
+            )
+    results: list[GeneratedFile] = []
+    for kind, target, content in planned:
+        if not dry_run:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+        results.append(GeneratedFile(kind=kind, path=target, content=content, written=not dry_run))
+    return results
+
+
 def _cmd_generate(kind: str, args: argparse.Namespace) -> int:
     directory = getattr(args, "path", None) or getattr(args, "migrations", None)
     if kind == "migration" and not directory:
@@ -442,6 +607,20 @@ def _cmd_generate(kind: str, args: argparse.Namespace) -> int:
 
         directory = str(resolve_migrations_dir(args))
     try:
+        if kind == "mvc":
+            # --path, when given, is the project root for the whole set.
+            results = generate_mvc(
+                args.name,
+                Path(directory) if directory else None,
+                dry_run=args.dry_run,
+                force=args.force,
+            )
+            for result in results:
+                if result.written:
+                    print(f"Created {result.kind}: {result.path}")
+                else:
+                    print(f"Would create {result.kind}: {result.path} (dry run, nothing written)")
+            return 0
         result = generate(
             kind,
             args.name,
@@ -460,11 +639,12 @@ def _cmd_generate(kind: str, args: argparse.Namespace) -> int:
 
 
 def add_generator_commands(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
-    """Register make:controller/model/migration/resource/policy/job/
-    mail/notification/test.  (make:plugin lives in production.py.)"""
+    """Register make:controller/model/view/mvc/migration/resource/policy/
+    job/mail/notification/test.  (make:plugin lives in production.py.)"""
     for kind in GENERATOR_KINDS:
         parser = sub.add_parser(f"make:{kind}", help=f"Generate a new {kind} scaffold")
-        parser.add_argument("name", help=f"{kind.capitalize()} name, e.g. User or user_profile")
+        example = "posts/index" if kind == "view" else "User or user_profile"
+        parser.add_argument("name", help=f"{kind.capitalize()} name, e.g. {example}")
         parser.add_argument("--path", help="Directory to write into (default: conventional path)")
         if kind == "migration":
             parser.add_argument(

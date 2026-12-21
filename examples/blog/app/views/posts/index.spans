@@ -1,0 +1,25 @@
+@view
+@extends("layouts/app")
+@section("title")Posts — Spanstack Blog@endsection
+@section("content")
+<h1>Posts</h1>
+@if(notice)
+@component("alert", type="success"){{ notice }}@endcomponent
+@endif
+@if(posts)
+@foreach(post in posts)
+@include("partials/post_card", post=post)
+@endforeach
+@else
+<p>No posts yet.</p>
+@endif
+
+<h2>New post</h2>
+<form method="post" action="{{ url('posts.store') }}">
+  @csrf
+  <label>Title <input name="title" required minlength="3"></label>
+  <label>Author <input name="author"></label>
+  <label>Body <textarea name="body" required minlength="10"></textarea></label>
+  <button type="submit">Publish</button>
+</form>
+@endsection

@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/client",
-  "version": "0.21.0-alpha",
+  "version": "0.22.0-alpha",
   "description": "Zero-dependency HTTP/WebSocket client for Spanstack backends: envelope unwrap, refresh-on-401, retries, typed errors, token stores, form + query cores.",
   "type": "module",
   "main": "./src/index.js",

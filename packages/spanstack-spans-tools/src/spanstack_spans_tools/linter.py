@@ -35,7 +35,7 @@ import re
 from dataclasses import dataclass
 
 from spanstack_language import ast_nodes as ast
-from spanstack_language import parse
+from spanstack_language import is_view_source, parse
 from spanstack_language.diagnostics import SpanstackSyntaxError
 
 from spanstack_spans_tools.formatter import FormatError, _extract_comments
@@ -308,7 +308,13 @@ def lint_source(
     max_line_length: int = 100,
     disabled: frozenset[str] | set[str] | None = None,
 ) -> list[LintIssue]:
-    """Lint ``.spans`` source; issues sorted by line, column, code."""
+    """Lint ``.spans`` source; issues sorted by line, column, code.
+
+    View sources (``@view`` first line) are pages, not programs, and lint
+    clean.
+    """
+    if is_view_source(source):
+        return []
     issues = _line_rules(source, filename, max_line_length)
     try:
         program = parse(source, filename)

@@ -1,0 +1,11 @@
+@view
+@extends("layouts/app")
+@section("title"){{ status|default(500) }} — {{ status_text|default('Server Error') }}@endsection
+@section("content")
+  <section class="hero">
+    <p class="status-code">{{ status|default(500) }}</p>
+    <h1>{{ status_text|default('Internal Server Error') }}</h1>
+    <p>{{ message|default('Something went wrong on our side. Please try again.') }}</p>
+    <p><a class="btn" href="/">Back home</a></p>
+  </section>
+@endsection

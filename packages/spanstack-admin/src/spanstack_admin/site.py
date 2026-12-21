@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
@@ -21,6 +22,7 @@ from spanstack_forms import (
     verify_csrf_token,
 )
 from spanstack_http import HTMLResponse, RedirectResponse, Request, Response
+from spanstack_mvc import ViewEngine
 from spanstack_ui import Alert, Button, Card, Nav, Pagination, SafeString, esc, style_tag
 
 from spanstack_admin.audit import AuditEntry, AuditStore
@@ -33,6 +35,8 @@ from spanstack_admin.resource import (
 )
 
 UserProvider = Callable[[Request], Any]
+
+_VIEWS = ViewEngine(Path(__file__).parent / "views")
 AuditCallback = Callable[[AuditEntry], None]
 
 
@@ -446,13 +450,18 @@ class AdminSite:
             if self.check_permission(user, "view", resource):
                 links.append((resource.display_label, f"{prefix}/{resource.name}/"))
         alert = Alert(message, variant="success") if message else ""
-        return (
-            '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f"<title>{esc(title)} · {esc(self.title)}</title>{style_tag()}</head><body>"
-            f"{Nav(self.title, links, brand_href=f'{prefix}/')}"
-            f'<main class="ss-container ss-stack">{alert}{body}</main>'
-            "</body></html>"
+        # Page shell is a .spans view; nav/alert/body/style are pre-rendered
+        # trusted HTML passed raw, title/site_title are escaped by the engine.
+        return _VIEWS.render(
+            "layout",
+            {
+                "title": title,
+                "site_title": self.title,
+                "style": str(style_tag()),
+                "nav": str(Nav(self.title, links, brand_href=f"{prefix}/")),
+                "alert": str(alert),
+                "body": str(body),
+            },
         )
 
     @staticmethod

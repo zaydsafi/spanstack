@@ -2,10 +2,14 @@
 
 Syntax: ``{{ expr }}``, ``{% if/elif/else/endif %}``,
 ``{% for x in xs %}...{% else %}...{% endfor %}`` (with
-``loop.index/index0/first/last/length``), ``{% include "name" %}``,
-``{% extends "base" %}`` with ``{% block name %}`` and ``{{ super() }}``,
-``{# comments #}``, ``{% set x = expr %}`` and whitespace control via
-``{{- -}}`` / ``{%- -%}``.
+``loop.index/index0/first/last/length``), ``{% include "name" %}``
+(optionally ``{% include "name" with a=expr, b=2 %}``),
+``{% component "alert" type="success" %}inner{% endcomponent %}``
+(the inner body is available to the component template as the
+``slot`` variable), ``{% extends "base" %}`` with
+``{% block name %}`` and ``{{ super() }}``, ``{# comments #}``,
+``{% set x = expr %}`` and whitespace control via ``{{- -}}`` /
+``{%- -%}``.
 
 Safety/semantics decisions (documented behaviour):
 
@@ -14,7 +18,14 @@ Safety/semantics decisions (documented behaviour):
   conditions; attribute/index access on them is also undefined.
 * Attribute access never reaches private/dunder names (``x.__class__``
   is undefined) and never returns callables, so templates cannot call
-  methods.  The only callable is ``super()`` inside a block.
+  methods.  The only callables are ``super()`` inside a block and
+  plain helper names allowlisted via ``callable_names`` on the
+  :class:`Environment` (or :class:`Template`), e.g.
+  ``Environment(callable_names={"url"})`` enables
+  ``{{ url('posts.show', id=post.id) }}``.  The helper itself is
+  looked up in the render context at render time; a missing or
+  non-callable value raises :class:`TemplateRenderError`, and the
+  result is autoescaped unless it is :class:`Markup`.
 * ``None`` renders as an empty string.
 """
 
@@ -23,7 +34,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import OrderedDict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -150,7 +161,7 @@ _EXPR_TOKEN_RE = re.compile(
         (?P<number>\d+\.\d+|\d+)
       | (?P<string>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")
       | (?P<name>[A-Za-z_][A-Za-z0-9_]*)
-      | (?P<op>==|!=|<=|>=|//|\*\*|[<>\+\-\*/%\(\),\[\]\.\|])
+      | (?P<op>==|!=|<=|>=|//|\*\*|[<>\+\-\*/%\(\),\[\]\.\|=])
     )
     """,
     re.VERBOSE,
@@ -165,6 +176,33 @@ _KEYWORDS = {
     "None": None,
     "null": None,
 }
+
+# Names that can never be a plain variable/helper/prop name in an
+# expression (``super`` is allowed in ``callable_names`` but is always
+# the block ``super()``, never a context lookup).
+_RESERVED_NAMES = frozenset({"and", "or", "not", "in", "if", "else", *_KEYWORDS})
+
+_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _validate_callable_names(
+    callable_names: Iterable[str] | str | None,
+) -> frozenset[str]:
+    """Normalise/validate a ``callable_names`` allowlist.
+
+    ``None`` means "no helpers" here (``Template`` treats ``None`` as
+    "inherit from the environment" before calling this).  A bare
+    string is a single helper name, not an iterable of characters.
+    """
+    if callable_names is None:
+        return frozenset()
+    names = [callable_names] if isinstance(callable_names, str) else list(callable_names)
+    for name in names:
+        if not isinstance(name, str) or _NAME_RE.match(name) is None:
+            raise ValueError(f"invalid callable name {name!r}: must be a valid identifier")
+        if name in _RESERVED_NAMES:
+            raise ValueError(f"invalid callable name {name!r}: reserved word")
+    return frozenset(names)
 
 
 @dataclass
@@ -208,13 +246,19 @@ Expr = tuple
 
 class _ExprParser:
     def __init__(
-        self, source: str, line: int, template_name: str | None, filter_names: set[str]
+        self,
+        source: str,
+        line: int,
+        template_name: str | None,
+        filter_names: set[str],
+        callable_names: frozenset[str] = frozenset(),
     ) -> None:
         self.tokens = _lex_expr(source, line, template_name)
         self.pos = 0
         self.line = line
         self.template_name = template_name
         self.filter_names = filter_names
+        self.callable_names = callable_names
 
     def _error(self, message: str) -> TemplateSyntaxError:
         return TemplateSyntaxError(message, self.line, self.template_name)
@@ -246,12 +290,79 @@ class _ExprParser:
         return False
 
     def parse(self) -> Expr:
+        node = self.parse_expression()
+        self.expect_eof()
+        return node
+
+    def parse_expression(self) -> Expr:
+        """Parse one expression, leaving any trailing tokens unconsumed.
+
+        Used by ``include``/``component``, whose template-name
+        expression is followed by ``with ...`` / prop assignments.
+        Expression parsing naturally stops before a bare name such as
+        ``with`` or a prop name, since neither is an operator.
+        """
         if self._peek().kind == "eof":
             raise self._error("empty expression")
-        node = self._parse_ternary()
+        return self._parse_ternary()
+
+    def expect_eof(self) -> None:
         if self._peek().kind != "eof":
             raise self._error(f"unexpected token {self._peek().value!r} in expression")
-        return node
+
+    def parse_assignments(self, *, required: bool, what: str) -> list[tuple[str, Expr]]:
+        """Parse ``name=expr`` pairs separated by commas and/or spaces.
+
+        Values are full expressions; commas inside lists/calls/filter
+        arguments are consumed by those constructs, so a top-level
+        comma is always a separator.  A trailing comma is allowed.
+        """
+        assignments: list[tuple[str, Expr]] = []
+        seen: set[str] = set()
+        while self._peek().kind != "eof":
+            token = self._next()
+            if token.kind != "name" or token.value in _RESERVED_NAMES:
+                raise self._error(f"expected {what} as name=expression, got {token.value!r}")
+            if token.value in seen:
+                raise self._error(f"duplicate {what} {token.value!r}")
+            seen.add(token.value)
+            # '==' lexes as a single token, so name==expr fails here.
+            self._expect_op("=")
+            assignments.append((token.value, self._parse_ternary()))
+            self._accept_op(",")
+        if required and not assignments:
+            raise self._error(f"expected at least one {what} as name=expression")
+        return assignments
+
+    def _parse_call_args(self) -> tuple[list[Expr], list[tuple[str, Expr]]]:
+        """Parse call arguments after ``(``: positional and ``name=expr``."""
+        args: list[Expr] = []
+        kwargs: list[tuple[str, Expr]] = []
+        seen: set[str] = set()
+        if self._accept_op(")"):
+            return args, kwargs
+        while True:
+            token = self._peek()
+            following = self.tokens[self.pos + 1]
+            if token.kind == "name" and following.kind == "op" and following.value == "=":
+                # Keyword argument.  '==' is a distinct token, so
+                # f(a == 1) stays a positional comparison.
+                if token.value in _RESERVED_NAMES:
+                    raise self._error(f"invalid keyword argument name {token.value!r}")
+                if token.value in seen:
+                    raise self._error(f"duplicate keyword argument {token.value!r}")
+                seen.add(token.value)
+                self.pos += 2
+                kwargs.append((token.value, self._parse_ternary()))
+            else:
+                if kwargs:
+                    raise self._error("positional argument after keyword argument")
+                args.append(self._parse_ternary())
+            if self._accept_op(")"):
+                return args, kwargs
+            self._expect_op(",")
+            if self._accept_op(")"):  # trailing comma
+                return args, kwargs
 
     def _parse_ternary(self) -> Expr:
         value = self._parse_or()
@@ -363,8 +474,21 @@ class _ExprParser:
                     self.pos += 1
                     self._expect_op(")")
                     node = ("super",)
+                elif node[0] == "name" and node[1] in self.callable_names:
+                    self.pos += 1
+                    args, kwargs = self._parse_call_args()
+                    node = ("call", node[1], args, kwargs)
+                elif node[0] == "name":
+                    raise self._error(
+                        f"calling {node[1]!r} is not allowed "
+                        "(only super() and names in callable_names may be called)"
+                    )
                 else:
-                    raise self._error("calling values is not allowed (only super())")
+                    raise self._error(
+                        "calling values is not allowed "
+                        "(attribute/method calls are forbidden; only super() "
+                        "and names in callable_names may be called)"
+                    )
             else:
                 return node
 
@@ -394,8 +518,14 @@ class _ExprParser:
         raise self._error(f"unexpected token {token.value!r} in expression")
 
 
-def _parse_expr(source: str, line: int, template_name: str | None, filter_names: set[str]) -> Expr:
-    return _ExprParser(source, line, template_name, filter_names).parse()
+def _parse_expr(
+    source: str,
+    line: int,
+    template_name: str | None,
+    filter_names: set[str],
+    callable_names: frozenset[str] = frozenset(),
+) -> Expr:
+    return _ExprParser(source, line, template_name, filter_names, callable_names).parse()
 
 
 # --------------------------------------------------------------------------
@@ -435,6 +565,15 @@ class _For:
 class _Include:
     expr: Expr
     line: int
+    with_kwargs: list[tuple[str, Expr]] = field(default_factory=list)
+
+
+@dataclass
+class _Component:
+    expr: Expr
+    props: list[tuple[str, Expr]]
+    body: list[Any]
+    line: int
 
 
 @dataclass
@@ -457,26 +596,33 @@ class _Set:
     line: int
 
 
-_END_TAGS = {"elif", "else", "endif", "endfor", "endblock"}
+_END_TAGS = {"elif", "else", "endif", "endfor", "endblock", "endcomponent"}
 _FOR_RE = re.compile(r"^for\s+(.+?)\s+in\s+(.+)$", re.DOTALL)
 _SET_RE = re.compile(r"^set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$", re.DOTALL)
-_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 class _TemplateParser:
     def __init__(
-        self, tokens: list[_Token], template_name: str | None, filter_names: set[str]
+        self,
+        tokens: list[_Token],
+        template_name: str | None,
+        filter_names: set[str],
+        callable_names: frozenset[str] = frozenset(),
     ) -> None:
         self.tokens = tokens
         self.pos = 0
         self.template_name = template_name
         self.filter_names = filter_names
+        self.callable_names = callable_names
 
     def _error(self, message: str, line: int) -> TemplateSyntaxError:
         return TemplateSyntaxError(message, line, self.template_name)
 
+    def _expr_parser(self, source: str, line: int) -> _ExprParser:
+        return _ExprParser(source, line, self.template_name, self.filter_names, self.callable_names)
+
     def _expr(self, source: str, line: int) -> Expr:
-        return _parse_expr(source, line, self.template_name, self.filter_names)
+        return self._expr_parser(source, line).parse()
 
     @staticmethod
     def _tag(token: _Token) -> tuple[str, str]:
@@ -518,9 +664,9 @@ class _TemplateParser:
             elif tag == "block":
                 nodes.append(self._parse_block(rest, token))
             elif tag == "include":
-                if not rest:
-                    raise self._error("include requires a template name", token.line)
-                nodes.append(_Include(self._expr(rest, token.line), token.line))
+                nodes.append(self._parse_include(rest, token))
+            elif tag == "component":
+                nodes.append(self._parse_component(rest, token))
             elif tag == "extends":
                 if not top_level:
                     raise self._error("extends must be at the top level", token.line)
@@ -602,6 +748,32 @@ class _TemplateParser:
             )
         return _Block(name, body, token.line)
 
+    def _parse_include(self, rest: str, token: _Token) -> _Include:
+        if not rest:
+            raise self._error("include requires a template name", token.line)
+        parser = self._expr_parser(rest, token.line)
+        expr = parser.parse_expression()
+        with_kwargs: list[tuple[str, Expr]] = []
+        if parser._accept_name("with"):
+            with_kwargs = parser.parse_assignments(required=True, what="include variable")
+        parser.expect_eof()
+        return _Include(expr, token.line, with_kwargs)
+
+    def _parse_component(self, rest: str, token: _Token) -> _Component:
+        if not rest:
+            raise self._error("component requires a template name", token.line)
+        parser = self._expr_parser(rest, token.line)
+        expr = parser.parse_expression()
+        # Props are written directly ({% component "alert" type="x" %});
+        # an optional "with" before them is also accepted, mirroring
+        # include.  (A prop literally named "with" is not supported.)
+        parser._accept_name("with")
+        props = parser.parse_assignments(required=False, what="component prop")
+        parser.expect_eof()
+        body, stop = self._parse_nodes(stop_tags={"endcomponent"})
+        self._expect_end(stop, "component", token.line)
+        return _Component(expr, props, body, token.line)
+
 
 def _collect_blocks(nodes: list[Any], into: dict[str, _Block], template_name: str | None) -> None:
     for node in nodes:
@@ -619,6 +791,8 @@ def _collect_blocks(nodes: list[Any], into: dict[str, _Block], template_name: st
         elif isinstance(node, _For):
             _collect_blocks(node.body, into, template_name)
             _collect_blocks(node.else_body, into, template_name)
+        elif isinstance(node, _Component):
+            _collect_blocks(node.body, into, template_name)
 
 
 # --------------------------------------------------------------------------
@@ -691,6 +865,31 @@ def _eval(node: Expr, context: dict[str, Any], state: _RenderState, line: int) -
         if fn is None or fn is UNDEFINED:
             return Markup("")
         return fn()
+    if kind == "call":
+        # Only allowlisted plain names reach here (enforced at parse
+        # time); the callable itself comes from the render context.
+        name = node[1]
+        fn = context.get(name, UNDEFINED)
+        if fn is UNDEFINED:
+            raise TemplateRenderError(
+                f"callable {name!r} is not available in the render context",
+                line,
+                state.template.name,
+            )
+        if not callable(fn):
+            raise TemplateRenderError(
+                f"callable {name!r} is not callable", line, state.template.name
+            )
+        args = [_eval(arg, context, state, line) for arg in node[2]]
+        kwargs = {key: _eval(value, context, state, line) for key, value in node[3]}
+        try:
+            return fn(*args, **kwargs)
+        except TemplateError:
+            raise
+        except Exception as exc:
+            raise TemplateRenderError(
+                f"call to {name!r} failed: {exc}", line, state.template.name
+            ) from exc
     if kind == "not":
         return not _eval(node[1], context, state, line)
     if kind == "neg":
@@ -811,11 +1010,43 @@ def _render_nodes(
                     "include name must be a string", node.line, state.template.name
                 )
             included = env.get_template(name)
-            out.append(included._render_root(context, state.depth + 1))
+            if node.with_kwargs:
+                # Values are evaluated in the caller's context, then
+                # merged into a copy so neither the extra variables
+                # nor {% set %} inside the included template leak back.
+                extra = {
+                    key: _eval(value, context, state, node.line) for key, value in node.with_kwargs
+                }
+                out.append(included._render_root({**context, **extra}, state.depth + 1))
+            else:
+                out.append(included._render_root(context, state.depth + 1))
+        elif isinstance(node, _Component):
+            out.append(_render_component(node, context, state))
         elif isinstance(node, _Block):
             _render_block(node, context, state, out)
         elif isinstance(node, _Extends):  # pragma: no cover - handled at root
             continue
+
+
+def _render_component(node: _Component, context: dict[str, Any], state: _RenderState) -> str:
+    name = _eval(node.expr, context, state, node.line)
+    env = state.template.environment
+    if env is None:
+        raise TemplateRenderError(
+            "component requires an Environment", node.line, state.template.name
+        )
+    if not isinstance(name, str):
+        raise TemplateRenderError("component name must be a string", node.line, state.template.name)
+    component = env.get_template(name)
+    # Props are evaluated in the caller's context (before the slot
+    # renders), then merged over a copy of it; the slot wins over a
+    # prop or context variable also named "slot".
+    props = {key: _eval(value, context, state, node.line) for key, value in node.props}
+    slot_out: list[str] = []
+    _render_nodes(node.body, dict(context), state, slot_out)
+    component_context = {**context, **props, "slot": Markup("".join(slot_out))}
+    # Depth-guarded by _render_root, like include/extends recursion.
+    return component._render_root(component_context, state.depth + 1)
 
 
 def _render_for(node: _For, context: dict[str, Any], state: _RenderState, out: list[str]) -> None:
@@ -926,6 +1157,7 @@ class Template:
         *,
         autoescape: bool | None = None,
         filters: Mapping[str, Any] | None = None,
+        callable_names: Iterable[str] | str | None = None,
     ) -> None:
         self.source = source
         self.name = name
@@ -938,8 +1170,16 @@ class Template:
             self.autoescape = True
         base_filters = environment.filters if environment is not None else FILTERS
         self.filters: dict[str, Any] = {**base_filters, **(filters or {})}
+        if callable_names is not None:
+            # An explicit allowlist (even an empty one) overrides the
+            # environment's; None inherits it.
+            self.callable_names = _validate_callable_names(callable_names)
+        elif environment is not None:
+            self.callable_names = environment.callable_names
+        else:
+            self.callable_names = frozenset()
         tokens = _lex(source, name)
-        self.nodes = _TemplateParser(tokens, name, set(self.filters)).parse()
+        self.nodes = _TemplateParser(tokens, name, set(self.filters), self.callable_names).parse()
         self.blocks: dict[str, _Block] = {}
         _collect_blocks(self.nodes, self.blocks, name)
         extends_nodes = [node for node in self.nodes if isinstance(node, _Extends)]
@@ -1014,6 +1254,13 @@ class Environment:
     Both caches are bounded LRU (``cache_size`` entries each, default
     128; Milestone 10) so a long-running process rendering many
     distinct template names cannot grow without limit.
+
+    ``callable_names`` allowlists plain helper names templates may
+    call, e.g. ``Environment(callable_names={"url", "csrf"})`` enables
+    ``{{ url('posts.show', id=post.id) }}``; the callables themselves
+    are supplied per render in the context.  Every template created
+    by this environment (dict, file, ``from_string``, include and
+    component targets) inherits the allowlist.
     """
 
     def __init__(
@@ -1025,6 +1272,7 @@ class Environment:
         cache: bool = True,
         cache_size: int = 128,
         filters: Mapping[str, Any] | None = None,
+        callable_names: Iterable[str] | str | None = None,
     ) -> None:
         self.templates: dict[str, str] = dict(templates or {})
         self.directory = Path(directory) if directory is not None else None
@@ -1032,6 +1280,7 @@ class Environment:
         self.cache = cache
         self.cache_size = max(1, cache_size)
         self.filters: dict[str, Any] = {**FILTERS, **(filters or {})}
+        self.callable_names = _validate_callable_names(callable_names)
         self._dict_cache: OrderedDict[str, Template] = OrderedDict()
         self._file_cache: OrderedDict[str, tuple[int, Template]] = OrderedDict()
 

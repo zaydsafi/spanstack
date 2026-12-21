@@ -10,7 +10,7 @@
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
   Built for developers everywhere — worldwide languages, currencies,
   timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
-  Version 0.21.0-alpha · Advanced batch 5 (CRM/forum/wiki/surveys/kanban/reviews/media/rules/webhooks/privacy) — alpha, not production-ready
+  Version 0.22.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
 </p>
 
 ---
@@ -497,6 +497,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `packages/spanstack-rules` | Rules engine: condition DSL, actions registry, trace, priority/conflict handling |
 | `packages/spanstack-webhooks` | Webhooks: subscriptions, HMAC signing, retries/backoff/DLQ, inbound verification |
 | `packages/spanstack-privacy` | Privacy center: consent, cookie state, export/deletion workflows, retention |
+| `packages/spanstack-mvc` | MVC: Model (ORM + validation rules), `.spans` View engine (layouts/sections/partials/components/helpers), Controller, Route facade + web resource routes — see [docs/mvc.md](docs/mvc.md) |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
 | `packages/spanstack-orm` | Models/fields/casting, mass-assignment guard, relationships (belongs/has/many-to-many/polymorphic), eager loading, soft deletes, events, optimistic locking, UUID/ULID keys |
@@ -515,7 +516,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `native/crates/spanstack-watcher` | Directory snapshots and diffs |
 | `native/crates/spanstack-compression` | Run-length compression |
 | `examples/hello-world` | Minimal runnable demo |
-| `examples/blog` | Blog on SQLite ORM: JSON API + template pages + validation + CSRF form + migrations/seeder |
+| `examples/blog` | Full MVC blog: models, web + API controllers, `.spans` views, SQLite ORM, validation + CSRF, migrations/seeder |
 | `examples/language` | `.spans` examples (hello, fibonacci, classes, collections, async/interop, errors) + web controller served by the framework |
 | `examples/fullstack-vanilla` | Zero-install full-stack demo: auth + protected notes API + websocket echo + SSE + brand UI, served by the backend |
 | `examples/spanstack-crud-app` | **Spanstack Tasks**: complete full-stack CRUD app on Spanstack itself — register/login/refresh auth, owner-isolated tasks (search/filter/sort/pagination), validation, ORM on persistent SQLite, brand UI, no build step |
@@ -527,7 +528,7 @@ SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full
 | `examples/marketplace-demo` | Publish sample plugin to local registry, search, install (checksum+signature), enable, hooks fire |
 | `examples/plugins` | Sample plugins: hello-world, audit-logger, custom visual component |
 | `examples/advanced` / `advanced2` / `advanced3` / `advanced4` / `advanced5` | Advanced-feature showcases: GraphQL+search+i18n; realtime+notifications+UI kit; analytics+forms+admin; commerce+booking; CRM+kanban |
-| Ready-made templates (optional) | `spanstack templates` lists 6 opt-in full-stack apps (saas/store/booking/lms/helpdesk/social); `spanstack new my-app --template store` generates a complete frontend+backend built with Spanstack, standalone via `python3 run.py` — see [docs/templates.md](docs/templates.md). Default `spanstack new` is unchanged |
+| Ready-made templates (optional) | `spanstack templates` lists 6 opt-in full-stack apps (saas/store/booking/lms/helpdesk/social); `spanstack new my-app --template store` generates a complete frontend+backend built with Spanstack, standalone via `python3 run.py` — see [docs/templates.md](docs/templates.md). Default `spanstack new` creates an MVC project (`--api` keeps the previous style) |
 | `examples/ai-chat` | AI demo: chat/stream/RAG/agent/usage endpoints + brand UI importing `@spanstack/ai` from `/sdk`; sample docs ingested at startup; local demo provider by default |
 
 Runtime dependencies: **none** — Spanstack is standard-library-first.

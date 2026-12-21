@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-cli"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack command-line interface"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = ["spanstack-core", "spanstack-runtime", "spanstack-database", "spanstack-orm", "spanstack-language", "spanstack-auth", "spanstack-frontend", "spanstack-ai", "spanstack-studio", "spanstack-lsp", "spanstack-visual", "spanstack-data", "spanstack-queues", "spanstack-cache", "spanstack-http", "spanstack-routing", "spanstack-templates", "spanstack-validation", "spanstack-i18n", "spanstack-money", "spanstack-notifications", "spanstack-ui", "spanstack-payments", "spanstack-commerce", "spanstack-booking", "spanstack-calendar", "spanstack-lms", "spanstack-helpdesk", "spanstack-social"]
+dependencies = ["spanstack-core", "spanstack-runtime", "spanstack-database", "spanstack-orm", "spanstack-language", "spanstack-auth", "spanstack-frontend", "spanstack-ai", "spanstack-studio", "spanstack-lsp", "spanstack-visual", "spanstack-data", "spanstack-queues", "spanstack-cache", "spanstack-http", "spanstack-routing", "spanstack-templates", "spanstack-validation", "spanstack-i18n", "spanstack-money", "spanstack-notifications", "spanstack-ui", "spanstack-payments", "spanstack-commerce", "spanstack-booking", "spanstack-calendar", "spanstack-lms", "spanstack-helpdesk", "spanstack-social", "spanstack-mvc"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/spanstack_cli"]
@@ -46,3 +46,4 @@ spanstack-calendar = { workspace = true }
 spanstack-lms = { workspace = true }
 spanstack-helpdesk = { workspace = true }
 spanstack-social = { workspace = true }
+spanstack-mvc = { workspace = true }

@@ -40,13 +40,27 @@ def action(
 
 
 class Controller:
-    """Base class for class-based controllers."""
+    """Base class for class-based controllers.
+
+    The router sets ``request``, ``router``, ``views`` and ``app`` on the
+    instance before the action runs (``views``/``app`` are duck-typed so
+    routing does not depend on the MVC or core packages).  A class-level
+    ``middleware`` dict maps action names (or ``"*"``) to route
+    middleware; see :func:`controller_middleware`.
+    """
 
     request: Request
+    router: Any = None
+    views: Any = None
+    app: Any = None
+    middleware: dict[str, Any] | list[Any] | tuple[Any, ...] = {}
 
     def __init__(self) -> None:
         # Set by the router before the action runs.
         self.request = None  # type: ignore[assignment]
+        self.router = None
+        self.views = None
+        self.app = None
 
 
 class ApiController(Controller):
@@ -129,6 +143,65 @@ RESOURCE_ACTIONS: dict[str, tuple[tuple[str, ...], str]] = {
     "update": (("PUT", "PATCH"), "/{id}"),
     "destroy": (("DELETE",), "/{id}"),
 }
+
+# Web (MVC) resource actions, in registration order.  ``create``/``edit``
+# are the form-display actions the API resource does not have; ``create``
+# is registered before ``show`` so ``{path}/create`` is never captured
+# as an id.
+WEB_RESOURCE_ACTIONS: tuple[str, ...] = (
+    "index",
+    "create",
+    "store",
+    "show",
+    "edit",
+    "update",
+    "destroy",
+)
+
+WEB_RESOURCE_ROUTES: dict[str, tuple[tuple[str, ...], str]] = {
+    "index": (("GET", "HEAD"), ""),
+    "create": (("GET", "HEAD"), "/create"),
+    "store": (("POST",), ""),
+    "show": (("GET", "HEAD"), "/{id}"),
+    "edit": (("GET", "HEAD"), "/{id}/edit"),
+    "update": (("PUT", "PATCH"), "/{id}"),
+    "destroy": (("DELETE",), "/{id}"),
+}
+
+
+def _as_middleware_tuple(value: Any) -> tuple[Any, ...]:
+    if value is None:
+        return ()
+    if isinstance(value, (list, tuple)):
+        return tuple(value)
+    return (value,)
+
+
+def controller_middleware(
+    controller_cls: type[Controller],
+    action_name: str,
+    handler: Any = None,
+) -> tuple[Any, ...]:
+    """Per-action middleware declared on a controller, outermost first.
+
+    Sources, in order: the class attribute ``middleware`` dict entry
+    ``"*"``, its entry for ``action_name``, then any
+    ``__spanstack_middleware__`` set on the method itself (e.g. by
+    ``spanstack_mvc.middleware``).  The class attribute may also be a
+    plain list/tuple/callable, applied to every action.
+    """
+    declared = getattr(controller_cls, "middleware", None)
+    collected: list[Any] = []
+    if isinstance(declared, dict):
+        collected.extend(_as_middleware_tuple(declared.get("*")))
+        if action_name != "*":
+            collected.extend(_as_middleware_tuple(declared.get(action_name)))
+    else:
+        collected.extend(_as_middleware_tuple(declared))
+    if handler is None:
+        handler = getattr(controller_cls, action_name, None)
+    collected.extend(_as_middleware_tuple(getattr(handler, "__spanstack_middleware__", None)))
+    return tuple(collected)
 
 
 def controller_actions(controller_cls: type[Controller]) -> dict[str, dict[str, Any]]:

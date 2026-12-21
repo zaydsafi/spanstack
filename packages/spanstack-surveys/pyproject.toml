@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-surveys"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack Surveys: polls and surveys, branching, anonymous/token responses, results aggregation and export"
 requires-python = ">=3.11"
 license = { text = "MIT" }

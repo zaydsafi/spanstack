@@ -1,5 +1,5 @@
 # Optional ready-made templates: registry, CLI, generation completeness.
-# Templates are opt-in (`new --template <id>`); default `new` unchanged.
+# Templates are opt-in (`new --template <id>`); default `new` is MVC.
 from __future__ import annotations
 
 import py_compile
@@ -46,10 +46,11 @@ def test_new_with_unknown_template_fails_cleanly(
     assert not (tmp_path / "myapp").exists()
 
 
-def test_default_new_unchanged_no_template_files(tmp_path: Path) -> None:
+def test_default_new_mvc_no_template_files(tmp_path: Path) -> None:
     assert main(["new", "plainapp", "--directory", str(tmp_path)]) == 0
     root = tmp_path / "plainapp"
-    assert (root / "app" / "main.py").exists()  # original minimal project
+    assert (root / "app" / "main.py").exists()  # default MVC project
+    assert (root / "app" / "views" / "welcome.spans").exists()
     assert not (root / "vendor").exists()
     assert not (root / "backend" / "app.py").exists()
     assert not (root / "frontend" / "main.js").exists()

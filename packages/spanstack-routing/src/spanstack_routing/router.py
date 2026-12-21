@@ -19,6 +19,7 @@
 # with ``app.add_middleware(...)`` instead.
 from __future__ import annotations
 
+import contextlib
 import inspect
 import re
 import uuid
@@ -30,7 +31,13 @@ from spanstack_http import HTTPException, JSONResponse, Request, Response, TextR
 from spanstack_http.response import error_response
 from spanstack_http.websocket import WebSocketConnection, WebSocketDisconnect
 
-from spanstack_routing.controllers import RESOURCE_ACTIONS, Controller, controller_actions
+from spanstack_routing.controllers import (
+    RESOURCE_ACTIONS,
+    WEB_RESOURCE_ROUTES,
+    Controller,
+    controller_actions,
+    controller_middleware,
+)
 
 Handler = Callable[..., Any]
 RouteMiddleware = Callable[[Request, Callable[[Request], Awaitable[Response]]], Awaitable[Response]]
@@ -282,6 +289,13 @@ class Router:
         # Set by Application: resolves a class/annotation to a service.
         self.dependency_resolver: Callable[[Any], Any] | None = None
         self.controller_factory: Callable[[type[Controller]], Controller] | None = None
+        # Duck-typed MVC wiring: ``views`` is a view engine (set via
+        # ``mvc(..., views=...)`` / ``resource(..., views=...)`` or by
+        # the application) and ``app`` the owning Application.  Both are
+        # injected onto controller instances per request; routing itself
+        # never imports the MVC or core packages.
+        self.views: Any = None
+        self.app: Any = None
 
     # -- registration ------------------------------------------------------
     def add_route(
@@ -457,9 +471,13 @@ class Router:
         )
         child.dependency_resolver = self.dependency_resolver
         child.controller_factory = self.controller_factory
+        child.views = self.views
+        child.app = self.app
         return child
 
     def include(self, other: Router, prefix: str = "") -> None:
+        if self.views is None and getattr(other, "views", None) is not None:
+            self.views = other.views
         for route in list(other.routes):
             self.add_route(
                 f"{prefix}{route.path}",
@@ -485,6 +503,15 @@ class Router:
             )
 
     # -- controllers ---------------------------------------------------------
+    def _attach_views(self, views: Any) -> None:
+        """Remember a view engine and point it back at this router."""
+        if views is None:
+            return
+        self.views = views
+        if getattr(views, "router", None) is None:
+            with contextlib.suppress(AttributeError):
+                views.router = self
+
     def controller(
         self,
         prefix: str,
@@ -493,8 +520,15 @@ class Router:
         name_prefix: str | None = None,
         middleware: tuple[RouteMiddleware, ...] | list[RouteMiddleware] = (),
         binders: dict[str, Binder] | None = None,
+        views: Any = None,
     ) -> list[Route]:
-        """Register every @action-marked method of a controller class."""
+        """Register every @action-marked method of a controller class.
+
+        Per-action middleware declared on the controller (class
+        ``middleware`` dict / ``__spanstack_middleware__`` on the
+        method) runs inside ``middleware`` given here.
+        """
+        self._attach_views(views)
         base = name_prefix if name_prefix is not None else _default_name_prefix(controller_cls)
         routes = []
         for method_name, info in controller_actions(controller_cls).items():
@@ -505,12 +539,40 @@ class Router:
                     handler,
                     methods=info["methods"],
                     name=f"{base}{info['name'] or method_name}",
-                    middleware=middleware,
+                    middleware=(
+                        *middleware,
+                        *controller_middleware(controller_cls, method_name, handler),
+                    ),
                     binders=binders,
                     controller=controller_cls,
                 )
             )
         return routes
+
+    def mvc(
+        self,
+        prefix: str,
+        controller_cls: type[Controller],
+        *,
+        views: Any = None,
+        name_prefix: str | None = None,
+        middleware: tuple[RouteMiddleware, ...] | list[RouteMiddleware] = (),
+        binders: dict[str, Binder] | None = None,
+    ) -> list[Route]:
+        """Register an MVC controller's @action methods under ``prefix``.
+
+        Like :meth:`controller`, plus view-engine wiring: ``views``
+        becomes ``router.views`` (and ``views.router`` this router when
+        unset), so actions can render through ``self.views``.
+        """
+        return self.controller(
+            prefix,
+            controller_cls,
+            name_prefix=name_prefix,
+            middleware=middleware,
+            binders=binders,
+            views=views,
+        )
 
     def resource(
         self,
@@ -523,6 +585,8 @@ class Router:
         except_: tuple[str, ...] | list[str] | None = None,
         middleware: tuple[RouteMiddleware, ...] | list[RouteMiddleware] = (),
         binders: dict[str, Binder] | None = None,
+        web: bool = False,
+        views: Any = None,
     ) -> list[Route]:
         """Register RESTful resource routes for a controller (§5.3/§5.4):
 
@@ -532,14 +596,29 @@ class Router:
         PUT|PATCH {path}/{param}  update   name.update
         DELETE    {path}/{param}  destroy  name.destroy
 
+        With ``web=True`` (MVC) the form actions are added and routes
+        register in web order (``create`` before ``show``):
+
+        GET       {path}              index    name.index
+        GET       {path}/create       create   name.create
+        POST      {path}              store    name.store
+        GET       {path}/{param}      show     name.show
+        GET       {path}/{param}/edit edit     name.edit
+        PUT|PATCH {path}/{param}      update   name.update
+        DELETE    {path}/{param}      destroy  name.destroy
+
         Only actions the controller actually defines are registered.
-        ``binders`` maps a path parameter to a resolver callable
-        ``(value, request) -> model`` (route-model binding without an ORM);
-        a binder returning None produces a 404.
+        Per-action middleware declared on the controller runs inside
+        ``middleware`` given here.  ``binders`` maps a path parameter
+        to a resolver callable ``(value, request) -> model``
+        (route-model binding without an ORM); a binder returning None
+        produces a 404.
         """
+        self._attach_views(views)
         base = name or _default_name_prefix(controller_cls).rstrip(".")
+        actions = WEB_RESOURCE_ROUTES if web else RESOURCE_ACTIONS
         routes = []
-        for action_name, (methods, suffix) in RESOURCE_ACTIONS.items():
+        for action_name, (methods, suffix) in actions.items():
             if only is not None and action_name not in only:
                 continue
             if except_ is not None and action_name in except_:
@@ -554,7 +633,10 @@ class Router:
                     handler,
                     methods=methods,
                     name=f"{base}.{action_name}",
-                    middleware=middleware,
+                    middleware=(
+                        *middleware,
+                        *controller_middleware(controller_cls, action_name, handler),
+                    ),
                     binders=binders,
                     controller=controller_cls,
                 )
@@ -562,11 +644,13 @@ class Router:
         return routes
 
     # -- lookup --------------------------------------------------------------
-    def url_for(self, name: str, **params: Any) -> str:
+    def url_for(self, _route_name: str, **params: Any) -> str:
+        # ``_route_name`` so a route parameter may itself be called
+        # ``name``: url_for("hello", name="ada").
         for route in self.routes:
-            if route.name == name:
+            if route.name == _route_name:
                 return route.build_url(**params)
-        raise KeyError(f"No route named {name!r}")
+        raise KeyError(f"No route named {_route_name!r}")
 
     def list_routes(self) -> list[dict[str, Any]]:
         return [route.describe() for route in self.routes]
@@ -643,6 +727,9 @@ class Router:
         if route.controller is not None:
             instance = self._make_controller(route.controller)
             instance.request = request
+            instance.router = self
+            instance.views = getattr(self, "views", None)
+            instance.app = getattr(self, "app", None)
             target = getattr(instance, handler.__name__)
         signature = inspect.signature(target)
         try:

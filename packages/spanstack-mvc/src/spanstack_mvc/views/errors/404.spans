@@ -1,0 +1,11 @@
+@view
+@extends("layouts/app")
+@section("title")404 — Not Found@endsection
+@section("content")
+  <section class="hero">
+    <p class="status-code">{{ status|default(404) }}</p>
+    <h1>{{ status_text|default('Not Found') }}</h1>
+    <p>{{ message|default('The page you are looking for does not exist.') }}</p>
+    <p><a class="btn" href="/">Back home</a></p>
+  </section>
+@endsection

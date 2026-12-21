@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.22.0-alpha — MVC architecture
+
+Spanstack apps are MVC by default. New package `spanstack-mvc`
+(72 Python total). Docs: docs/mvc.md. Still alpha.
+
+- Model: ORM model + validation (string rules or Fields/Schema),
+  validate-on-save, all/find_or_fail/create_validated/paginate.
+- View: `.spans` pages (`@view` first line) with layouts/sections/
+  yields, partials, components/slots, @if/@foreach/@csrf/@method,
+  escaped `{{ }}`, raw `{!! !!}`, helpers url/asset/csrf/old,
+  shared data/composers, compiled cache. Template engine gained
+  allowlisted helper calls, include-with data and component tags.
+- Controller: view/json/redirect/back/abort/validate, per-action
+  middleware, DI. Routes: Route facade, app.mvc/mvc_resource,
+  web resource CRUD, named routes + URL generation.
+- CLI: `spanstack new` defaults to MVC structure
+  (app/models, app/views/*.spans, app/controllers, routes, public);
+  `--api` keeps the previous style; optional templates unchanged.
+  New make:view and make:mvc; make:model/controller emit MVC
+  scaffolds (legacy models/ dir kept outside MVC projects).
+- Framework pages converted to .spans: shipped welcome/error/auth
+  pages, admin panel shell, core debug error page; blog example is
+  now full MVC. Other files keep their extensions (.py/.css/.js/
+  .tsx/.html where they belong — audit in feature-status.md).
+- Language checker/formatter/linter/docgen handle @view files
+  gracefully (skipped/noted, not parsed as programs).
+
 ## 0.21.0-alpha — Advanced features batch 5
 
 Ten new packages (71 Python total), stdlib-first, global-first.

@@ -1,0 +1,13 @@
+@view
+<nav class="nav">
+  <a class="brand" href="/">Spanstack<span class="dot">.</span></a>
+  <a href="/">Home</a>
+  <span class="spacer"></span>
+  @auth
+    <span>{{ user.name }}</span>
+  @endauth
+  @guest
+    <a href="{{ url('login') }}">Log in</a>
+    <a href="{{ url('register') }}">Register</a>
+  @endguest
+</nav>

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-api"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack API: ASGI middleware bundle (versioning, idempotency, request IDs, health probes), duck-typed, no dependencies"
 requires-python = ">=3.11"
 license = { text = "MIT" }

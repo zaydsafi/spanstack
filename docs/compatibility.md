@@ -137,11 +137,21 @@ is never stronger than its evidence column.
 | Webhooks (spanstack-webhooks) | TESTED-MOCK | 0.21 signing/retry/DLQ/verify tests, mock transport | TESTED-MOCK; no real network |
 | Privacy center (spanstack-privacy) | TESTED | 0.21 consent/export/deletion/retention tests | cookie unsigned; not a compliance claim |
 
+## MVC
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| spanstack-mvc Model/View/Controller | TESTED | 0.22 spanstack-mvc package tests | Model/View/Controller base classes |
+| .spans view engine (layouts/sections/escaped output) | TESTED | 0.22 ViewEngine tests; generated-project home/hello/posts pages | @view/@extends/@section/@yield, {{ }} escaping |
+| Web resource routes (Application.mvc/mvc_resource, Route facade) | TESTED | 0.22 mvc_resource route tests | index/create/store/show/edit/update/destroy |
+| make:model/controller/view/mvc generators | TESTED | 0.22 spanstack-cli generator tests (paths, dry-run/force, scaffolds) | make:mvc writes model+controller+views+routes snippet |
+| spanstack new MVC default + --api legacy | TESTED | 0.22 spanstack-cli new-project tests (MVC structure/routes, --api legacy) | default new is MVC (0.22); --api keeps the previous style |
+
 ## Templates
 
 | Item | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| Ready-made templates CLI (spanstack templates / new --template) | TESTED | 0.20 registry/generation/CLI tests; default new unchanged | opt-in only; vendored standalone apps |
+| Ready-made templates CLI (spanstack templates / new --template) | TESTED | 0.20 registry/generation/CLI tests; templates remain opt-in, default new is MVC (0.22), --api keeps the previous style | opt-in only; vendored standalone apps |
 | SaaS template (workspaces/roles/mock billing) | TESTED | 0.20 generated-app tests + real-HTTP smoke | billing MOCK (FakeGateway); single-process |
 | Store template (commerce storefront) | TESTED | 0.20 generated-app tests + real-HTTP smoke | no real payments; JSON document store |
 | Booking template (slots/appointments) | TESTED | 0.20 generated-app tests + real-HTTP smoke | resource timezones; single-process |

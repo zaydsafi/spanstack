@@ -6,6 +6,7 @@
 # maintenance mode via config/env.
 from __future__ import annotations
 
+import contextlib
 import html
 import inspect
 import os
@@ -79,8 +80,13 @@ class Application:
         self.container = Container()
         self.state: dict[str, Any] = {}
         self.router = Router()
+        self.router.app = self
         self.router.dependency_resolver = self.container.resolve
         self.router.controller_factory = lambda cls: self.container.resolve(cls)
+        # Duck-typed MVC view engine (spanstack_mvc.ViewEngine), set via
+        # set_views()/mvc()/mvc_resource().  Core never imports the MVC
+        # package; controllers receive it as ``self.views``.
+        self.views: Any = None
         self.logger = get_logger(f"spanstack.{name}")
         configure_logging(level=str(self.config.get("LOG_LEVEL", "INFO")), debug=self.debug)
         self.templates = TemplateEnvironment(templates=templates, directory=templates_dir)
@@ -123,6 +129,40 @@ class Application:
 
     def resource(self, path: str, controller_cls: type[Controller], **kw: Any):
         return self.router.resource(path, controller_cls, **kw)
+
+    # -- MVC wiring (duck-typed; core does not depend on spanstack-mvc) ----
+    def set_views(self, engine: Any) -> Any:
+        """Attach a view engine (e.g. ``spanstack_mvc.ViewEngine``).
+
+        Stored as ``app.views`` and ``app.router.views`` so controllers
+        get it as ``self.views``; the engine's ``router``/``app``
+        back-references are filled in when unset.
+        """
+        self.views = engine
+        self.router.views = engine
+        if getattr(engine, "router", None) is None:
+            with contextlib.suppress(AttributeError):
+                engine.router = self.router
+        if getattr(engine, "app", None) is None:
+            with contextlib.suppress(AttributeError):
+                engine.app = self
+        return engine
+
+    def mvc(self, prefix: str, controller_cls: type[Controller], views: Any = None, **kw: Any):
+        """Register an MVC controller's @action methods under ``prefix``."""
+        if views is not None:
+            self.set_views(views)
+        return self.router.mvc(prefix, controller_cls, views=self.views, **kw)
+
+    def mvc_resource(
+        self, path: str, controller_cls: type[Controller], views: Any = None, **kw: Any
+    ):
+        """Register web resource routes (index/create/store/show/edit/
+        update/destroy) for an MVC controller."""
+        if views is not None:
+            self.set_views(views)
+        kw.setdefault("web", True)
+        return self.router.resource(path, controller_cls, views=self.views, **kw)
 
     def websocket(self, path: str, name: str | None = None, **kw: Any):
         """Register a WebSocket handler::
@@ -178,8 +218,8 @@ class Application:
 
             self.router.add_route(docs_path, openapi_docs, methods=("GET",), name="openapi.docs")
 
-    def url_for(self, name: str, **params: Any) -> str:
-        return self.router.url_for(name, **params)
+    def url_for(self, _route_name: str, **params: Any) -> str:
+        return self.router.url_for(_route_name, **params)
 
     def list_routes(self) -> list[dict[str, Any]]:
         return self.router.list_routes()
@@ -422,13 +462,34 @@ class Application:
 
 
 def _debug_error_page(app_name: str, request: Request, exc: Exception) -> str:
-    """Brand-styled HTML traceback page — debug mode only, never production."""
-    tb = html.escape("".join(traceback.format_exception(exc)))
-    title = html.escape(f"{type(exc).__name__}: {exc}")
-    path = html.escape(f"{request.method} {request.path}")
+    """Brand-styled HTML traceback page — debug mode only, never production.
+
+    Rendered from the shipped ``views/errors/debug.spans`` view (``@view``
+    line stripped) through the templates engine, whose autoescape handles
+    the raw title/path/traceback strings.  Falls back to the inline page
+    below if the view file is missing (e.g. a partial install).
+    """
+    title = f"{type(exc).__name__}: {exc}"
+    path = f"{request.method} {request.path}"
+    tb = "".join(traceback.format_exception(exc))
+    view_file = Path(__file__).parent / "views" / "errors" / "debug.spans"
+    try:
+        source = view_file.read_text(encoding="utf-8")
+    except OSError:
+        source = ""
+    if source:
+        lines = source.splitlines(keepends=True)
+        if lines and lines[0].strip().startswith("@view"):
+            lines = lines[1:]
+        return (
+            TemplateEnvironment()
+            .from_string("".join(lines), name="errors/debug")
+            .render({"app_name": app_name, "title": title, "path": path, "traceback": tb})
+        )
+    esc_title, esc_path, esc_tb = html.escape(title), html.escape(path), html.escape(tb)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>{title} — Spanstack debug</title>
+<title>{esc_title} — Spanstack debug</title>
 <style>
 body{{background:#101426;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;margin:2rem}}
 h1{{font-family:'Space Grotesk',sans-serif;color:#8B5CF6;font-size:1.4rem}}
@@ -437,8 +498,8 @@ padding:1rem;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:.85r
 .badge{{color:#06B6D4}}
 </style></head><body>
 <p class="badge">Spanstack debug — {html.escape(app_name)}</p>
-<h1>{title}</h1>
-<p class="meta">{path}</p>
-<pre>{tb}</pre>
+<h1>{esc_title}</h1>
+<p class="meta">{esc_path}</p>
+<pre>{esc_tb}</pre>
 <p class="meta">This page is shown because debug mode is on. Never enable it in production.</p>
 </body></html>"""

@@ -1,0 +1,21 @@
+@view
+@extends("layouts/app")
+@section("title"){{ app_name|default('Spanstack') }}@endsection
+@section("content")
+  <section class="hero">
+    <h1>{{ app_name|default('Spanstack') }}</h1>
+    <p>Build Anything. Connect Everything.</p>
+    <p>Your MVC application is running. Models hold data and validation,
+       views are <code>.spans</code> pages, controllers handle requests.</p>
+    <p>
+      <a class="btn" href="{{ url('login') }}">Log in</a>
+      <a class="btn secondary" href="{{ url('register') }}">Register</a>
+    </p>
+  </section>
+  <div class="card">
+    <h2>Next steps</h2>
+    <p>Create a model, a controller and a view with
+       <code>spanstack make:mvc Post</code>, register the resource route,
+       and replace this page with your own <code>welcome.spans</code>.</p>
+  </div>
+@endsection

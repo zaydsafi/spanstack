@@ -1,0 +1,2 @@
+@view
+<div class="alert alert-{{ type|default('info') }}" role="alert">{{ slot }}</div>

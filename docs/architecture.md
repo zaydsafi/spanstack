@@ -48,6 +48,7 @@ spanstack/
 │   │                     metrics/monitoring, process pool + supervisor, memory
 │   ├── spanstack-queues/    Job queues (memory/SQLite; Redis/RabbitMQ PLANNED)
 │   ├── spanstack-cache/     Cache (memory/file/SQLite/null; Redis/Memcached PLANNED)
+│   ├── spanstack-mvc/       MVC: Model (ORM+rules), .spans View engine, Controller, Route facade
 │   ├── spanstack-enterprise/ Enterprise: tenancy, SSO/MFA, RBAC/ABAC, audit,
 │   │                     admin panel, monitoring/alerting, scaling
 │   └── spanstack-cli/       spanstack new/dev/routes/doctor/test/migrate/seed/database/
@@ -60,7 +61,7 @@ spanstack/
 │   ├── spanstack-watcher/       Directory snapshots + diffs
 │   └── spanstack-compression/   Run-length compression
 ├── benchmarks/           Harness + 12 suites + RESULTS.md (measured, honest)
-├── examples/             hello-world + blog (M2/M3) + language (M4) +
+├── examples/             hello-world + blog (full MVC) + language (M4) +
 │                         fullstack-vanilla/react/vue (M5) + ai-chat (M6) + visual-site (M8) +
 │                         data-analytics (M9)
 ├── specifications/       language/SPEC.md (grammar, semantics, status table)

@@ -12,6 +12,7 @@ from .interpreter import SpanstackRuntimeError
 from .loader import (
     check_source,
     compile_source,
+    is_view_source,
     load_module,
     parse_source,
     run_file,
@@ -21,7 +22,7 @@ from .loader import (
 from .optimizer import optimize_enabled, optimize_program
 from .parser import parse
 
-__version__ = "0.21.0-alpha"
+__version__ = "0.22.0-alpha"
 
 __all__ = [
     "Diagnostic",
@@ -30,6 +31,7 @@ __all__ = [
     "__version__",
     "check_source",
     "compile_source",
+    "is_view_source",
     "load_module",
     "optimize_enabled",
     "optimize_program",

@@ -21,7 +21,7 @@ from .inventory import Inventory, Reservation, ReservationStatus
 from .orders import ALLOWED_TRANSITIONS, Order, OrderEvent, OrderLine, OrderStatus, place_order
 from .pricing import CheckoutTotals, ShippingCalculator, ShippingMethod, TaxCalculator, checkout
 
-__version__ = "0.21.0-alpha"
+__version__ = "0.22.0-alpha"
 
 __all__ = [
     "ALLOWED_TRANSITIONS",

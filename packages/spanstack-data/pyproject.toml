@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-data"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack Data Ecosystem: spreadsheet engine, XLSX/ODS/CSV formats, analytics, charts, reports"
 requires-python = ">=3.11"
 license = { text = "MIT" }

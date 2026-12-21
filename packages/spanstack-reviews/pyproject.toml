@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-reviews"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack Reviews: ratings, verified purchases, helpful votes, moderation with auto-flag rules, aggregate/Bayesian stats, abuse reports and sorting"
 requires-python = ">=3.11"
 license = { text = "MIT" }

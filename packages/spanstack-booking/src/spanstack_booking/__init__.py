@@ -24,7 +24,7 @@ from .errors import (
 from .resources import Resource
 from .service import BookingService, DueReminder, ReminderHook, Slot
 
-__version__ = "0.21.0-alpha"
+__version__ = "0.22.0-alpha"
 
 __all__ = [
     "Appointment",

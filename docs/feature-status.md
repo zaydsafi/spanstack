@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: Advanced batch 5 (2026-12-21), version 0.21.0-alpha (71 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: MVC architecture (2026-12-21), version 0.22.0-alpha (72 Python packages). Spanstack is a global framework — see global.md. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -476,3 +476,28 @@ JSON document store, bootstrap admin role — see templates.md.
 | Webhooks (`spanstack-webhooks`): subscriptions, HMAC-SHA256 signing, retries/backoff, DLQ + replay, delivery log, inbound verification + replay window | TESTED-MOCK (injected transport; no real network; no jitter) |
 | Privacy (`spanstack-privacy`): consent categories/history, cookie consent state, export + deletion request workflows, retention policies, rights summary | TESTED (cookie unsigned; not legal advice/compliance claim) |
 | Example `examples/advanced5` (CRM pipeline + kanban board) | TESTED |
+
+## MVC architecture (0.22.0-alpha)
+
+Spanstack apps are MVC by default (`spanstack new`; `--api` keeps
+the previous style; optional templates unchanged). Docs: mvc.md.
+
+| Feature | Status |
+| --- | --- |
+| Model (`spanstack_mvc.Model`): ORM + string/Field validation rules, validate-on-save, all/find_or_fail/create_validated/paginate | TESTED |
+| View (`.spans` pages): `@view/@extends/@section/@yield/@include/@component/@if/@foreach/@csrf/@method`, `{{ }}` escaped, `{!! !!}` raw, helpers url/asset/csrf/old, layouts/partials/components/slots, shared data/composers, compiled cache | TESTED |
+| Controller: view/json/redirect/back/abort/validate, per-action middleware, DI constructor + action injection | TESTED |
+| Routes: `Route` facade, `app.mvc`/`app.mvc_resource`, `router.resource(web=True)` web CRUD (index/create/store/show/edit/update/destroy), named routes + url generation | TESTED |
+| CLI: `make:model/controller/view/mvc`, MVC-default `new`, `--api` legacy | TESTED |
+| Framework pages as `.spans`: shipped welcome/errors/auth/layout/nav/alert, admin panel shell, core debug error page, blog example (full MVC) | TESTED |
+| Language/tools: `@view` files skipped by checker/formatter/linter, docgen notes views | TESTED |
+
+Extension audit — converted to `.spans`: framework welcome/error/
+auth pages, admin shell, core debug page, blog pages, generated
+project pages. Kept with reasons: Studio `.tsx`/`index.html` and
+frontend template/example entry HTML + `.jsx` (JS toolchain apps),
+enterprise admin inline HTML (zero-dependency contract), visual
+codegen output `.html`/`.tsx` (the output format is the point),
+data reports `.html` (standalone report generation), and all
+`.py`/`.css`/`.js` assets (only server-rendered framework pages
+are `.spans`).

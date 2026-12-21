@@ -27,7 +27,7 @@ from .errors import (
     ValidationError,
 )
 
-__version__ = "0.21.0-alpha"
+__version__ = "0.22.0-alpha"
 
 __all__ = [
     "CRM",

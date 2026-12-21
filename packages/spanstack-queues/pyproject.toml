@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-queues"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack Queues: background jobs, workers, retries, dead-letter queue, scheduling"
 requires-python = ">=3.11"
 license = { text = "MIT" }

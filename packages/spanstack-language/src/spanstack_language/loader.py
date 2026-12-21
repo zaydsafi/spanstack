@@ -28,12 +28,13 @@ from __future__ import annotations
 import asyncio
 import importlib
 import inspect
+import re
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from .diagnostics import Diagnostic, SpanstackSyntaxError
+from .diagnostics import Diagnostic, Span, SpanstackSyntaxError
 from .interpreter import (
     Interpreter,
     SpanstackModule,
@@ -46,13 +47,62 @@ from .parser import parse as _parse
 from .semantic import analyze
 from .stdlib import get_stdlib_module
 
+_VIEW_LINE = re.compile(
+    r"^@view(?:\s+(?:[A-Za-z_][\w./-]*|\"[^\"]*\"|'[^']*')"
+    r"|\s*\(\s*(?:\"[^\"]*\"|'[^']*')\s*\))?\s*$"
+)
+
+VIEW_FILE_MESSAGE = "view file: render with spanstack_mvc.ViewEngine"
+
+
+def is_view_source(source: str) -> bool:
+    """True when ``source`` is a ``.spans`` view (first non-empty line is
+    ``@view``, optionally followed by a view name), not a program.
+
+    Views are server-rendered pages owned by ``spanstack_mvc.ViewEngine``;
+    the language checker skips them and the parser/runner refuse them with
+    a clear message instead of a pile of HTML parse errors.
+    """
+    for line in source.splitlines():
+        stripped = line.strip()
+        if stripped:
+            return bool(_VIEW_LINE.match(stripped))
+    return False
+
+
+def _raise_if_view(source: str, filename: str) -> None:
+    if not is_view_source(source):
+        return
+    line_number = next(
+        index for index, line in enumerate(source.splitlines(), start=1) if line.strip()
+    )
+    raise SpanstackSyntaxError(
+        [
+            Diagnostic(
+                severity="error",
+                code="SS2002",
+                message=VIEW_FILE_MESSAGE,
+                span=Span(filename, line_number, 1, line_number, 6),
+                hint="views are pages, not programs; do not parse/run/load them",
+            )
+        ],
+        source,
+    )
+
 
 def parse_source(source: str, filename: str = "<spanstack>") -> Any:
+    _raise_if_view(source, filename)
     return _parse(source, filename)
 
 
 def check_source(source: str, filename: str = "<spanstack>") -> list[Diagnostic]:
-    """Lex/parse/semantic/type diagnostics for source; never raises."""
+    """Lex/parse/semantic/type diagnostics for source; never raises.
+
+    View sources (``@view`` first line) check clean: they are pages for
+    ``spanstack_mvc.ViewEngine``, not programs.
+    """
+    if is_view_source(source):
+        return []
     try:
         program = _parse(source, filename)
     except SpanstackSyntaxError as exc:
@@ -81,6 +131,7 @@ def compile_source(source: str, filename: str = "<spanstack>", optimize: bool | 
     """
     from .codegen import generate
 
+    _raise_if_view(source, filename)
     program = _parse(source, filename)
     if optimize_enabled(optimize):
         program = optimize_program(program)
@@ -170,6 +221,7 @@ class _ImportContext:
         self.loading.append(resolved)
         try:
             source = resolved.read_text(encoding="utf-8")
+            _raise_if_view(source, str(resolved))
             program = _parse(source, str(resolved))
             if self.optimize:
                 program = optimize_program(program)
@@ -225,6 +277,7 @@ async def run_source_async(
     ``debug_hook``/``print_fn`` are forwarded to the interpreter (and to
     interpreters created for imported files); both default off.
     """
+    _raise_if_view(source, filename)
     program = _parse(source, filename)
     if optimize_enabled(optimize) and debug_hook is None:
         program = optimize_program(program)
@@ -315,7 +368,9 @@ def load_module(path: str | Path, optimize: bool | None = None) -> SimpleNamespa
 
 
 __all__ = [
+    "VIEW_FILE_MESSAGE",
     "check_source",
+    "is_view_source",
     "compile_source",
     "load_module",
     "parse_source",

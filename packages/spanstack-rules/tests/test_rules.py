@@ -37,7 +37,7 @@ def make_engine():
 
 
 def test_version():
-    assert __version__ == "0.21.0-alpha"
+    assert __version__ == "0.22.0-alpha"
 
 
 @pytest.mark.parametrize(

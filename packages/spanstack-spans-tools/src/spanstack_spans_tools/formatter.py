@@ -30,6 +30,7 @@ import bisect
 import re
 from dataclasses import dataclass
 
+from spanstack_language import is_view_source
 from spanstack_language.diagnostics import Diagnostic
 from spanstack_language.lexer import Lexer
 
@@ -505,7 +506,13 @@ class _Formatter:
 
 
 def format_source(source: str, *, indent: int = 4, filename: str = "<spans>") -> str:
-    """Format ``.spans`` source text (see module docstring for limits)."""
+    """Format ``.spans`` source text (see module docstring for limits).
+
+    View sources (``@view`` first line) are pages, not programs, and are
+    returned unchanged.
+    """
+    if is_view_source(source):
+        return source
     if not 1 <= indent <= 8:
         raise ValueError("indent must be between 1 and 8")
     source = source.replace("\r\n", "\n").replace("\r", "\n")

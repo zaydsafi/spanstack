@@ -1,0 +1,6 @@
+@view
+<article>
+  <h2><a href="{{ url('posts.show', id=post.id) }}">{{ post.title }}</a></h2>
+  <p>{{ post.body | truncate(120) }}</p>
+  <p class="muted">by {{ post.author }}</p>
+</article>

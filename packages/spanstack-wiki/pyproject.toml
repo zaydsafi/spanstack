@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-wiki"
-version = "0.21.0a0"
+version = "0.22.0a0"
 description = "Spanstack Wiki: pages, XSS-safe markdown subset, revisions, backlinks, TOC, search and role permissions"
 requires-python = ">=3.11"
 license = { text = "MIT" }

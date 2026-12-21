@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.21.0-alpha)
+# Known Limitations (consolidated, 0.22.0-alpha)
 
-Spanstack is **0.21.0-alpha** (71 Python packages). Nothing here is production-ready, published,
+Spanstack is **0.22.0-alpha** (72 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -161,3 +161,15 @@ See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
   of truth); export/deletion run trusted registered providers/
   erasers whose real effect cannot be verified; no legal advice
   or compliance claim for any regime.
+
+## MVC limits (0.22.0-alpha)
+
+- `.spans` views are server-rendered; no client hydration/component
+  framework. `{!! !!}` raw output is the author's responsibility.
+- View expressions cannot call methods; only registered helpers
+  (url/route/asset/csrf/old/method_field) are callable.
+- String model rules cover common cases; richer validation needs
+  `spanstack_validation` fields/schemas.
+- Enterprise admin keeps inline HTML (zero-dependency package);
+  Studio/frontend/visual/report pages keep their own extensions —
+  see the audit in feature-status.md.

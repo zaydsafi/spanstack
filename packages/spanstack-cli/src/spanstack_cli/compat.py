@@ -545,10 +545,46 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
         "cookie unsigned; not a compliance claim",
     ),
     _row(
+        "MVC",
+        "spanstack-mvc Model/View/Controller",
+        "TESTED",
+        "0.22 spanstack-mvc package tests",
+        "Model/View/Controller base classes",
+    ),
+    _row(
+        "MVC",
+        ".spans view engine (layouts/sections/escaped output)",
+        "TESTED",
+        "0.22 ViewEngine tests; generated-project home/hello/posts pages",
+        "@view/@extends/@section/@yield, {{ }} escaping",
+    ),
+    _row(
+        "MVC",
+        "Web resource routes (Application.mvc/mvc_resource, Route facade)",
+        "TESTED",
+        "0.22 mvc_resource route tests",
+        "index/create/store/show/edit/update/destroy",
+    ),
+    _row(
+        "MVC",
+        "make:model/controller/view/mvc generators",
+        "TESTED",
+        "0.22 spanstack-cli generator tests (paths, dry-run/force, scaffolds)",
+        "make:mvc writes model+controller+views+routes snippet",
+    ),
+    _row(
+        "MVC",
+        "spanstack new MVC default + --api legacy",
+        "TESTED",
+        "0.22 spanstack-cli new-project tests (MVC structure/routes, --api legacy)",
+        "default new is MVC (0.22); --api keeps the previous style",
+    ),
+    _row(
         "Templates",
         "Ready-made templates CLI (spanstack templates / new --template)",
         "TESTED",
-        "0.20 registry/generation/CLI tests; default new unchanged",
+        "0.20 registry/generation/CLI tests; templates remain opt-in, "
+        "default new is MVC (0.22), --api keeps the previous style",
         "opt-in only; vendored standalone apps",
     ),
     _row(
