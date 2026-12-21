@@ -1,6 +1,6 @@
-# Known Limitations (consolidated, 0.15.0-alpha)
+# Known Limitations (consolidated, 0.16.0-alpha)
 
-Spanstack is **0.15.0-alpha** (31 Python packages). Nothing here is production-ready, published,
+Spanstack is **0.16.0-alpha** (31 Python packages). Nothing here is production-ready, published,
 or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md).
 
 ## Launch gates (must clear before any public release)
@@ -30,7 +30,9 @@ or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md)
 - Studio frontend tsc+vite build verified 2026-12-21; Tauri desktop
   binary still DESKTOP-BUILD-NOT-VERIFIED (no WebKitGTK/icons here).
   Studio web UI not exercised in a real browser (API + node tests).
-- OIDC TESTED-MOCK; SAML is a SUBSET; LDAP/WebAuthn PLANNED.
+- OIDC TESTED-MOCK; SAML is a SUBSET; LDAP PLANNED. Passkeys/WebAuthn
+  is a SUBSET (none + packed self-attestation only; pure-Python P-256
+  is not constant-time).
   Field encryption is unaudited ChaCha20+HMAC, not AES/Fernet.
 - XLSX/ODS/PDF are documented SUBSETS, not Excel-complete.
 - Deployment templates (Docker/k8s/Helm/Terraform/platform/CI) are
@@ -57,3 +59,16 @@ or legally cleared. Per-milestone detail: [feature-status.md](feature-status.md)
 ## Path to 1.0
 
 See [release-checklist.md](release-checklist.md) and [roadmap.md](roadmap.md).
+
+## Batch 2 limits (0.16.0-alpha)
+
+- Realtime broker is single-process in-memory (no Redis/cross-process
+  fan-out, no replay); SSE receive-only.
+- Notifications SMS/push are mocks until a provider sender is supplied.
+- Payments/Stripe TESTED-MOCK only — no live charges; webhook/event
+  stores in-memory by default.
+- QR encoder only (no decode), byte mode, versions 1-10.
+- Money FX rates are bring-your-own; formatting is a small en/fa/ps
+  table, not full CLDR.
+- PWA push has no RFC 8291 payload encryption or HTTP delivery.
+- UI kit has no hydration; native HTML + small tabs script.

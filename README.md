@@ -8,7 +8,7 @@
 
 <p align="center">
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
-  Version 0.15.0-alpha · Advanced features batch — alpha, not production-ready
+  Version 0.16.0-alpha · Advanced features batch — alpha, not production-ready
 </p>
 
 ---
@@ -424,11 +424,11 @@ uv run spanstack tenant create acme --name "Acme Inc"
 uv run spanstack audit verify
 uv run spanstack keys create ci --scope notes.read
 uv run spanstack sso            # honest SSO matrix (mock-tested / subset / planned)
-uv run spanstack doctor         # now checks 31 packages
+uv run spanstack doctor         # now checks 41 packages
 ```
 
 External identity providers are **mock-tested, never live-verified**;
-SAML is a documented subset; LDAP/passkeys are PLANNED. Full guide:
+SAML is a documented subset; LDAP is PLANNED; passkeys are a SUBSET (0.16). Full guide:
 [docs/enterprise.md](docs/enterprise.md).
 
 ## What's in Milestone 12 (all 12 milestones)
@@ -443,7 +443,7 @@ SAML is a documented subset; LDAP/passkeys are PLANNED. Full guide:
 | `packages/spanstack-runtime` | Native utilities (20 functions) + Python fallbacks, async concurrency, metrics/Prometheus/health/trace-id, process pool + worker supervisor, memory tooling |
 | `packages/spanstack-queues` | Job queues: memory/SQLite backends, priority/delay/retries/DLQ/cron, worker, CLI (Redis/RabbitMQ PLANNED) |
 | `packages/spanstack-cache` | Cache: memory LRU+TTL/file/SQLite/null backends, tags, stampede protection, stale-while-revalidate, HTTP cache middleware (Redis/Memcached PLANNED) |
-| `packages/spanstack-enterprise` | Enterprise: multi-tenancy + isolation, OIDC/SAML-subset/SCIM/MFA/sessions, RBAC/ABAC, API keys, field encryption, audit hash chain + GDPR helpers, admin panel, SLO/alerts/tracing, scaling + k8s templates (external IdPs mock-tested; LDAP/passkeys PLANNED) |
+| `packages/spanstack-enterprise` | Enterprise: multi-tenancy + isolation, OIDC/SAML-subset/SCIM/MFA/sessions, RBAC/ABAC, API keys, field encryption, audit hash chain + GDPR helpers, admin panel, SLO/alerts/tracing, scaling + k8s templates (external IdPs mock-tested; LDAP PLANNED; passkeys SUBSET) |
 | `packages/spanstack-plugins` | Plugin system: manifest, discovery, lifecycle + rollback, hooks with priority/error isolation, permission contract (not a sandbox), settings, generator |
 | `packages/spanstack-registry` | Local/private package registry (publish/yank/search/download/stats, immutability, checksum+HMAC signing, API keys), client install with semver resolution + lockfile, marketplace model (hosted public registry PLANNED) |
 | `packages/spanstack-graphql` | GraphQL schema/execution/introspection/playground (no subscriptions/interfaces) |
@@ -455,6 +455,16 @@ SAML is a documented subset; LDAP/passkeys are PLANNED. Full guide:
 | `packages/spanstack-image` | Image detect/dimensions/EXIF-strip/PNG-subset resize (SUBSET) |
 | `packages/spanstack-api` | API versioning, idempotency, request-id/JSON log, health probes |
 | `packages/spanstack-testing` | FakerLite, factories, snapshots, DB refresh/rollback |
+| `packages/spanstack-realtime` | Public/private/presence channels over WS+SSE, presence roster, `@spanstack/realtime` JS client |
+| `packages/spanstack-notifications` | Database/mail/SMS/push/broadcast notifications, inbox, preferences |
+| `packages/spanstack-payments` | Checkout/subscriptions/invoices/refunds, Stripe adapter + signed webhooks (TESTED-MOCK) |
+| `packages/spanstack-passkeys` | WebAuthn passkeys SUBSET: ceremonies, ES256/RS256, clone detection |
+| `packages/spanstack-qr` | Pure-Python QR encoder V1-10, SVG/PNG/terminal (no decode) |
+| `packages/spanstack-money` | Decimal money, AFN+19 currencies, allocation, en/fa/ps formatting, FX interface |
+| `packages/spanstack-workflow` | State machines: guards/hooks/audit/SQLite, Mermaid/DOT diagrams |
+| `packages/spanstack-importexport` | Streaming CSV/JSON/NDJSON import/export, validation reports |
+| `packages/spanstack-pwa` | Manifest/service-worker generators, offline fallback, VAPID push helpers |
+| `packages/spanstack-ui` | Accessible server-rendered UI components, brand CSS dark/light, showcase |
 | `benchmarks/` | Benchmark harness + 12 suites + measured RESULTS.md (external frameworks NOT RUN) |
 | `packages/spanstack-database` | Connections/pooling, read/write routing, dialects (SQLite + PostgreSQL live-tested; MySQL SQL-tested, live unverified), parameterized query builder, schema builder, transactions/savepoints, migrations, seeders/factories |
 | `packages/spanstack-orm` | Models/fields/casting, mass-assignment guard, relationships (belongs/has/many-to-many/polymorphic), eager loading, soft deletes, events, optimistic locking, UUID/ULID keys |

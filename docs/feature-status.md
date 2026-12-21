@@ -5,7 +5,7 @@ Status values (brief §29.2): **PLANNED** · **IN DEVELOPMENT** ·
 A directory or prototype does not mean a feature is complete. Nothing is
 advertised beyond what is built and verified.
 
-Last updated: advanced-features pass (2026-12-21), version 0.15.0-alpha. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
+Last updated: advanced-features batch 2 (2026-12-21), version 0.16.0-alpha. CI green on private GitHub repo (Python + Rust + Frontend workflows); Frontend workflow green 2026-12-21 (run 50798652370).
 
 ## Phase 1 / Milestone 1 — Foundation
 
@@ -387,3 +387,19 @@ fastest-framework claim is made (brief §4.4).
 | CLI generators `make:*` (controller/model/migration/resource/policy/job/mail/notification/test, --dry-run) | TESTED (generated code compiles) |
 | Testing (`spanstack-testing`): FakerLite, factories, snapshots, DB refresh/rollback, assertions | TESTED |
 | Example `examples/advanced` (GraphQL+search+i18n+idempotency+health) | TESTED |
+
+## Advanced features batch 2 (0.16.0-alpha)
+
+| Feature | Status |
+| --- | --- |
+| Realtime (`spanstack-realtime` + `@spanstack/realtime`): public/private/presence channels, auth callback, presence roster, WS + SSE transports, JS reconnect/backoff | TESTED (incl. WS/SSE integration; broker single-process in-memory) |
+| Notifications (`spanstack-notifications`): database/mail/SMS/push/broadcast channels, inbox API, preferences/opt-out, queued hook | TESTED; SMS/push TESTED-MOCK |
+| Payments (`spanstack-payments`): checkout sessions, plans/subscriptions, invoices, refunds, Stripe adapter, signed + idempotent webhooks | TESTED-MOCK (no real keys/charges; FakeGateway for local dev) |
+| Passkeys (`spanstack-passkeys`): WebAuthn ceremonies, challenge store, none + packed self-attestation, ES256/RS256, clone detection | SUBSET, TESTED with synthetic authenticator (no x5c/tpm/apple/android attestation, no MDS) |
+| QR (`spanstack-qr`): pure-Python byte-mode encoder V1-10, EC L/M/Q/H, mask penalties, SVG/PNG/terminal | TESTED vs spec tables/vectors; decode NOT claimed |
+| Money (`spanstack-money`): Decimal money, 20-currency registry incl. AFN, allocation, en/fa/ps formatting, FX provider interface | TESTED (FX rates bring-your-own) |
+| Workflow (`spanstack-workflow`): states/transitions/guards/hooks, audit trail, SQLite store, Mermaid/DOT diagrams | TESTED |
+| Import/export (`spanstack-importexport`): streaming CSV/NDJSON + JSON import, validation report/dry-run/error rows, mapped export | TESTED (JSON import loads whole document) |
+| PWA (`spanstack-pwa`): manifest + service-worker generators, offline fallback, head tags, VAPID/push helpers | TESTED (SW node --check; push TESTED-MOCK, no aes128gcm encryption) |
+| UI kit (`spanstack-ui`): accessible server-rendered components, brand CSS dark/light, showcase page | TESTED (render + a11y assertions) |
+| Example `examples/advanced2` (realtime + notifications + UI kit) | TESTED |

@@ -45,7 +45,7 @@ _VERSION_INPUT_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-alpha|a0|-beta|b0|-rc\.
 
 
 def normalize_version(version: str) -> dict[str, str]:
-    """{'display': 0.15.0-alpha, 'pep440': 0.15.0a0, 'plain': 0.15.0}."""
+    """{'display': 0.16.0-alpha, 'pep440': 0.16.0a0, 'plain': 0.15.0}."""
     m = _VERSION_INPUT_RE.fullmatch(version.strip())
     if not m:
         raise ValueError(
@@ -643,7 +643,7 @@ def validate_release(root: str | Path) -> dict[str, Any]:
 def version_support_matrix() -> list[dict[str, str]]:
     return [
         {
-            "line": "0.15.0-alpha (current)",
+            "line": "0.16.0-alpha (current)",
             "status": "supported (alpha)",
             "notes": "latest alpha; fixes land here until next minor",
         },

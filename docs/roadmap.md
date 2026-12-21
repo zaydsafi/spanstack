@@ -1,4 +1,4 @@
-# Roadmap Beyond 0.15.0-alpha
+# Roadmap Beyond 0.16.0-alpha
 
 All 12 brief milestones are implemented at alpha quality. Everything
 below is PLANNED — none of it exists yet.
@@ -13,7 +13,8 @@ below is PLANNED — none of it exists yet.
 ## 1.0 hardening candidates
 
 - Live verification: PostgreSQL/MySQL, AI providers with real keys,
-  OIDC/SAML against real IdPs, Redis queue/cache, LDAP, WebAuthn.
+  OIDC/SAML against real IdPs, Redis queue/cache, LDAP, passkey
+  attestation trust (x5c/MDS), live Stripe/SMS/push providers.
 - Desktop Studio build (Tauri) on macOS/Windows/Linux + signing.
 - npm-build React/Next/Vue/Nuxt templates; compile visual codegen.
 - Production ASGI server integration + load testing vs peers

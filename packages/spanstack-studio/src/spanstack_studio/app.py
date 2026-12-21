@@ -49,7 +49,7 @@ from spanstack_studio.workspace import (
     record_recent_workspace,
 )
 
-__version__ = "0.15.0-alpha"
+__version__ = "0.16.0-alpha"
 
 STATIC_DIR = Path(__file__).parent / "static"
 

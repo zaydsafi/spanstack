@@ -1,6 +1,6 @@
 [project]
 name = "spanstack"
-version = "0.15.0a0"
+version = "0.16.0a0"
 description = "Spanstack Framework — Build Anything. Connect Everything. (Milestone 12 Production Ecosystem, alpha)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -37,6 +37,16 @@ dependencies = [
     "spanstack-image",
     "spanstack-api",
     "spanstack-testing",
+    "spanstack-realtime",
+    "spanstack-notifications",
+    "spanstack-payments",
+    "spanstack-passkeys",
+    "spanstack-qr",
+    "spanstack-money",
+    "spanstack-workflow",
+    "spanstack-importexport",
+    "spanstack-pwa",
+    "spanstack-ui",
 ]
 
 [dependency-groups]
@@ -84,6 +94,16 @@ spanstack-storage = { workspace = true }
 spanstack-image = { workspace = true }
 spanstack-api = { workspace = true }
 spanstack-testing = { workspace = true }
+spanstack-realtime = { workspace = true }
+spanstack-notifications = { workspace = true }
+spanstack-payments = { workspace = true }
+spanstack-passkeys = { workspace = true }
+spanstack-qr = { workspace = true }
+spanstack-money = { workspace = true }
+spanstack-workflow = { workspace = true }
+spanstack-importexport = { workspace = true }
+spanstack-pwa = { workspace = true }
+spanstack-ui = { workspace = true }
 
 [tool.uv]
 package = false

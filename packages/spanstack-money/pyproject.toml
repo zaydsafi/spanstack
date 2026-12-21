@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-money"
+version = "0.16.0a0"
+description = "Spanstack Money: Decimal money type, currency registry, locale formatting (en/fa/ps) and exchange-rate conversion"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_money"]
+
+[tool.ruff]
+line-length = 100

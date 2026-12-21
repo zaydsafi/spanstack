@@ -197,6 +197,16 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         "spanstack_image",
         "spanstack_api",
         "spanstack_testing",
+        "spanstack_realtime",
+        "spanstack_notifications",
+        "spanstack_payments",
+        "spanstack_passkeys",
+        "spanstack_qr",
+        "spanstack_money",
+        "spanstack_workflow",
+        "spanstack_importexport",
+        "spanstack_pwa",
+        "spanstack_ui",
     ):
         try:
             module = __import__(package)
@@ -214,10 +224,11 @@ def _cmd_doctor(_args: argparse.Namespace) -> int:
         print(f"  native (Rust) {native}")
     except ImportError:
         print("  native (Rust) unknown")
-    print("  packages      31 (core/http/routing/runtime/cli/validation/templates/")
+    print("  packages      41 (core/http/routing/runtime/cli/validation/templates/")
     print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
     print("                queues/cache/enterprise/plugins/registry/graphql/search/i18n/")
-    print("                oauth/mail/storage/image/api/testing)")
+    print("                oauth/mail/storage/image/api/testing/realtime/notifications/")
+    print("                payments/passkeys/qr/money/workflow/importexport/pwa/ui)")
     try:
         from spanstack_cli.ai import configured_provider, key_status
 

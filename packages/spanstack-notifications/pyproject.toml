@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-notifications"
+version = "0.16.0a0"
+description = "Spanstack Notifications: multi-channel notifications (database/mail/SMS/push/broadcast), inbox, preferences, queued delivery"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design. spanstack-mail mailers, spanstack-queues and the
+# spanstack-realtime broker are integrated duck-typed, never required.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_notifications"]

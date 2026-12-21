@@ -96,6 +96,16 @@ is never stronger than its evidence column.
 | API toolkit (spanstack-api) | TESTED | 0.15 middleware/health tests | idempotency store process-local |
 | CLI make:* generators | TESTED | 0.15 generate+compile tests |  |
 | Testing toolkit (spanstack-testing) | TESTED | 0.15 factory/snapshot/DB tests |  |
+| Realtime channels (spanstack-realtime) | TESTED | 0.16 WS/SSE integration + JS client tests | single-process in-memory broker |
+| Notifications (spanstack-notifications) | TESTED | 0.16 channel/inbox/preference tests | SMS/push TESTED-MOCK |
+| Payments/Stripe (spanstack-payments) | TESTED-MOCK | 0.16 mock transport + signed webhook fixtures | no live charges |
+| Passkeys/WebAuthn (spanstack-passkeys) | SUBSET | 0.16 synthetic authenticator ceremonies | none + packed self-attestation only |
+| QR encoder (spanstack-qr) | TESTED | 0.16 spec-table vectors | no decode |
+| Money (spanstack-money) | TESTED | 0.16 Decimal/allocation/format tests | FX bring-your-own |
+| Workflow (spanstack-workflow) | TESTED | 0.16 guard/audit/store tests |  |
+| Import/export (spanstack-importexport) | TESTED | 0.16 streaming/report tests | JSON import whole-document |
+| PWA (spanstack-pwa) | TESTED | 0.16 manifest/SW node --check tests | push TESTED-MOCK, no payload encryption |
+| UI kit (spanstack-ui) | TESTED | 0.16 render/a11y tests | no hydration |
 
 ## Versioning, deprecation, LTS
 

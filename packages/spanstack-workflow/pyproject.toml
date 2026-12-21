@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-workflow"
+version = "0.16.0a0"
+description = "Spanstack Workflow: state machines with guards, hooks, audit trail, SQLite persistence and diagram export"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_workflow"]

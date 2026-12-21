@@ -3,7 +3,7 @@
 > **Unpublished.** The `@spanstack` npm scope has **not** been verified or
 > claimed, and these packages are not on npm. Use them via `file:`
 > references to this repository (see `../README.md`) until publishing is
-> sorted out. Version `0.15.0-alpha`.
+> sorted out. Version `0.16.0-alpha`.
 
 **Honest thin layer** over `@spanstack/vue`: a plugin template generator, a
 runtime-config helper, and composable wrappers that delegate to

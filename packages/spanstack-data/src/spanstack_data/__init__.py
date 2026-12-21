@@ -62,7 +62,7 @@ from spanstack_data.workbook import (
     Workbook,
 )
 
-__version__ = "0.15.0-alpha"
+__version__ = "0.16.0-alpha"
 
 __all__ = [
     "CHART_TYPES",

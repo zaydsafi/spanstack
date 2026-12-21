@@ -282,6 +282,58 @@ COMPATIBILITY_MATRIX: list[dict[str, str]] = [
         "0.15 factory/snapshot/DB tests",
         "",
     ),
+    _row(
+        "Advanced",
+        "Realtime channels (spanstack-realtime)",
+        "TESTED",
+        "0.16 WS/SSE integration + JS client tests",
+        "single-process in-memory broker",
+    ),
+    _row(
+        "Advanced",
+        "Notifications (spanstack-notifications)",
+        "TESTED",
+        "0.16 channel/inbox/preference tests",
+        "SMS/push TESTED-MOCK",
+    ),
+    _row(
+        "Advanced",
+        "Payments/Stripe (spanstack-payments)",
+        "TESTED-MOCK",
+        "0.16 mock transport + signed webhook fixtures",
+        "no live charges",
+    ),
+    _row(
+        "Advanced",
+        "Passkeys/WebAuthn (spanstack-passkeys)",
+        "SUBSET",
+        "0.16 synthetic authenticator ceremonies",
+        "none + packed self-attestation only",
+    ),
+    _row("Advanced", "QR encoder (spanstack-qr)", "TESTED", "0.16 spec-table vectors", "no decode"),
+    _row(
+        "Advanced",
+        "Money (spanstack-money)",
+        "TESTED",
+        "0.16 Decimal/allocation/format tests",
+        "FX bring-your-own",
+    ),
+    _row("Advanced", "Workflow (spanstack-workflow)", "TESTED", "0.16 guard/audit/store tests", ""),
+    _row(
+        "Advanced",
+        "Import/export (spanstack-importexport)",
+        "TESTED",
+        "0.16 streaming/report tests",
+        "JSON import whole-document",
+    ),
+    _row(
+        "Advanced",
+        "PWA (spanstack-pwa)",
+        "TESTED",
+        "0.16 manifest/SW node --check tests",
+        "push TESTED-MOCK, no payload encryption",
+    ),
+    _row("Advanced", "UI kit (spanstack-ui)", "TESTED", "0.16 render/a11y tests", "no hydration"),
 ]
 
 SEMVER_POLICY = """\

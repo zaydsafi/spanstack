@@ -1,4 +1,4 @@
-# Spanstack advanced example (0.15.0-alpha): GraphQL + full-text search +
+# Spanstack advanced example (0.16.0-alpha): GraphQL + full-text search +
 # i18n negotiation + API idempotency/request-id middleware + health probes.
 # Run: spanstack dev --app examples/advanced/main.py:app
 #   POST /graphql {"query":"{ hello(name:\"Salahuddin\") }"}

@@ -1,0 +1,32 @@
+{
+  "description": "Channel pub/sub client for spanstack-realtime: public/private/presence channels, presence roster callbacks, WebSocket + SSE transports with reconnect backoff.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "default": "./index.js",
+      "import": "./index.js",
+      "types": "./index.d.ts"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "keywords": [
+    "spanstack",
+    "realtime",
+    "websocket",
+    "sse",
+    "presence"
+  ],
+  "license": "MIT",
+  "main": "./index.js",
+  "name": "@spanstack/realtime",
+  "sideEffects": false,
+  "type": "module",
+  "types": "./index.d.ts",
+  "version": "0.16.0-alpha"
+}

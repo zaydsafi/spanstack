@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-qr"
+version = "0.16.0a0"
+description = "Spanstack QR: pure-Python QR Code encoder (byte mode, versions 1-10) with SVG, terminal and PNG renderers"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_qr"]

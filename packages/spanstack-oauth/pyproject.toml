@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-oauth"
-version = "0.15.0a0"
+version = "0.16.0a0"
 description = "Spanstack OAuth: OAuth2 authorization-code + PKCE social login (generic provider, Google/GitHub presets, account linking)"
 requires-python = ">=3.11"
 license = { text = "MIT" }

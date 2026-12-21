@@ -10,6 +10,37 @@
   locally and in CI (Frontend run #1 green 2026-12-21, 50798652370).
   `node_modules/` and the JS workspace lockfile are now gitignored.
 
+## 0.16.0-alpha — Advanced features batch 2
+
+Ten new packages (41 total) + `@spanstack/realtime` JS SDK, stdlib-first,
+honest labels; still alpha, not production-ready, not published.
+Docs: docs/advanced.md.
+
+- Realtime (`spanstack-realtime`, TESTED): public/private/presence
+  channels, auth callback, presence roster, WS + SSE, JS client with
+  reconnect/backoff. Broker single-process in-memory.
+- Notifications (`spanstack-notifications`, TESTED; SMS/push
+  TESTED-MOCK): channels, inbox API, preferences, queued hook.
+- Payments (`spanstack-payments`, TESTED-MOCK): checkout, subscriptions,
+  invoices, refunds, Stripe adapter, signed/idempotent webhooks,
+  FakeGateway. No real keys or charges.
+- Passkeys (`spanstack-passkeys`, SUBSET): WebAuthn ceremonies,
+  none + packed self-attestation, ES256/RS256, clone detection,
+  synthetic authenticator. No x5c/tpm/MDS trust.
+- QR (`spanstack-qr`, TESTED): byte-mode encoder V1-10, EC L/M/Q/H,
+  SVG/PNG/terminal. Decode not claimed.
+- Money (`spanstack-money`, TESTED): Decimal money, 20 currencies
+  incl. AFN, allocation, en/fa/ps formatting, FX interface.
+- Workflow (`spanstack-workflow`, TESTED): guards/hooks/audit/SQLite,
+  Mermaid/DOT diagrams.
+- Import/export (`spanstack-importexport`, TESTED): streaming
+  CSV/NDJSON + JSON, validation report/dry-run/error rows.
+- PWA (`spanstack-pwa`, TESTED; push TESTED-MOCK): manifest/SW
+  generators, offline fallback, VAPID helpers. No payload encryption.
+- UI kit (`spanstack-ui`, TESTED): accessible components, brand CSS
+  dark/light, showcase page.
+- Example `examples/advanced2`; doctor now checks 41 packages.
+
 ## 0.15.0-alpha — Advanced features batch
 
 Nine new packages (31 total), stdlib-first, honest labels; still alpha,

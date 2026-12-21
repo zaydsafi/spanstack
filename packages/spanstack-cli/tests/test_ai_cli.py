@@ -192,7 +192,7 @@ def test_doctor_reports_ai_without_printing_key(capsys, monkeypatch):
     assert main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "spanstack_ai" in out and __version__ in out
-    assert "packages      31" in out
+    assert "packages      41" in out
     assert "ai provider   openai" in out
     assert "present (OPENAI_API_KEY, value hidden)" in out
     assert FAKE_KEY not in out

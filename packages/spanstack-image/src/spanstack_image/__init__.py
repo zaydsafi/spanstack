@@ -22,7 +22,7 @@ from spanstack_image.core import (
 )
 from spanstack_image.pillow_adapter import PillowAdapter, pillow_available
 
-__version__ = "0.15.0-alpha"
+__version__ = "0.16.0-alpha"
 
 __all__ = [
     "ImageFormat",

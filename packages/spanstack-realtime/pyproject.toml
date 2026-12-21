@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-realtime"
+version = "0.16.0a0"
+description = "Spanstack Realtime: public/private/presence channel pub/sub, in-memory broker, WebSocket + SSE helpers"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design. spanstack-http WebSocketConnection / SSEResponse
+# and spanstack-core Application are integrated duck-typed, never required.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_realtime"]

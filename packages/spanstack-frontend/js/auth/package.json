@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/auth",
-  "version": "0.15.0-alpha",
+  "version": "0.16.0-alpha",
   "description": "Authentication state and flows for Spanstack backends, built on @spanstack/client.",
   "type": "module",
   "main": "./src/index.js",
@@ -28,6 +28,6 @@
     "sdk"
   ],
   "peerDependencies": {
-    "@spanstack/client": "0.15.0-alpha"
+    "@spanstack/client": "0.16.0-alpha"
   }
 }

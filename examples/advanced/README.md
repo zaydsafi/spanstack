@@ -1,4 +1,4 @@
-# Advanced example (0.15.0-alpha)
+# Advanced example (0.16.0-alpha)
 
 GraphQL (`/graphql` + playground), FTS5 search (`/search?q=`), i18n
 negotiation (`/greet` with `Accept-Language: fa|ps|en`), idempotency +
