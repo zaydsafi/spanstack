@@ -1,0 +1,93 @@
+[project]
+name = "spanstack"
+version = "0.13.0a0"
+description = "Spanstack Framework — Build Anything. Connect Everything. (Milestone 12 Production Ecosystem, alpha)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "spanstack-core",
+    "spanstack-http",
+    "spanstack-routing",
+    "spanstack-runtime",
+    "spanstack-cli",
+    "spanstack-validation",
+    "spanstack-templates",
+    "spanstack-database",
+    "spanstack-orm",
+    "spanstack-language",
+    "spanstack-auth",
+    "spanstack-frontend",
+    "spanstack-ai",
+    "spanstack-studio",
+    "spanstack-lsp",
+    "spanstack-visual",
+    "spanstack-data",
+    "spanstack-queues",
+    "spanstack-cache",
+    "spanstack-enterprise",
+    "spanstack-plugins",
+    "spanstack-registry",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "maturin>=1.7",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+spanstack-core = { workspace = true }
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }
+spanstack-runtime = { workspace = true }
+spanstack-cli = { workspace = true }
+spanstack-validation = { workspace = true }
+spanstack-templates = { workspace = true }
+spanstack-database = { workspace = true }
+spanstack-orm = { workspace = true }
+spanstack-language = { workspace = true }
+spanstack-auth = { workspace = true }
+spanstack-frontend = { workspace = true }
+spanstack-ai = { workspace = true }
+spanstack-studio = { workspace = true }
+spanstack-lsp = { workspace = true }
+spanstack-visual = { workspace = true }
+spanstack-data = { workspace = true }
+spanstack-queues = { workspace = true }
+spanstack-cache = { workspace = true }
+spanstack-enterprise = { workspace = true }
+spanstack-plugins = { workspace = true }
+spanstack-registry = { workspace = true }
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "packages", "examples"]
+pythonpath = ["examples/hello-world"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+# Two packages have tests/conftest.py; mypy module names would collide.
+# (spanstack-ai test helpers live in ai_test_helpers.py and are checked.)
+exclude = "packages/spanstack-ai/tests/conftest\\.py$"
+ignore_missing_imports = true
+warn_unused_ignores = false

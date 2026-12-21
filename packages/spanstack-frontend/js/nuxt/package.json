@@ -1,0 +1,41 @@
+{
+  "name": "@spanstack/nuxt",
+  "version": "0.13.0-alpha",
+  "description": "Nuxt helpers for Spanstack: plugin template/generator, runtime config, composable wrappers.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "import": "./src/core.js",
+      "default": "./src/core.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "index.d.ts",
+    "core.d.ts",
+    "README.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "spanstack",
+    "frontend",
+    "sdk"
+  ],
+  "peerDependencies": {
+    "@spanstack/client": "0.13.0-alpha",
+    "@spanstack/auth": "0.13.0-alpha",
+    "@spanstack/vue": "0.13.0-alpha"
+  }
+}

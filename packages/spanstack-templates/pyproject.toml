@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-templates"
+version = "0.13.0a0"
+description = "Spanstack templates (safe Jinja-like templating, autoescape by default)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_templates"]

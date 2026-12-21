@@ -1,0 +1,16 @@
+# Reviewed false positives / justified patterns (Milestone 12 audit).
+# Secret-scan false positives: test assertion + JS test fixture password.
+packages/spanstack-enterprise/tests/test_scaling.py:155
+packages/spanstack-frontend/js/tests/auth.test.js:116
+# pickle.loads on the application's OWN cache files/rows only (documented
+# in spanstack_cache/core.py header: never untrusted bytes).
+packages/spanstack-cache/src/spanstack_cache/core.py:163
+packages/spanstack-cache/src/spanstack_cache/core.py:192
+packages/spanstack-cache/src/spanstack_cache/core.py:251
+# exec of Spanstack-compiled code in language codegen equivalence tests only.
+packages/spanstack-language/tests/test_interop_codegen.py:262
+packages/spanstack-language/tests/test_interop_codegen.py:288
+# Unsafe-pattern fixture strings inside the audit scanner's own tests.
+packages/spanstack-cli/tests/test_audit_m12.py:14
+packages/spanstack-cli/tests/test_audit_m12.py:15
+packages/spanstack-cli/tests/test_audit_m12.py:18

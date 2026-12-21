@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-orm"
+version = "0.13.0a0"
+description = "Spanstack ORM (models, relationships, eager loading, soft deletes, events)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["spanstack-database", "spanstack-validation"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_orm"]
+
+[tool.uv.sources]
+spanstack-database = { workspace = true }
+spanstack-validation = { workspace = true }

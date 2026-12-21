@@ -1,0 +1,34 @@
+{
+  "description": "Data client for Spanstack Studio: workbooks, spreadsheet edits, analytics, charts and reports.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "default": "./src/index.js",
+      "import": "./src/index.js",
+      "types": "./index.d.ts"
+    }
+  },
+  "files": [
+    "src",
+    "index.d.ts",
+    "README.md"
+  ],
+  "keywords": [
+    "spanstack",
+    "data",
+    "spreadsheet",
+    "analytics",
+    "charts",
+    "reports",
+    "sdk"
+  ],
+  "license": "MIT",
+  "main": "./src/index.js",
+  "name": "@spanstack/data",
+  "sideEffects": false,
+  "type": "module",
+  "types": "./index.d.ts",
+  "version": "0.13.0-alpha"
+}

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-routing"
+version = "0.13.0a0"
+description = "Spanstack routing"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["spanstack-http"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_routing"]
+
+[tool.uv.sources]
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }
+spanstack-core = { workspace = true }
+spanstack-runtime = { workspace = true }

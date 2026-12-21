@@ -1,0 +1,16 @@
+[package]
+name = "spanstack-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Spanstack native Python extension (PyO3): checksum, slugify, compression, data utilities"
+
+[lib]
+name = "spanstack_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py39"] }
+spanstack-compression = { path = "../spanstack-compression" }
+spanstack-serialization = { path = "../spanstack-serialization" }
+spanstack-watcher = { path = "../spanstack-watcher" }

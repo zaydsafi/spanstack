@@ -1,0 +1,28 @@
+// Collections, lambdas, match, optional chaining.
+module examples.collections
+
+function describe(value) -> String {
+    return match value {
+        0 => "zero",
+        n if n > 0 => "positive {n}",
+        [first, second] => "pair {first},{second}",
+        _ => "something else"
+    }
+}
+
+function main() {
+    let numbers = [1, 2, 3, 4, 5]
+    let double = fn(x) => x * 2
+    let doubled = []
+    for n in numbers {
+        doubled.append(double(n))
+    }
+    print(doubled)
+    let user = {"name": "Salahuddin", "role": "builder"}
+    print(user.name)
+    print(user.get("missing") ?? "no such key")
+    print(describe(0))
+    print(describe(7))
+    print(describe([1, 2]))
+    print(describe("x"))
+}

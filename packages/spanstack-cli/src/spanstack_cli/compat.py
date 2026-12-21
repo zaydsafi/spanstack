@@ -1,0 +1,368 @@
+# Compatibility matrix + upgrade checker (Milestone 12).
+#
+# Statuses are grounded in docs/feature-status.md and subsystem docs --
+# TESTED means tests ran here, TESTED-MOCK means mock transport only,
+# TEMPLATE-ONLY / STRUCTURAL means generated files were asserted but
+# never built/applied, SUBSET is a partial implementation, PLANNED is
+# not implemented. Nothing here upgrades a status beyond its evidence.
+from __future__ import annotations
+
+import copy
+import re
+from pathlib import Path
+from typing import Any
+
+__all__ = [
+    "COMPATIBILITY_MATRIX",
+    "DEPRECATION_POLICY",
+    "SEMVER_POLICY",
+    "STATUSES",
+    "compatibility_matrix",
+    "parse_changelog",
+    "render_compatibility_markdown",
+    "upgrade_check",
+]
+
+STATUSES = ("TESTED", "TESTED-MOCK", "TEMPLATE-ONLY", "SUBSET", "STRUCTURAL", "PLANNED")
+
+
+def _row(category: str, item: str, status: str, evidence: str, notes: str = "") -> dict[str, str]:
+    assert status in STATUSES, status
+    return {
+        "category": category,
+        "item": item,
+        "status": status,
+        "evidence": evidence,
+        "notes": notes,
+    }
+
+
+COMPATIBILITY_MATRIX: list[dict[str, str]] = [
+    # Python / OS: pyproject requires-python >=3.11 everywhere; the test
+    # suite in this repo ran on CPython 3.13 (Linux VM). Other versions /
+    # OSes have no CI evidence (CI workflows written, unproven).
+    _row(
+        "Python",
+        "CPython 3.13 (Linux)",
+        "TESTED",
+        "full pytest suite in this repo's venv (3.13)",
+        "the only interpreter with recorded test runs",
+    ),
+    _row(
+        "Python",
+        "CPython 3.11 / 3.12",
+        "STRUCTURAL",
+        "requires-python >=3.11 in every package pyproject.toml",
+        "declared floor; no recorded 3.11/3.12 test run, CI unproven",
+    ),
+    _row("Python", "CPython 3.14+", "PLANNED", "no evidence", "untested; do not claim"),
+    _row("OS", "Linux (x86-64 VM)", "TESTED", "all recorded test/benchmark runs"),
+    _row(
+        "OS",
+        "macOS / Windows",
+        "PLANNED",
+        "no CI run recorded",
+        "stdlib-only core should port; unverified",
+    ),
+    # Databases (docs/database.md, feature-status M3)
+    _row(
+        "Database",
+        "SQLite (stdlib sqlite3, WAL)",
+        "TESTED",
+        "docs/database.md; spanstack-database/orm test suites",
+    ),
+    _row(
+        "Database",
+        "PostgreSQL (psycopg, optional)",
+        "SUBSET",
+        "docs/database.md: SQL generation tested, live server NOT VERIFIED",
+    ),
+    _row(
+        "Database",
+        "MySQL/MariaDB (pymysql, optional)",
+        "SUBSET",
+        "docs/database.md: SQL generation tested, live server NOT VERIFIED",
+    ),
+    _row(
+        "Database",
+        "SQL Server / Oracle / CockroachDB / MongoDB / Redis",
+        "PLANNED",
+        "docs/feature-status.md M3",
+    ),
+    # Frontends (feature-status M5)
+    _row(
+        "Frontend",
+        "Vanilla (zero-install example)",
+        "TESTED",
+        "examples/fullstack-vanilla end-to-end",
+    ),
+    _row(
+        "Frontend",
+        "React / Next.js / Vue / Nuxt adapters",
+        "TEMPLATE-ONLY",
+        "feature-status M5: not npm-installed/built in CI",
+        "generated trees + SDK logic tested; rendering not tested",
+    ),
+    _row(
+        "Frontend",
+        "Angular/Svelte/Solid/Astro/Remix/... adapters",
+        "PLANNED",
+        "feature-status M5: registry entries only",
+    ),
+    _row(
+        "Frontend",
+        "JS SDKs @spanstack/client, @spanstack/auth, @spanstack/ai",
+        "TESTED",
+        "node --test with mock fetch/websocket (M5/M6)",
+        "npm scope unverified, unpublished",
+    ),
+    _row(
+        "Frontend",
+        "Tailwind v3 / Bootstrap 5 styling manager",
+        "TESTED",
+        "feature-status M5 (file-level; CSS not compiled in CI)",
+    ),
+    # AI providers (feature-status M6)
+    _row(
+        "AI provider",
+        "local (offline stand-in)",
+        "TESTED",
+        "feature-status M6",
+        "explicitly not a real model",
+    ),
+    _row(
+        "AI provider",
+        "OpenAI / Anthropic / Gemini / Mistral / Groq / Cohere / "
+        "Ollama / LM Studio / llama.cpp / Hugging Face / OpenAI-compatible",
+        "TESTED-MOCK",
+        "feature-status M6: mock transport; live APIs NOT VERIFIED",
+    ),
+    # Studio (feature-status M7, docs/studio.md)
+    _row(
+        "Studio",
+        "Web UI served by framework (HTTP API + JS)",
+        "TESTED",
+        "spanstack-studio tests; node-tested helpers",
+        "no real-browser test recorded",
+    ),
+    _row(
+        "Studio",
+        "Desktop shell (Tauri 2 + React)",
+        "STRUCTURAL",
+        "docs/studio.md: source present, no desktop build in VM",
+    ),
+    _row(
+        "Studio browser",
+        "Chrome / Firefox / Safari / Edge",
+        "PLANNED",
+        "no browser-matrix test recorded",
+        "standard HTML/JS only; per-browser status unverified",
+    ),
+    # Identity / enterprise (feature-status M11)
+    _row(
+        "Identity",
+        "OIDC + OAuth2 presets (Google/Microsoft/GitHub)",
+        "TESTED-MOCK",
+        "docs/enterprise.md: in-process mock IdP, no live IdP",
+    ),
+    _row(
+        "Identity",
+        "SAML 2.0 SP",
+        "SUBSET",
+        "docs/enterprise.md: no canonicalization/encryption/metadata",
+    ),
+    _row("Identity", "LDAP / WebAuthn-passkeys", "PLANNED", "stubs raising NotImplementedError"),
+    # Deployment targets (M11 scaling + M12 generators)
+    _row(
+        "Deployment",
+        "Docker image / docker-compose",
+        "STRUCTURAL",
+        "spanstack_cli.deploy generators + static lint; docker build NOT-RUN (no Docker in VM)",
+    ),
+    _row(
+        "Deployment",
+        "Kubernetes manifests / Helm chart",
+        "STRUCTURAL",
+        "M11 kubernetes_manifests + M12 generators; not cluster-tested",
+    ),
+    _row(
+        "Deployment",
+        "Terraform module",
+        "STRUCTURAL",
+        "M12 skeleton; no provider configured, not validated",
+    ),
+    _row(
+        "Deployment",
+        "Fly.io / Render / Railway / Procfile",
+        "STRUCTURAL",
+        "M12 generated configs; never deployed to those platforms",
+    ),
+    _row(
+        "Deployment",
+        "GitHub Actions / GitLab CI workflows",
+        "STRUCTURAL",
+        "M12 generated workflows; CI never run (no push authorized)",
+    ),
+    _row(
+        "Deployment",
+        "Backup/restore (SQLite + files tar)",
+        "TESTED",
+        "spanstack_cli.deploy round-trip tests with checksum verification",
+    ),
+]
+
+SEMVER_POLICY = """\
+Semver policy (applies from 1.0.0; alpha rules until then):
+- MAJOR: breaking public API changes. MINOR: backward-compatible
+  features. PATCH: backward-compatible fixes.
+- Alpha (0.x.0-alpha): minor bumps may break APIs; every break must be
+  called out in CHANGELOG.md so `spanstack upgrade check` can surface it.
+  No stability promise is made for alpha releases.
+- Public API = documented names in package `__all__` / docs. Anything
+  underscore-prefixed, or in a module marked internal, may change.
+- Deprecation: a public API is deprecated for at least one MINOR
+  release (with a runtime warning + CHANGELOG note naming the
+  replacement) before removal in the next MAJOR (post-1.0) or next
+  alpha minor (pre-1.0, still with the warning first where feasible).
+- LTS: PLANNED. No LTS line exists yet; the first LTS decision is
+  gated on 1.0.0 + the section 0.8 public-launch checks
+  (trademark/domain/namespace/CI/hosting). Until then only the latest
+  alpha is supported.
+"""
+
+DEPRECATION_POLICY = SEMVER_POLICY  # single source; kept as a named alias
+
+
+def compatibility_matrix() -> list[dict[str, str]]:
+    """Deep copy of the matrix rows {category, item, status, evidence, notes}."""
+    return copy.deepcopy(COMPATIBILITY_MATRIX)
+
+
+def render_compatibility_markdown(
+    matrix: list[dict[str, str]] | None = None,
+) -> str:
+    """Render docs/compatibility.md content from the matrix data."""
+    rows = matrix if matrix is not None else COMPATIBILITY_MATRIX
+    lines = [
+        "# Compatibility matrix",
+        "",
+        "Machine-generated from `spanstack_cli.compat.COMPATIBILITY_MATRIX`",
+        "(`render_compatibility_markdown()`); edit the data, not this file.",
+        "Statuses: **TESTED** (tests ran) · **TESTED-MOCK** (mock transport",
+        "only) · **TEMPLATE-ONLY** (generated files asserted, never built) ·",
+        "**SUBSET** (partial implementation) · **STRUCTURAL** (generated,",
+        "never applied/deployed) · **PLANNED** (not implemented). A status",
+        "is never stronger than its evidence column.",
+        "",
+    ]
+    categories: list[str] = []
+    for r in rows:
+        if r["category"] not in categories:
+            categories.append(r["category"])
+    for cat in categories:
+        lines += [
+            f"## {cat}",
+            "",
+            "| Item | Status | Evidence | Notes |",
+            "| --- | --- | --- | --- |",
+        ]
+        for r in rows:
+            if r["category"] != cat:
+                continue
+            lines.append(f"| {r['item']} | {r['status']} | {r['evidence']} | {r['notes']} |")
+        lines.append("")
+    lines += [
+        "## Versioning, deprecation, LTS",
+        "",
+        SEMVER_POLICY,
+        "",
+        "## Upgrading",
+        "",
+        "Run `spanstack upgrade check --from <old> --to <new>`; it parses",
+        "CHANGELOG.md between the two versions and lists breaking /",
+        "migration notes (keyword heuristic over the changelog text,",
+        "so read the full entries it points at).",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------
+# Upgrade checker
+# --------------------------------------------------------------------------
+
+_VERSION_RE = re.compile(r"^##\s+(\d+\.\d+\.\d+(?:-alpha|-beta|-rc\.\d+|a\d+|b\d+)?)\b")
+_BREAKING_RE = re.compile(
+    r"(?i)\b(breaking|removed|removes|renamed|renames|dropped|no longer|"
+    r"must now|migration required|incompatible|deprecated|"
+    r"not (?:yet )?(?:verified|checked|cleared|cluster-tested|published))\b"
+)
+
+
+def _version_key(version: str) -> tuple[int, int, int, int]:
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-alpha|a\d+)?", version.strip())
+    if not m:
+        m2 = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-(?:beta|rc\.\d+)|b\d+)?", version.strip())
+        if not m2:
+            raise ValueError(f"unparsable version {version!r}")
+        m = m2
+    pre = 0 if ("alpha" in version or re.search(r"a\d+$", version)) else 1
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), pre)
+
+
+def parse_changelog(text: str) -> list[dict[str, Any]]:
+    """[{version, title, notes: [bullet/paragraph lines]}] newest first,
+    as they appear in CHANGELOG.md."""
+    entries: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    for line in text.splitlines():
+        m = _VERSION_RE.match(line)
+        if m:
+            current = {"version": m.group(1), "title": line[3:].strip(), "notes": []}
+            entries.append(current)
+        elif current is not None and line.strip():
+            current["notes"].append(line.strip())
+    return entries
+
+
+def upgrade_check(
+    from_version: str,
+    to_version: str,
+    changelog_path: str | Path = "CHANGELOG.md",
+) -> dict[str, Any]:
+    """Breaking/migration notes between two versions, from CHANGELOG.md.
+
+    Includes every release ``> from_version`` and ``<= to_version``.
+    ``breaking_notes`` is a keyword heuristic (removed/renamed/no longer/
+    not verified/...); ``entries`` carries the full notes to read.
+    """
+    path = Path(changelog_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"changelog not found: {path}")
+    lo, hi = _version_key(from_version), _version_key(to_version)
+    if hi < lo:
+        raise ValueError(f"to_version {to_version} is older than {from_version}")
+    entries = [
+        e
+        for e in parse_changelog(path.read_text(encoding="utf-8"))
+        if lo < _version_key(e["version"]) <= hi
+    ]
+    entries.sort(key=lambda e: _version_key(e["version"]))
+    breaking: list[dict[str, str]] = []
+    for e in entries:
+        for note in e["notes"]:
+            if _BREAKING_RE.search(note):
+                breaking.append({"version": e["version"], "note": note})
+    return {
+        "from": from_version,
+        "to": to_version,
+        "releases": [e["version"] for e in entries],
+        "entries": entries,
+        "breaking_notes": breaking,
+        "advice": (
+            "Read the full entries; alpha minors may break APIs "
+            "(see semver policy). Back up before upgrading."
+            if entries
+            else "No releases between these versions in the changelog."
+        ),
+    }

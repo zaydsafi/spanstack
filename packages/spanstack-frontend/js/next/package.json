@@ -1,0 +1,39 @@
+{
+  "name": "@spanstack/next",
+  "version": "0.13.0-alpha",
+  "description": "Next.js helpers for Spanstack: server/browser clients, auth cookies, middleware guard. No next import.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "import": "./src/core.js",
+      "default": "./src/core.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "index.d.ts",
+    "core.d.ts",
+    "README.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "spanstack",
+    "frontend",
+    "sdk"
+  ],
+  "peerDependencies": {
+    "@spanstack/client": "0.13.0-alpha"
+  }
+}

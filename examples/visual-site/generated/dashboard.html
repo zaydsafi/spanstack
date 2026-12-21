@@ -1,0 +1,46 @@
+<!-- spanstack:generated sha256=759d64f8a50999d345e3cedded71b832d844c6ef320c360982d653de9fa6fff1 — edit with care; regeneration refuses to overwrite manual edits without force -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Spanstack Visual Site</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ss-flex ss-node-n-040">
+    <aside class="ss-sidebar">
+      <ul class="ss-nav-links">
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/">Home</a></li>
+      </ul>
+    </aside>
+    <section class="ss-section ss-node-n-042">
+      <h1 class="ss-heading">Dashboard</h1>
+      <div class="ss-grid ss-node-n-044">
+        <div class="ss-stat">
+          <div class="ss-stat-label">Projects</div>
+          <div class="ss-stat-value" data-bind-endpoint="/api/stats" data-bind-path="projects" data-bind-target="value">0</div>
+          <div>from /api/stats</div>
+        </div>
+        <div class="ss-stat">
+          <div class="ss-stat-label">Pages</div>
+          <div class="ss-stat-value">48</div>
+        </div>
+        <div class="ss-stat">
+          <div class="ss-stat-label">Exports</div>
+          <div class="ss-stat-value">7</div>
+        </div>
+      </div>
+      <h2 class="ss-heading">Latest posts</h2>
+      <ul class="ss-list" data-bind-repeat="/api/posts" data-bind-path="posts">
+        <article class="ss-card" data-bind-template>
+          <h3>{{title}}</h3>
+          <p>{{excerpt}}</p>
+        </article>
+      </ul>
+    </section>
+  </div>
+<script src="app.js"></script>
+</body>
+</html>

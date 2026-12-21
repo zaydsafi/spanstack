@@ -1,0 +1,32 @@
+{
+  "description": "AI client for Spanstack backends: chat, SSE streaming, RAG ask, agent runs and usage.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "default": "./src/index.js",
+      "import": "./src/index.js",
+      "types": "./index.d.ts"
+    }
+  },
+  "files": [
+    "src",
+    "index.d.ts",
+    "README.md"
+  ],
+  "keywords": [
+    "spanstack",
+    "ai",
+    "sdk",
+    "rag",
+    "agents"
+  ],
+  "license": "MIT",
+  "main": "./src/index.js",
+  "name": "@spanstack/ai",
+  "sideEffects": false,
+  "type": "module",
+  "types": "./index.d.ts",
+  "version": "0.13.0-alpha"
+}

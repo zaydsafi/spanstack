@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-queues"
+version = "0.13.0a0"
+description = "Spanstack Queues: background jobs, workers, retries, dead-letter queue, scheduling"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design (in-memory + SQLite backends). The cron parser is
+# reused from spanstack-data when importable, with a built-in fallback, so
+# there is no hard dependency.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_queues"]

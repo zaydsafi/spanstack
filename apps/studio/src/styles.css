@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Spanstack brand tokens (mirrors tailwind.config.js for non-Tailwind CSS,
+   e.g. Monaco container and scrollbars). */
+:root {
+  --spanstack-navy: #101426;
+  --spanstack-panel: #161b33;
+  --spanstack-indigo: #6366f1;
+  --spanstack-violet: #8b5cf6;
+  --spanstack-cyan: #06b6d4;
+  --spanstack-cloud: #f8fafc;
+  --spanstack-slate: #64748b;
+  --spanstack-border: #262d52;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--spanstack-navy);
+  color: var(--spanstack-cloud);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+/* Slim brand scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--spanstack-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--spanstack-border);
+  border-radius: 6px;
+  border: 2px solid var(--spanstack-navy);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--spanstack-indigo);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.45);
+}

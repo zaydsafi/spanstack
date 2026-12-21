@@ -1,0 +1,17 @@
+// Recursion with static types.
+module examples.fibonacci
+
+function fib(n: Int) -> Int {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+function main() {
+    let results = []
+    for i in 0..10 {
+        results.append(fib(i))
+    }
+    print(results)
+}

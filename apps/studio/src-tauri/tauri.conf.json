@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*; worker-src 'self' blob:"
+    },
+    "windows": [
+      {
+        "backgroundColor": "#101426",
+        "center": true,
+        "height": 900,
+        "label": "main",
+        "minHeight": 600,
+        "minWidth": 900,
+        "theme": "Dark",
+        "title": "Spanstack Studio",
+        "width": 1440
+      }
+    ]
+  },
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "frontendDist": "../dist"
+  },
+  "bundle": {
+    "active": true,
+    "category": "DeveloperTool",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "longDescription": "Desktop IDE for the Spanstack Framework: explorer, Monaco editor with Spanstack language support, terminal, git, logs and the .spans debugger, backed by the local `spanstack studio` service.",
+    "shortDescription": "Spanstack Studio \u2014 Build Anything. Connect Everything.",
+    "targets": "all"
+  },
+  "identifier": "com.hasastech.spanstack-studio",
+  "productName": "Spanstack Studio",
+  "version": "0.13.0"
+}

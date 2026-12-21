@@ -1,0 +1,310 @@
+# The `spanstack` command: --version, new, dev, routes, doctor, test,
+# plus Milestone 3 database, Milestone 4 language, Milestone 5 frontend,
+# Milestone 6 AI, Milestone 7 Studio/LSP, Milestone 8 visual and
+# Milestone 9 data, Milestone 10 queue/worker, Milestone 11 enterprise
+# and Milestone 12 production commands.
+from __future__ import annotations
+
+import argparse
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from spanstack_cli import __version__
+
+# Milestone 10 startup optimization: subcommand modules (and the heavy
+# packages some of them import, e.g. spanstack_frontend via dev/frontend)
+# are imported lazily inside build_parser()/_cmd_* instead of at module
+# import time, so `import spanstack_cli.main` and `spanstack --version` stay
+# light.  Measured before/after in docs/runtime.md.
+
+
+def _cmd_new(args: argparse.Namespace) -> int:
+    from spanstack_cli.generator import create_project
+
+    try:
+        root = create_project(args.name, Path(args.directory) if args.directory else None)
+    except (ValueError, FileExistsError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Created Spanstack project '{args.name}' in {root}")
+    print("Next steps:")
+    print(f"  cd {args.name}")
+    print("  spanstack dev --app app.main:app")
+    return 0
+
+
+def _cmd_dev(args: argparse.Namespace) -> int:
+    """Unified dev: backend + configured frontend (spanstack.toml).
+
+    Old behaviour (`spanstack dev --app app.main:app` with no [frontend]
+    config) is unchanged: backend only.
+    """
+    from spanstack_frontend import find_project_root, load_frontend_config, mount_frontend
+
+    from spanstack_cli.dev import DevOrchestrator, frontend_dev_plan, install_frontend_deps
+    from spanstack_cli.devserver import run_dev_server, serve
+    from spanstack_cli.loader import load_app
+
+    root = find_project_root()
+    config = None if args.backend_only else load_frontend_config(root)
+    frontend_dir = Path(args.frontend_dir) if args.frontend_dir else None
+    if frontend_dir is not None and config is None and not args.backend_only:
+        from spanstack_frontend import FrontendConfig, detect_frontend
+
+        detection = detect_frontend(frontend_dir)
+        if detection.adapter is not None:
+            config = FrontendConfig(
+                framework=detection.adapter.name,
+                directory=str(frontend_dir),
+                styling=detection.styling[0] if detection.styling else "none",
+                package_manager=detection.package_manager,
+            )
+    backend_url = f"http://{args.host}:{args.port}"
+    plan = None
+    if config is not None:
+        plan = frontend_dev_plan(root, config, backend_url=backend_url, frontend_dir=frontend_dir)
+        if (
+            plan["action"] == "missing-deps"
+            and args.install
+            and install_frontend_deps(plan["directory"], config.package_manager) == 0
+        ):
+            plan = frontend_dev_plan(
+                root, config, backend_url=backend_url, frontend_dir=frontend_dir
+            )
+    if args.frontend_only:
+        if plan is None:
+            print(
+                "error: no [frontend] config in spanstack.toml and no --frontend-dir given",
+                file=sys.stderr,
+            )
+            return 1
+        if plan["action"] == "subprocess":
+            orchestrator = DevOrchestrator()
+            orchestrator.add("frontend", plan["argv"], cwd=plan["directory"], env=plan["env"])
+            print(plan["message"])
+            orchestrator.start_all()
+            return orchestrator.wait()
+        print(f"error: {plan['message']}", file=sys.stderr)
+        return 1
+
+    try:
+        app = load_app(args.app)
+    except Exception as exc:  # noqa: BLE001 - CLI boundary
+        print(f"error: cannot load app {args.app!r}: {exc}", file=sys.stderr)
+        return 1
+
+    orchestrator = DevOrchestrator()
+    if plan is not None:
+        if plan["action"] == "subprocess":
+            orchestrator.add("frontend", plan["argv"], cwd=plan["directory"], env=plan["env"])
+            print(plan["message"])
+        elif plan["action"] == "static":
+            mount_frontend(app, plan["directory"])
+            print(plan["message"])
+        else:
+            print(f"warning: {plan['message']}")
+            print("Continuing with the backend only.")
+    if not orchestrator.children:
+        run_dev_server(app, host=args.host, port=args.port)
+        return 0
+    server = serve(app, host=args.host, port=args.port)
+    print(f"Spanstack dev server running at {backend_url}  (Ctrl+C to stop)")
+    print("Build Anything. Connect Everything.")
+    orchestrator.start_all()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping Spanstack dev server.")
+    finally:
+        orchestrator.stop_all()
+        server.server_close()
+    return 0
+
+
+def _cmd_routes(args: argparse.Namespace) -> int:
+    from spanstack_cli.loader import load_app
+
+    try:
+        app = load_app(args.app)
+    except Exception as exc:  # noqa: BLE001 - CLI boundary
+        print(f"error: cannot load app {args.app!r}: {exc}", file=sys.stderr)
+        return 1
+    routes = app.list_routes() if hasattr(app, "list_routes") else []
+    if not routes:
+        print("No routes registered.")
+        return 0
+    width = max(len(r["path"]) for r in routes)
+    print(f"{'METHODS':<18} {'PATH':<{width}}  NAME")
+    for route in routes:
+        print(f"{','.join(route['methods']):<18} {route['path']:<{width}}  {route['name'] or ''}")
+    return 0
+
+
+def _tool_version(command: str) -> str | None:
+    path = shutil.which(command)
+    if path is None:
+        return None
+    try:
+        result = subprocess.run(
+            [path, "--version"], capture_output=True, text=True, timeout=10, check=False
+        )
+        first_line = (result.stdout or result.stderr).strip().splitlines()
+        return first_line[0] if first_line else path
+    except (OSError, subprocess.TimeoutExpired):
+        return path
+
+
+def _cmd_doctor(_args: argparse.Namespace) -> int:
+    print("Spanstack doctor — environment check")
+    print(f"  spanstack        {__version__}")
+    print(f"  python        {platform.python_version()} ({sys.executable})")
+    ok = sys.version_info >= (3, 11)
+    for tool in ("uv", "cargo", "rustc", "node", "npm", "git"):
+        version = _tool_version(tool)
+        print(f"  {tool:<16}{version or 'not found (optional for running apps)'}")
+    for package in (
+        "spanstack_core",
+        "spanstack_http",
+        "spanstack_routing",
+        "spanstack_runtime",
+        "spanstack_cli",
+        "spanstack_validation",
+        "spanstack_templates",
+        "spanstack_database",
+        "spanstack_orm",
+        "spanstack_language",
+        "spanstack_auth",
+        "spanstack_frontend",
+        "spanstack_ai",
+        "spanstack_studio",
+        "spanstack_lsp",
+        "spanstack_visual",
+        "spanstack_data",
+        "spanstack_queues",
+        "spanstack_cache",
+        "spanstack_enterprise",
+        "spanstack_plugins",
+        "spanstack_registry",
+    ):
+        try:
+            module = __import__(package)
+            print(f"  {package:<18}{getattr(module, '__version__', 'installed')}")
+        except ImportError as exc:
+            ok = False
+            print(f"  {package:<18}MISSING ({exc})")
+    try:
+        from spanstack_runtime import capabilities
+
+        caps = capabilities()
+        native = (
+            f"yes ({caps['native_version']})" if caps["native"] else "no — Python fallback active"
+        )
+        print(f"  native (Rust) {native}")
+    except ImportError:
+        print("  native (Rust) unknown")
+    print("  packages      22 (core/http/routing/runtime/cli/validation/templates/")
+    print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
+    print("                queues/cache/enterprise/plugins/registry)")
+    try:
+        from spanstack_cli.ai import configured_provider, key_status
+
+        ai_provider = configured_provider()
+        print(f"  ai provider   {ai_provider} (SPANSTACK_AI_PROVIDER; default local)")
+        print(f"  ai api key    {key_status(ai_provider)}")
+        if ai_provider == "local":
+            print("                local = deterministic offline stand-in, not a real model")
+    except ImportError:
+        print("  ai provider   spanstack_ai not installed")
+    print("  result        " + ("OK" if ok else "problems found (see above)"))
+    return 0 if ok else 1
+
+
+def _cmd_test(args: argparse.Namespace) -> int:
+    command = [sys.executable, "-m", "pytest", *args.pytest_args]
+    print(f"Running: {' '.join(command)}")
+    return subprocess.run(command, check=False).returncode
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="spanstack",
+        description="Spanstack Framework CLI — Build Anything. Connect Everything.",
+    )
+    parser.add_argument("--version", action="version", version=f"spanstack {__version__}")
+    sub = parser.add_subparsers(dest="command")
+
+    new = sub.add_parser("new", help="Create a new Spanstack project")
+    new.add_argument("name", help="Project name (also the folder name)")
+    new.add_argument("--directory", help="Parent directory (default: current directory)")
+    new.set_defaults(func=_cmd_new)
+
+    dev = sub.add_parser("dev", help="Start the development server")
+    dev.add_argument("--app", default="app.main:app", help="App spec module:attribute")
+    dev.add_argument("--host", default="127.0.0.1")
+    dev.add_argument("--port", type=int, default=8000)
+    dev.add_argument("--backend-only", action="store_true", help="Skip the frontend")
+    dev.add_argument("--frontend-only", action="store_true", help="Run only the frontend")
+    dev.add_argument(
+        "--install", action="store_true", help="Install frontend dependencies if missing"
+    )
+    dev.add_argument("--frontend-dir", help="Frontend directory (overrides spanstack.toml)")
+    dev.set_defaults(func=_cmd_dev)
+
+    routes = sub.add_parser("routes", help="List registered routes")
+    routes.add_argument("--app", default="app.main:app", help="App spec module:attribute")
+    routes.set_defaults(func=_cmd_routes)
+
+    doctor = sub.add_parser("doctor", help="Check the environment and dependencies")
+    doctor.set_defaults(func=_cmd_doctor)
+
+    test = sub.add_parser("test", help="Run the project test suite with pytest")
+    test.add_argument("pytest_args", nargs=argparse.REMAINDER, help="Arguments passed to pytest")
+    test.set_defaults(func=_cmd_test)
+
+    # Lazy subcommand imports (see module header): only paid when a
+    # parser is actually built, not on `import spanstack_cli.main`.
+    from spanstack_cli.ai import add_ai_commands
+    from spanstack_cli.bench import add_bench_commands
+    from spanstack_cli.data import add_data_commands
+    from spanstack_cli.database import add_database_commands
+    from spanstack_cli.enterprise import add_enterprise_commands
+    from spanstack_cli.frontend import add_frontend_commands
+    from spanstack_cli.language import add_language_commands
+    from spanstack_cli.production import add_production_commands
+    from spanstack_cli.queues import add_queue_commands, add_worker_commands
+    from spanstack_cli.studio import add_studio_commands
+    from spanstack_cli.visual import add_visual_commands
+
+    add_database_commands(sub)
+    add_language_commands(sub)
+    add_frontend_commands(sub)
+    add_ai_commands(sub)
+    add_studio_commands(sub)
+    add_visual_commands(sub)
+    add_data_commands(sub)
+    add_queue_commands(sub)
+    add_worker_commands(sub)
+    add_bench_commands(sub)
+    add_enterprise_commands(sub)
+    add_production_commands(sub)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    if list(sys.argv[1:] if argv is None else argv) == ["--version"]:
+        print(f"spanstack {__version__}")
+        raise SystemExit(0)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not hasattr(args, "func"):
+        parser.print_help()
+        return 0
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,34 @@
+// Exceptions: throw / try / catch / finally, Python errors too.
+module examples.errors
+
+import python:json
+
+class ValidationError {
+    message: String
+    function init(message: String) {
+        this.message = message
+    }
+}
+
+function validate_age(age: Int) -> Int {
+    if age < 0 {
+        throw ValidationError("age cannot be negative")
+    }
+    return age
+}
+
+function main() {
+    try {
+        print(validate_age(30))
+        print(validate_age(-1))
+    } catch (e: ValidationError) {
+        print("caught: {e.message}")
+    } finally {
+        print("validation done")
+    }
+    try {
+        json.loads('{not json')
+    } catch (e) {
+        print("python error caught: {e.type}")
+    }
+}

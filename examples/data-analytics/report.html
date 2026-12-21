@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sales Analytics Report</title>
+<style>
+  body { font-family: Inter, Arial, sans-serif; margin: 0; color: #111827;
+         background: #F8FAFC; }
+  header { background: linear-gradient(120deg, #101426, #6366F1,
+            #8B5CF6, #06B6D4); color: #fff; padding: 32px 40px; }
+  header h1 { margin: 0; font-size: 28px; }
+  .subtitle { opacity: .85; margin: 8px 0 0; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 40px 48px;
+         background: #fff; }
+  h2 { color: #101426; border-bottom: 2px solid #6366F1;
+        padding-bottom: 6px; margin-top: 32px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th { background: #101426; color: #fff; text-align: left;
+        padding: 8px 10px; }
+  td { border-bottom: 1px solid #E5E7EB; padding: 7px 10px; }
+  tr:nth-child(even) td { background: #F1F5F9; }
+  .kpis { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
+  .kpi { background: #101426; color: #fff; border-radius: 12px;
+          padding: 16px 22px; min-width: 140px; }
+  .kpi-value { font-size: 26px; font-weight: 700; color: #06B6D4; }
+  .kpi-label { font-size: 12px; text-transform: uppercase;
+                letter-spacing: .08em; opacity: .8; }
+  .chart svg { max-width: 100%; height: auto; border-radius: 12px; }
+  footer { color: #6B7280; font-size: 12px; padding: 16px 40px; }
+  @media print {
+    body { background: #fff; }
+    main { max-width: none; padding: 0 12px; }
+    .page-break { page-break-after: always; }
+    h2, .kpi, .chart { page-break-inside: avoid; }
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style></head><body>
+<header><h1>Sales Analytics Report</h1></header>
+<main><p>Deterministic sample sales data (examples/data-analytics/sales.csv): 96 region/product/month rows.</p><div class="kpis"><div class="kpi"><div class="kpi-value">96</div><div class="kpi-label">Rows</div></div><div class="kpi"><div class="kpi-value">342234.0</div><div class="kpi-label">Total revenue</div></div><div class="kpi"><div class="kpi-value">2100</div><div class="kpi-label">Total units</div></div></div><h2>Revenue by region</h2><table><thead><tr><th>region</th><th>revenue_sum</th><th>units_sum</th></tr></thead><tbody><tr><td>North</td><td>90180.0</td><td>522.0</td></tr><tr><td>South</td><td>91977.0</td><td>531.0</td></tr><tr><td>East</td><td>76058.0</td><td>518.0</td></tr><tr><td>West</td><td>84019.0</td><td>529.0</td></tr></tbody></table><h2>Revenue by region</h2><div class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img">
+<title>Revenue by region</title>
+<rect width="800" height="480" fill="#101426"/>
+<line x1="64.0" y1="424.0" x2="776.0" y2="424.0" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="428.0" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">0</text>
+<line x1="64.0" y1="347.8" x2="776.0" y2="347.8" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="351.8" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">20000</text>
+<line x1="64.0" y1="271.6" x2="776.0" y2="271.6" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="275.6" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">40000</text>
+<line x1="64.0" y1="195.4" x2="776.0" y2="195.4" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="199.4" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">60000</text>
+<line x1="64.0" y1="119.2" x2="776.0" y2="119.2" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="123.2" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">80000</text>
+<line x1="64.0" y1="56.0" x2="64.0" y2="424.0" stroke="#9CA3AF"/>
+<line x1="64.0" y1="424.0" x2="776.0" y2="424.0" stroke="#9CA3AF"/>
+<rect x="90.7" y="80.4" width="112.1" height="343.6" fill="#6366F1" rx="2"><title>North: revenue_sum = 90180</title></rect>
+<rect x="268.7" y="73.5" width="112.1" height="350.5" fill="#6366F1" rx="2"><title>South: revenue_sum = 91977</title></rect>
+<rect x="446.7" y="134.2" width="112.1" height="289.8" fill="#6366F1" rx="2"><title>East: revenue_sum = 76058</title></rect>
+<rect x="624.7" y="103.8" width="112.1" height="320.2" fill="#6366F1" rx="2"><title>West: revenue_sum = 84019</title></rect>
+<text x="153.0" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">North</text>
+<text x="331.0" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">South</text>
+<text x="509.0" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">East</text>
+<text x="687.0" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">West</text>
+<text x="400.0" y="28.0" font-size="16" fill="#E5E7EB" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="bold">Revenue by region</text>
+</svg></div><h2>Revenue pivot (region x product)</h2><table><thead><tr><th>region</th><th>Desk</th><th>Keyboard</th><th>Monitor</th><th>Mouse</th></tr></thead><tbody><tr><td>East</td><td>42578.0</td><td>7644.0</td><td>22686.0</td><td>3150.0</td></tr><tr><td>North</td><td>51303.0</td><td>5880.0</td><td>30447.0</td><td>2550.0</td></tr><tr><td>South</td><td>50256.0</td><td>5390.0</td><td>33631.0</td><td>2700.0</td></tr><tr><td>West</td><td>53397.0</td><td>6027.0</td><td>20895.0</td><td>3700.0</td></tr></tbody></table></main>
+<footer>Generated by Spanstack Data · 2026-12-21 08:41</footer>
+</body></html>

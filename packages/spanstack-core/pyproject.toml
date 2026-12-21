@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-core"
+version = "0.13.0a0"
+description = "Spanstack core application foundation"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["spanstack-http", "spanstack-routing", "spanstack-templates", "spanstack-validation"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_core"]
+
+[tool.uv.sources]
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }
+spanstack-core = { workspace = true }
+spanstack-runtime = { workspace = true }
+spanstack-templates = { workspace = true }
+spanstack-validation = { workspace = true }

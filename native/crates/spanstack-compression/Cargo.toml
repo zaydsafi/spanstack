@@ -1,0 +1,6 @@
+[package]
+name = "spanstack-compression"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Spanstack compression utilities (Phase 1: run-length encoding)"

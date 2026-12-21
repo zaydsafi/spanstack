@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Spanstack Connected S logo">
+  <title>Spanstack — Connected S</title>
+  <!-- Original geometric Connected-S / span-bridge mark: two horizontal spans
+       joined by a central bridge stroke forming an S; violet structure,
+       indigo bridge, cyan connection nodes. -->
+  <rect width="120" height="120" rx="24" fill="#101426"/>
+  <g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M86 36 H42" stroke="#8B5CF6"/>
+    <path d="M42 36 V60 H78" stroke="#6366F1"/>
+    <path d="M78 60 V86 H34" stroke="#8B5CF6"/>
+  </g>
+  <g fill="#06B6D4">
+    <circle cx="86" cy="36" r="7"/>
+    <circle cx="60" cy="60" r="7"/>
+    <circle cx="34" cy="86" r="7"/>
+  </g>
+</svg>

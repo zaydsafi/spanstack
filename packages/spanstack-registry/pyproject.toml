@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-registry"
+version = "0.13.0a0"
+description = "Spanstack package registry + marketplace: publish/search/install, signing, lockfile"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design; standalone (spanstack-plugins is an optional lazy
+# import used only to enable a plugin right after install).
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_registry"]

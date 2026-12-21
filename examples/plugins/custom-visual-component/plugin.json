@@ -1,0 +1,14 @@
+{
+  "name": "custom-visual-component",
+  "version": "1.0.0",
+  "author": "Hasas Tech",
+  "description": "Adds a pricing-table component to the visual builder and Studio",
+  "permissions": [],
+  "compatibility": {"spanstack": ">=0.11.0,<1.0.0", "python": ">=3.11"},
+  "hooks": ["visual.components", "studio.panels"],
+  "dependencies": {},
+  "entrypoint": "plugin:register",
+  "category": "visual",
+  "keywords": ["visual", "component", "pricing"],
+  "settings": {"currency": "USD"}
+}

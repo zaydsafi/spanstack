@@ -1,0 +1,11 @@
+// Hello, Spanstack language.
+module examples.hello
+
+function greet(name: String) -> String {
+    return "Hello, {name}!"
+}
+
+function main() {
+    print(greet("Spanstack"))
+    print("Build Anything. Connect Everything.")
+}

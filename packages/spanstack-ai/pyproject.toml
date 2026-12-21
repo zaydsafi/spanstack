@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-ai"
+version = "0.13.0a0"
+description = "Spanstack AI ecosystem (providers, client, prompting, embeddings, RAG, agents, tools)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design: spanstack-validation / spanstack-database integration is
+# duck-typed / optional-import, never a hard dependency.
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_ai"]

@@ -1,0 +1,16 @@
+// Enterprise from Spanstack (Milestone 11): spanstack.enterprise helpers.
+// The bridge lazy-imports the spanstack-enterprise package.
+module examples.enterprise
+
+import spanstack.enterprise
+from spanstack.enterprise import permission_matches, totp, verify_totp
+
+function main() {
+    print(permission_matches("users.*", "users.read"))
+    print(permission_matches("users.read", "users.delete"))
+    let secret = "JBSWY3DPEHPK3PXP"
+    let code = totp(secret)
+    print(len(code))
+    print(verify_totp(secret, code))
+    print(enterprise.current_tenant())
+}

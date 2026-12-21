@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-database"
+version = "0.13.0a0"
+description = "Spanstack database layer (connections, query builder, schema, migrations, seeders)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+postgres = ["psycopg>=3"]
+mysql = ["pymysql>=1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_database"]

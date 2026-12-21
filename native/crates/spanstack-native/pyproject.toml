@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin>=1.7"]
+build-backend = "maturin"
+
+[project]
+name = "spanstack-native"
+version = "0.13.0a0"
+description = "Spanstack native Python extension (Rust/PyO3)"
+requires-python = ">=3.9"
+
+[tool.maturin]
+module-name = "spanstack_native"
+manifest-path = "Cargo.toml"
+features = ["pyo3/extension-module"]

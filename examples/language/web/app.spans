@@ -1,0 +1,43 @@
+// The brief section 3.2 pattern, working: a controller written in
+// the Spanstack language, served by the Spanstack framework (see main.py).
+module app
+
+from spanstack.http import Response
+
+class User {
+    static users = [
+        {"id": 1, "name": "Salahuddin"},
+        {"id": 2, "name": "Zaid"}
+    ]
+
+    static async function all() {
+        return User.users
+    }
+
+    static async function find(id: Int) {
+        for user in User.users {
+            if user.id == id {
+                return user
+            }
+        }
+        return null
+    }
+}
+
+class UserController {
+    async function index() -> Response {
+        users = await User.all()
+        return Response.json({
+            "success": true,
+            "data": users
+        })
+    }
+
+    async function show(id: Int) -> Response {
+        user = await User.find(id)
+        if user == null {
+            return Response.notFound()
+        }
+        return Response.json(user)
+    }
+}

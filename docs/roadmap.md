@@ -1,0 +1,29 @@
+# Roadmap Beyond 0.13.0-alpha
+
+All 12 brief milestones are implemented at alpha quality. Everything
+below is PLANNED — none of it exists yet.
+
+## Before any public launch (gates)
+
+1. Trademark/domain/namespace/social/GitHub-org clearance (§0.8).
+2. Push to GitHub; prove CI on Linux/macOS/Windows, Python 3.11–3.13.
+3. Security audit by a third party; replace unaudited crypto paths.
+4. Decide license (MIT is a placeholder) and governance.
+
+## 1.0 hardening candidates
+
+- Live verification: PostgreSQL/MySQL, AI providers with real keys,
+  OIDC/SAML against real IdPs, Redis queue/cache, LDAP, WebAuthn.
+- Desktop Studio build (Tauri) on macOS/Windows/Linux + signing.
+- npm-build React/Next/Vue/Nuxt templates; compile visual codegen.
+- Production ASGI server integration + load testing vs peers
+  (honest benchmark methodology, no fastest claims).
+- Hosted package registry + marketplace with public-key signing,
+  plugin sandboxing, abuse/moderation process.
+- Language: IR/optimization, native/WASM backends, user generics.
+- Database visual manager, GraphQL/gRPC, SEO toolkit, i18n expansion.
+- LTS policy, deprecation cycle enforcement, upgrade automation.
+
+Versioning follows semver; alpha releases may break APIs. See
+[compatibility.md](compatibility.md) and
+[release-checklist.md](release-checklist.md).

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-frontend"
+version = "0.13.0a0"
+description = "Spanstack frontend integration (adapters, static serving, dev proxy, styling)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["spanstack-core", "spanstack-http", "spanstack-routing"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_frontend"]
+
+[tool.uv.sources]
+spanstack-core = { workspace = true }
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }

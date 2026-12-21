@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-auth"
+version = "0.13.0a0"
+description = "Spanstack authentication (JWT, refresh rotation, API tokens, RBAC, sessions)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "spanstack-core",
+    "spanstack-http",
+    "spanstack-routing",
+    "spanstack-database",
+    "spanstack-orm",
+    "spanstack-validation",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_auth"]
+
+[tool.uv.sources]
+spanstack-core = { workspace = true }
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }
+spanstack-database = { workspace = true }
+spanstack-orm = { workspace = true }
+spanstack-validation = { workspace = true }

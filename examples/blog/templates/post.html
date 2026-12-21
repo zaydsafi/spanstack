@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — Spanstack Blog{% endblock %}
+{% block content %}
+<article>
+  <h1>{{ post.title }}</h1>
+  <p>{{ post.body }}</p>
+  <p class="muted">by {{ post.author | default("anonymous") }}</p>
+</article>
+{% if post.comments %}
+<h2>Comments</h2>
+{% for comment in post.comments %}
+<article><p>{{ comment.body }}</p><p class="muted">by {{ comment.author }}</p></article>
+{% endfor %}
+{% endif %}
+<p><a href="/">← All posts</a></p>
+{% endblock %}

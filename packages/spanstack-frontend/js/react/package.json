@@ -1,0 +1,41 @@
+{
+  "name": "@spanstack/react",
+  "version": "0.13.0-alpha",
+  "description": "React bindings for Spanstack: AuthProvider, useAuth, useQuery, useMutation.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "import": "./src/core.js",
+      "default": "./src/core.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "index.d.ts",
+    "core.d.ts",
+    "README.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "spanstack",
+    "frontend",
+    "sdk"
+  ],
+  "peerDependencies": {
+    "react": "^18.0.0",
+    "@spanstack/client": "0.13.0-alpha",
+    "@spanstack/auth": "0.13.0-alpha"
+  }
+}

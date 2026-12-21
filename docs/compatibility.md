@@ -1,0 +1,109 @@
+# Compatibility matrix
+
+Machine-generated from `spanstack_cli.compat.COMPATIBILITY_MATRIX`
+(`render_compatibility_markdown()`); edit the data, not this file.
+Statuses: **TESTED** (tests ran) · **TESTED-MOCK** (mock transport
+only) · **TEMPLATE-ONLY** (generated files asserted, never built) ·
+**SUBSET** (partial implementation) · **STRUCTURAL** (generated,
+never applied/deployed) · **PLANNED** (not implemented). A status
+is never stronger than its evidence column.
+
+## Python
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| CPython 3.13 (Linux) | TESTED | full pytest suite in this repo's venv (3.13) | the only interpreter with recorded test runs |
+| CPython 3.11 / 3.12 | STRUCTURAL | requires-python >=3.11 in every package pyproject.toml | declared floor; no recorded 3.11/3.12 test run, CI unproven |
+| CPython 3.14+ | PLANNED | no evidence | untested; do not claim |
+
+## OS
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| Linux (x86-64 VM) | TESTED | all recorded test/benchmark runs |  |
+| macOS / Windows | PLANNED | no CI run recorded | stdlib-only core should port; unverified |
+
+## Database
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| SQLite (stdlib sqlite3, WAL) | TESTED | docs/database.md; spanstack-database/orm test suites |  |
+| PostgreSQL (psycopg, optional) | SUBSET | docs/database.md: SQL generation tested, live server NOT VERIFIED |  |
+| MySQL/MariaDB (pymysql, optional) | SUBSET | docs/database.md: SQL generation tested, live server NOT VERIFIED |  |
+| SQL Server / Oracle / CockroachDB / MongoDB / Redis | PLANNED | docs/feature-status.md M3 |  |
+
+## Frontend
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| Vanilla (zero-install example) | TESTED | examples/fullstack-vanilla end-to-end |  |
+| React / Next.js / Vue / Nuxt adapters | TEMPLATE-ONLY | feature-status M5: not npm-installed/built in CI | generated trees + SDK logic tested; rendering not tested |
+| Angular/Svelte/Solid/Astro/Remix/... adapters | PLANNED | feature-status M5: registry entries only |  |
+| JS SDKs @spanstack/client, @spanstack/auth, @spanstack/ai | TESTED | node --test with mock fetch/websocket (M5/M6) | npm scope unverified, unpublished |
+| Tailwind v3 / Bootstrap 5 styling manager | TESTED | feature-status M5 (file-level; CSS not compiled in CI) |  |
+
+## AI provider
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| local (offline stand-in) | TESTED | feature-status M6 | explicitly not a real model |
+| OpenAI / Anthropic / Gemini / Mistral / Groq / Cohere / Ollama / LM Studio / llama.cpp / Hugging Face / OpenAI-compatible | TESTED-MOCK | feature-status M6: mock transport; live APIs NOT VERIFIED |  |
+
+## Studio
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| Web UI served by framework (HTTP API + JS) | TESTED | spanstack-studio tests; node-tested helpers | no real-browser test recorded |
+| Desktop shell (Tauri 2 + React) | STRUCTURAL | docs/studio.md: source present, no desktop build in VM |  |
+
+## Studio browser
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| Chrome / Firefox / Safari / Edge | PLANNED | no browser-matrix test recorded | standard HTML/JS only; per-browser status unverified |
+
+## Identity
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| OIDC + OAuth2 presets (Google/Microsoft/GitHub) | TESTED-MOCK | docs/enterprise.md: in-process mock IdP, no live IdP |  |
+| SAML 2.0 SP | SUBSET | docs/enterprise.md: no canonicalization/encryption/metadata |  |
+| LDAP / WebAuthn-passkeys | PLANNED | stubs raising NotImplementedError |  |
+
+## Deployment
+
+| Item | Status | Evidence | Notes |
+| --- | --- | --- | --- |
+| Docker image / docker-compose | STRUCTURAL | spanstack_cli.deploy generators + static lint; docker build NOT-RUN (no Docker in VM) |  |
+| Kubernetes manifests / Helm chart | STRUCTURAL | M11 kubernetes_manifests + M12 generators; not cluster-tested |  |
+| Terraform module | STRUCTURAL | M12 skeleton; no provider configured, not validated |  |
+| Fly.io / Render / Railway / Procfile | STRUCTURAL | M12 generated configs; never deployed to those platforms |  |
+| GitHub Actions / GitLab CI workflows | STRUCTURAL | M12 generated workflows; CI never run (no push authorized) |  |
+| Backup/restore (SQLite + files tar) | TESTED | spanstack_cli.deploy round-trip tests with checksum verification |  |
+
+## Versioning, deprecation, LTS
+
+Semver policy (applies from 1.0.0; alpha rules until then):
+- MAJOR: breaking public API changes. MINOR: backward-compatible
+  features. PATCH: backward-compatible fixes.
+- Alpha (0.x.0-alpha): minor bumps may break APIs; every break must be
+  called out in CHANGELOG.md so `spanstack upgrade check` can surface it.
+  No stability promise is made for alpha releases.
+- Public API = documented names in package `__all__` / docs. Anything
+  underscore-prefixed, or in a module marked internal, may change.
+- Deprecation: a public API is deprecated for at least one MINOR
+  release (with a runtime warning + CHANGELOG note naming the
+  replacement) before removal in the next MAJOR (post-1.0) or next
+  alpha minor (pre-1.0, still with the warning first where feasible).
+- LTS: PLANNED. No LTS line exists yet; the first LTS decision is
+  gated on 1.0.0 + the section 0.8 public-launch checks
+  (trademark/domain/namespace/CI/hosting). Until then only the latest
+  alpha is supported.
+
+
+## Upgrading
+
+Run `spanstack upgrade check --from <old> --to <new>`; it parses
+CHANGELOG.md between the two versions and lists breaking /
+migration notes (keyword heuristic over the changelog text,
+so read the full entries it points at).

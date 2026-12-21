@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img">
+<title>Revenue by month</title>
+<rect width="800" height="480" fill="#101426"/>
+<line x1="64.0" y1="382.1" x2="776.0" y2="382.1" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="386.1" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">50000</text>
+<line x1="64.0" y1="244.9" x2="776.0" y2="244.9" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="248.9" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">60000</text>
+<line x1="64.0" y1="107.7" x2="776.0" y2="107.7" stroke="#2A3050" stroke-width="1"/>
+<text x="56.0" y="111.7" font-size="11" fill="#9CA3AF" text-anchor="end" font-family="Inter, Arial, sans-serif">70000</text>
+<line x1="64.0" y1="56.0" x2="64.0" y2="424.0" stroke="#9CA3AF"/>
+<line x1="64.0" y1="424.0" x2="776.0" y2="424.0" stroke="#9CA3AF"/>
+<polyline points="123.3,224.5 242.0,370.4 360.7,72.7 479.3,380.6 598.0,257.8 716.7,407.3" fill="none" stroke="#6366F1" stroke-width="2.5"/>
+<circle cx="123.3" cy="224.5" r="3.5" fill="#6366F1"><title>2026-01: revenue_sum = 61486</title></circle>
+<circle cx="242.0" cy="370.4" r="3.5" fill="#6366F1"><title>2026-02: revenue_sum = 50855</title></circle>
+<circle cx="360.7" cy="72.7" r="3.5" fill="#6366F1"><title>2026-03: revenue_sum = 72550</title></circle>
+<circle cx="479.3" cy="380.6" r="3.5" fill="#6366F1"><title>2026-04: revenue_sum = 50112</title></circle>
+<circle cx="598.0" cy="257.8" r="3.5" fill="#6366F1"><title>2026-05: revenue_sum = 59064</title></circle>
+<circle cx="716.7" cy="407.3" r="3.5" fill="#6366F1"><title>2026-06: revenue_sum = 48167</title></circle>
+<text x="123.3" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">2026-01</text>
+<text x="242.0" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">2026-02</text>
+<text x="360.7" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">2026-03</text>
+<text x="479.3" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">2026-04</text>
+<text x="598.0" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">2026-05</text>
+<text x="716.7" y="442.0" font-size="11" fill="#9CA3AF" text-anchor="middle" font-family="Inter, Arial, sans-serif">2026-06</text>
+<text x="400.0" y="28.0" font-size="16" fill="#E5E7EB" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="bold">Revenue by month</text>
+</svg>

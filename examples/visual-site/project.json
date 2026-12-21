@@ -1,0 +1,1105 @@
+{
+  "schemaVersion": 1,
+  "id": "visual-site",
+  "name": "Spanstack Visual Site",
+  "theme": {
+    "name": "spanstack-dark",
+    "tokens": {
+      "colors": {
+        "primary": "#6366F1",
+        "secondary": "#8B5CF6",
+        "accent": "#06B6D4",
+        "background": "#101426",
+        "surface": "#171C33",
+        "text": "#F8FAFC",
+        "muted": "#64748B",
+        "border": "#262D4D",
+        "success": "#22C55E",
+        "warning": "#F59E0B",
+        "danger": "#EF4444"
+      },
+      "typography": {
+        "heading": "'Space Grotesk', system-ui, sans-serif",
+        "body": "'Inter', system-ui, sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace, monospace"
+      },
+      "spacing": {
+        "xs": "0.25rem",
+        "sm": "0.5rem",
+        "md": "1rem",
+        "lg": "1.5rem",
+        "xl": "2.5rem"
+      },
+      "radius": {
+        "sm": "0.375rem",
+        "md": "0.75rem",
+        "lg": "1rem",
+        "full": "999px"
+      },
+      "shadows": {
+        "sm": "0 1px 2px rgba(16, 20, 38, 0.12)",
+        "md": "0 8px 24px rgba(16, 20, 38, 0.18)",
+        "lg": "0 20px 48px rgba(16, 20, 38, 0.28)"
+      }
+    },
+    "dark": {
+      "colors": {
+        "background": "#0B0F1F",
+        "surface": "#12172B",
+        "text": "#F8FAFC",
+        "muted": "#94A3B8",
+        "border": "#1E2542"
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home",
+      "route": "/",
+      "root": {
+        "id": "n-001",
+        "type": "section",
+        "props": {},
+        "styles": {
+          "padding": "0"
+        },
+        "responsive": {
+          "tablet": {},
+          "mobile": {}
+        },
+        "children": [
+          {
+            "id": "n-002",
+            "type": "navbar",
+            "props": {
+              "brand": "Spanstack",
+              "links": [
+                {
+                  "label": "Home",
+                  "href": "/"
+                },
+                {
+                  "label": "Login",
+                  "href": "/login"
+                },
+                {
+                  "label": "Dashboard",
+                  "href": "/dashboard"
+                }
+              ]
+            },
+            "styles": {},
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [],
+            "bindings": {},
+            "events": {}
+          },
+          {
+            "id": "n-003",
+            "type": "section",
+            "props": {},
+            "styles": {
+              "padding": "5rem 1.5rem",
+              "background": "var(--color-background)",
+              "color": "var(--color-text)",
+              "text-align": "center"
+            },
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-004",
+                "type": "container",
+                "props": {
+                  "maxWidth": "72rem"
+                },
+                "styles": {
+                  "margin": "0 auto",
+                  "padding": "0 1rem"
+                },
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [
+                  {
+                    "id": "n-005",
+                    "type": "badge",
+                    "props": {
+                      "text": "Spanstack Framework"
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-006",
+                    "type": "heading",
+                    "props": {
+                      "text": "Build Anything. Connect Everything.",
+                      "level": 1
+                    },
+                    "styles": {
+                      "font-size": "3rem",
+                      "font-family": "var(--font-heading)"
+                    },
+                    "responsive": {
+                      "tablet": {
+                        "font-size": "2.25rem"
+                      },
+                      "mobile": {
+                        "font-size": "1.75rem",
+                        "line-height": "1.2"
+                      }
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-007",
+                    "type": "text",
+                    "props": {
+                      "text": "Design pages visually and generate real code for HTML, React, Vue and more."
+                    },
+                    "styles": {
+                      "color": "var(--color-muted)",
+                      "font-size": "1.125rem"
+                    },
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-008",
+                    "type": "flex",
+                    "props": {
+                      "direction": "row",
+                      "gap": "0.75rem",
+                      "align": "stretch",
+                      "justify": "flex-start"
+                    },
+                    "styles": {
+                      "display": "flex"
+                    },
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [
+                      {
+                        "id": "n-009",
+                        "type": "button",
+                        "props": {
+                          "text": "Get started",
+                          "href": "#features",
+                          "variant": "primary"
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [],
+                        "bindings": {},
+                        "events": {}
+                      },
+                      {
+                        "id": "n-010",
+                        "type": "button",
+                        "props": {
+                          "text": "View pricing",
+                          "href": "#pricing",
+                          "variant": "ghost"
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [],
+                        "bindings": {},
+                        "events": {}
+                      }
+                    ],
+                    "bindings": {},
+                    "events": {}
+                  }
+                ],
+                "bindings": {},
+                "events": {}
+              }
+            ],
+            "bindings": {},
+            "events": {}
+          },
+          {
+            "id": "n-011",
+            "type": "section",
+            "props": {},
+            "styles": {
+              "padding": "3rem 1.5rem"
+            },
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-012",
+                "type": "container",
+                "props": {
+                  "maxWidth": "72rem"
+                },
+                "styles": {
+                  "margin": "0 auto",
+                  "padding": "0 1rem"
+                },
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [
+                  {
+                    "id": "n-013",
+                    "type": "heading",
+                    "props": {
+                      "text": "Features",
+                      "level": 2
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {
+                        "font-size": "2.25rem"
+                      },
+                      "mobile": {
+                        "font-size": "1.75rem",
+                        "line-height": "1.2"
+                      }
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-014",
+                    "type": "grid",
+                    "props": {
+                      "columns": 3,
+                      "gap": "1rem"
+                    },
+                    "styles": {
+                      "display": "grid"
+                    },
+                    "responsive": {
+                      "tablet": {
+                        "grid-template-columns": "repeat(2, 1fr)"
+                      },
+                      "mobile": {
+                        "grid-template-columns": "1fr"
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "n-015",
+                        "type": "card",
+                        "props": {
+                          "title": "Visual editing",
+                          "text": "Compose pages from a component library with themes and tokens."
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [],
+                        "bindings": {},
+                        "events": {}
+                      },
+                      {
+                        "id": "n-016",
+                        "type": "card",
+                        "props": {
+                          "title": "Real code",
+                          "text": "Generate runnable HTML or framework code you own."
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [],
+                        "bindings": {},
+                        "events": {}
+                      },
+                      {
+                        "id": "n-017",
+                        "type": "card",
+                        "props": {
+                          "title": "Data binding",
+                          "text": "Bind props and lists to your API endpoints."
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [],
+                        "bindings": {},
+                        "events": {}
+                      }
+                    ],
+                    "bindings": {},
+                    "events": {}
+                  }
+                ],
+                "bindings": {},
+                "events": {}
+              }
+            ],
+            "bindings": {},
+            "events": {}
+          },
+          {
+            "id": "n-018",
+            "type": "section",
+            "props": {},
+            "styles": {
+              "padding": "3rem 1.5rem"
+            },
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-019",
+                "type": "container",
+                "props": {
+                  "maxWidth": "72rem"
+                },
+                "styles": {
+                  "margin": "0 auto",
+                  "padding": "0 1rem"
+                },
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [
+                  {
+                    "id": "n-020",
+                    "type": "heading",
+                    "props": {
+                      "text": "Pricing",
+                      "level": 2
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-021",
+                    "type": "grid",
+                    "props": {
+                      "columns": 3,
+                      "gap": "1rem"
+                    },
+                    "styles": {
+                      "display": "grid"
+                    },
+                    "responsive": {
+                      "tablet": {
+                        "grid-template-columns": "repeat(2, 1fr)"
+                      },
+                      "mobile": {
+                        "grid-template-columns": "1fr"
+                      }
+                    },
+                    "children": [
+                      {
+                        "id": "n-022",
+                        "type": "card",
+                        "props": {
+                          "title": "Starter \u2014 $0",
+                          "text": ""
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [
+                          {
+                            "id": "n-023",
+                            "type": "list",
+                            "props": {
+                              "items": [
+                                "1 project",
+                                "HTML export"
+                              ],
+                              "ordered": false
+                            },
+                            "styles": {},
+                            "responsive": {
+                              "tablet": {},
+                              "mobile": {}
+                            },
+                            "children": [],
+                            "bindings": {},
+                            "events": {}
+                          },
+                          {
+                            "id": "n-024",
+                            "type": "button",
+                            "props": {
+                              "text": "Choose Starter",
+                              "href": "#",
+                              "variant": "primary"
+                            },
+                            "styles": {},
+                            "responsive": {
+                              "tablet": {},
+                              "mobile": {}
+                            },
+                            "children": [],
+                            "bindings": {},
+                            "events": {}
+                          }
+                        ],
+                        "bindings": {},
+                        "events": {}
+                      },
+                      {
+                        "id": "n-025",
+                        "type": "card",
+                        "props": {
+                          "title": "Pro \u2014 $12",
+                          "text": ""
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [
+                          {
+                            "id": "n-026",
+                            "type": "list",
+                            "props": {
+                              "items": [
+                                "Unlimited projects",
+                                "All code targets",
+                                "Custom components"
+                              ],
+                              "ordered": false
+                            },
+                            "styles": {},
+                            "responsive": {
+                              "tablet": {},
+                              "mobile": {}
+                            },
+                            "children": [],
+                            "bindings": {},
+                            "events": {}
+                          },
+                          {
+                            "id": "n-027",
+                            "type": "button",
+                            "props": {
+                              "text": "Choose Pro",
+                              "href": "#",
+                              "variant": "primary"
+                            },
+                            "styles": {},
+                            "responsive": {
+                              "tablet": {},
+                              "mobile": {}
+                            },
+                            "children": [],
+                            "bindings": {},
+                            "events": {}
+                          }
+                        ],
+                        "bindings": {},
+                        "events": {}
+                      },
+                      {
+                        "id": "n-028",
+                        "type": "card",
+                        "props": {
+                          "title": "Team \u2014 $39",
+                          "text": ""
+                        },
+                        "styles": {},
+                        "responsive": {
+                          "tablet": {},
+                          "mobile": {}
+                        },
+                        "children": [
+                          {
+                            "id": "n-029",
+                            "type": "list",
+                            "props": {
+                              "items": [
+                                "Shared library",
+                                "Version history",
+                                "Priority support"
+                              ],
+                              "ordered": false
+                            },
+                            "styles": {},
+                            "responsive": {
+                              "tablet": {},
+                              "mobile": {}
+                            },
+                            "children": [],
+                            "bindings": {},
+                            "events": {}
+                          },
+                          {
+                            "id": "n-030",
+                            "type": "button",
+                            "props": {
+                              "text": "Choose Team",
+                              "href": "#",
+                              "variant": "primary"
+                            },
+                            "styles": {},
+                            "responsive": {
+                              "tablet": {},
+                              "mobile": {}
+                            },
+                            "children": [],
+                            "bindings": {},
+                            "events": {}
+                          }
+                        ],
+                        "bindings": {},
+                        "events": {}
+                      }
+                    ],
+                    "bindings": {},
+                    "events": {}
+                  }
+                ],
+                "bindings": {},
+                "events": {}
+              }
+            ],
+            "bindings": {},
+            "events": {}
+          },
+          {
+            "id": "n-031",
+            "type": "custom:cta-banner",
+            "props": {
+              "title": "Build Anything. Connect Everything.",
+              "action": "Start now"
+            },
+            "styles": {},
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-032",
+                "type": "text",
+                "props": {
+                  "text": "Generate real code from a visual design."
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [],
+                "bindings": {},
+                "events": {}
+              }
+            ],
+            "bindings": {},
+            "events": {},
+            "name": "CtaBanner"
+          }
+        ],
+        "bindings": {},
+        "events": {}
+      }
+    },
+    {
+      "id": "login",
+      "name": "Login",
+      "route": "/login",
+      "root": {
+        "id": "n-033",
+        "type": "section",
+        "props": {},
+        "styles": {
+          "padding": "3rem 1.5rem"
+        },
+        "responsive": {
+          "tablet": {},
+          "mobile": {}
+        },
+        "children": [
+          {
+            "id": "n-034",
+            "type": "container",
+            "props": {
+              "maxWidth": "26rem"
+            },
+            "styles": {
+              "margin": "0 auto",
+              "padding": "0 1rem"
+            },
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-035",
+                "type": "form",
+                "props": {
+                  "endpoint": "/api/auth/login",
+                  "method": "POST",
+                  "submitText": "Sign in"
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [
+                  {
+                    "id": "n-036",
+                    "type": "heading",
+                    "props": {
+                      "text": "Sign in",
+                      "level": 2
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-037",
+                    "type": "input",
+                    "props": {
+                      "label": "Email",
+                      "name": "email",
+                      "inputType": "email",
+                      "placeholder": "",
+                      "required": true
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-038",
+                    "type": "input",
+                    "props": {
+                      "label": "Password",
+                      "name": "password",
+                      "inputType": "password",
+                      "placeholder": "",
+                      "required": true
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-039",
+                    "type": "submit",
+                    "props": {
+                      "text": "Sign in"
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  }
+                ],
+                "bindings": {},
+                "events": {
+                  "submit": {
+                    "endpoint": "/api/auth/login",
+                    "method": "POST"
+                  }
+                }
+              }
+            ],
+            "bindings": {},
+            "events": {}
+          }
+        ],
+        "bindings": {},
+        "events": {}
+      }
+    },
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "route": "/dashboard",
+      "root": {
+        "id": "n-040",
+        "type": "flex",
+        "props": {
+          "direction": "row",
+          "gap": "0",
+          "align": "stretch",
+          "justify": "flex-start"
+        },
+        "styles": {
+          "display": "flex"
+        },
+        "responsive": {
+          "tablet": {},
+          "mobile": {}
+        },
+        "children": [
+          {
+            "id": "n-041",
+            "type": "sidebar",
+            "props": {
+              "links": [
+                {
+                  "label": "Dashboard",
+                  "href": "/dashboard"
+                },
+                {
+                  "label": "Home",
+                  "href": "/"
+                }
+              ]
+            },
+            "styles": {},
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [],
+            "bindings": {},
+            "events": {}
+          },
+          {
+            "id": "n-042",
+            "type": "section",
+            "props": {},
+            "styles": {
+              "padding": "3rem 1.5rem",
+              "flex": "1"
+            },
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-043",
+                "type": "heading",
+                "props": {
+                  "text": "Dashboard",
+                  "level": 1
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [],
+                "bindings": {},
+                "events": {}
+              },
+              {
+                "id": "n-044",
+                "type": "grid",
+                "props": {
+                  "columns": 3,
+                  "gap": "1rem"
+                },
+                "styles": {
+                  "display": "grid"
+                },
+                "responsive": {
+                  "tablet": {
+                    "grid-template-columns": "repeat(2, 1fr)"
+                  },
+                  "mobile": {
+                    "grid-template-columns": "1fr"
+                  }
+                },
+                "children": [
+                  {
+                    "id": "n-045",
+                    "type": "stat",
+                    "props": {
+                      "label": "Projects",
+                      "value": "0",
+                      "hint": "from /api/stats"
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {
+                      "value": {
+                        "endpoint": "/api/stats",
+                        "jsonPath": "projects"
+                      }
+                    },
+                    "events": {}
+                  },
+                  {
+                    "id": "n-046",
+                    "type": "stat",
+                    "props": {
+                      "label": "Pages",
+                      "value": "48",
+                      "hint": ""
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  },
+                  {
+                    "id": "n-047",
+                    "type": "stat",
+                    "props": {
+                      "label": "Exports",
+                      "value": "7",
+                      "hint": ""
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  }
+                ],
+                "bindings": {},
+                "events": {}
+              },
+              {
+                "id": "n-048",
+                "type": "heading",
+                "props": {
+                  "text": "Latest posts",
+                  "level": 2
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [],
+                "bindings": {},
+                "events": {}
+              },
+              {
+                "id": "n-049",
+                "type": "list",
+                "props": {
+                  "items": [],
+                  "ordered": false
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [
+                  {
+                    "id": "n-050",
+                    "type": "card",
+                    "props": {
+                      "title": "{{title}}",
+                      "text": "{{excerpt}}"
+                    },
+                    "styles": {},
+                    "responsive": {
+                      "tablet": {},
+                      "mobile": {}
+                    },
+                    "children": [],
+                    "bindings": {},
+                    "events": {}
+                  }
+                ],
+                "bindings": {
+                  "repeat": {
+                    "endpoint": "/api/posts",
+                    "jsonPath": "posts"
+                  }
+                },
+                "events": {}
+              }
+            ],
+            "bindings": {},
+            "events": {}
+          }
+        ],
+        "bindings": {},
+        "events": {}
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "cta-banner",
+      "name": "CtaBanner",
+      "propsSchema": {
+        "title": {
+          "type": "string",
+          "default": "Ready to build?"
+        },
+        "action": {
+          "type": "string",
+          "default": "Start now"
+        }
+      },
+      "slots": [
+        "default"
+      ],
+      "root": {
+        "id": "n-051",
+        "type": "section",
+        "props": {},
+        "styles": {
+          "padding": "3rem 1.5rem",
+          "text-align": "center",
+          "background": "var(--color-surface)"
+        },
+        "responsive": {
+          "tablet": {},
+          "mobile": {}
+        },
+        "children": [
+          {
+            "id": "n-052",
+            "type": "container",
+            "props": {
+              "maxWidth": "72rem"
+            },
+            "styles": {
+              "margin": "0 auto",
+              "padding": "0 1rem"
+            },
+            "responsive": {
+              "tablet": {},
+              "mobile": {}
+            },
+            "children": [
+              {
+                "id": "n-053",
+                "type": "heading",
+                "props": {
+                  "text": "{{title}}",
+                  "level": 2
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [],
+                "bindings": {},
+                "events": {}
+              },
+              {
+                "id": "n-054",
+                "type": "slot",
+                "props": {
+                  "name": "default"
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [],
+                "bindings": {},
+                "events": {}
+              },
+              {
+                "id": "n-055",
+                "type": "button",
+                "props": {
+                  "text": "{{action}}",
+                  "href": "/login",
+                  "variant": "primary"
+                },
+                "styles": {},
+                "responsive": {
+                  "tablet": {},
+                  "mobile": {}
+                },
+                "children": [],
+                "bindings": {},
+                "events": {}
+              }
+            ],
+            "bindings": {},
+            "events": {}
+          }
+        ],
+        "bindings": {},
+        "events": {}
+      }
+    }
+  ],
+  "assets": []
+}

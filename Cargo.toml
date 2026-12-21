@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "native/crates/spanstack-native",
+    "native/crates/spanstack-serialization",
+    "native/crates/spanstack-watcher",
+    "native/crates/spanstack-compression",
+]
+
+[workspace.package]
+version = "0.13.0-alpha"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+lto = true
+codegen-units = 1

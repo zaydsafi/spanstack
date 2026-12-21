@@ -1,0 +1,30 @@
+[package]
+name = "spanstack-studio"
+version = "0.13.0"
+description = "Spanstack Studio — desktop IDE shell. Build Anything. Connect Everything."
+edition = "2021"
+
+# Empty workspace table: this crate is intentionally NOT part of the
+# repository-root Cargo workspace (the root workspace builds the native
+# crates; the desktop app builds standalone on a desktop machine).
+[workspace]
+
+[lib]
+name = "spanstack_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

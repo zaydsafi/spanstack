@@ -1,0 +1,12 @@
+// Plugins from Spanstack (Milestone 12): spanstack.plugins helpers.
+module examples.plugins
+
+import spanstack.plugins
+from spanstack.plugins import satisfies
+
+function main() {
+    print(satisfies("1.2.0", ">=1.0.0,<2.0.0"))
+    print(satisfies("2.0.0", ">=1.0.0,<2.0.0"))
+    print(len(plugins.hooks()) > 0)
+    print(len(plugins.permissions()) > 0)
+}

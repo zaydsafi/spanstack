@@ -1,0 +1,16 @@
+// Async/await + Python interoperability.
+module examples.async_interop
+
+import python:math
+from python:json import dumps
+
+async function fetch_value(n: Int) -> Int {
+    return n * n
+}
+
+async function main() {
+    let results = await gather(fetch_value(2), fetch_value(3), fetch_value(4))
+    print(results)
+    print(math.sqrt(144))
+    print(dumps({"language": "spanstack", "milestone": 4}))
+}

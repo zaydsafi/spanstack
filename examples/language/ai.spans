@@ -1,0 +1,16 @@
+// AI from Spanstack (Milestone 6): spanstack.ai chat/embed.
+// Default provider is "local" — a deterministic offline stand-in, NOT a
+// real model. Set SPANSTACK_AI_PROVIDER (+ that provider's API-key env var)
+// to use a real provider; keys come from the environment only.
+module examples.ai
+
+import spanstack.ai
+from spanstack.ai import chat, embed
+
+function main() {
+    print(ai.chat("hello from spanstack"))
+    print(chat("second hello"))
+    let vector = embed("hello world")
+    print(len(vector))
+    print("local" in ai.providers())
+}

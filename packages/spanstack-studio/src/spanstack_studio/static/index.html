@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanstack Studio</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header id="titlebar">
+  <span class="logo" aria-hidden="true">N</span>
+  <strong>Spanstack Studio</strong>
+  <span class="slogan">Build Anything. Connect Everything.</span>
+  <span id="workspace-name" class="muted"></span>
+  <span class="spacer"></span>
+  <button id="btn-quickopen" title="Quick open (Ctrl+P)">Quick Open</button>
+  <button id="btn-commands" title="Command palette (Ctrl+Shift+P)">Commands</button>
+  <button id="btn-save" title="Save (Ctrl+S)">Save</button>
+</header>
+<div id="workbench">
+  <nav id="activitybar" aria-label="Views">
+    <button data-view="explorer" class="active" title="Explorer">Files</button>
+    <button data-view="search" title="Search">Search</button>
+    <button data-view="git" title="Source control">Git</button>
+    <button data-view="debug" title="Run and debug">Debug</button>
+    <button data-view="visual" title="Visual development">Visual</button>
+    <button data-view="data" title="Data: spreadsheets, analytics, charts, reports">Data</button>
+    <button data-view="marketplace" title="Marketplace: plugins and packages">Market</button>
+    <button data-view="settings" title="Settings">Settings</button>
+  </nav>
+  <aside id="sidebar">
+    <section id="view-explorer" class="view active">
+      <div class="view-head"><span>Explorer</span>
+        <span><button id="btn-new-file" title="New file">+ File</button>
+        <button id="btn-refresh-tree" title="Refresh">↻</button></span></div>
+      <div id="tree" role="tree"></div>
+    </section>
+    <section id="view-search" class="view">
+      <div class="view-head"><span>Search</span></div>
+      <input id="search-q" placeholder="Search in workspace">
+      <input id="search-replacement" placeholder="Replace with">
+      <label><input type="checkbox" id="search-regex"> Regex</label>
+      <label><input type="checkbox" id="search-case"> Case sensitive</label>
+      <label><input type="checkbox" id="search-word"> Whole word</label>
+      <div class="row"><button id="btn-search">Search</button>
+      <button id="btn-replace">Replace all</button>
+      <button id="btn-search-undo">Undo</button></div>
+      <div id="search-results"></div>
+    </section>
+    <section id="view-git" class="view">
+      <div class="view-head"><span>Source Control</span>
+        <button id="btn-git-refresh">↻</button></div>
+      <div id="git-branch" class="muted"></div>
+      <div id="git-status"></div>
+      <input id="git-message" placeholder="Commit message">
+      <button id="btn-git-commit">Commit staged</button>
+      <div class="view-head"><span>Branches</span></div>
+      <div id="git-branches"></div>
+      <div class="view-head"><span>Recent commits</span></div>
+      <div id="git-log"></div>
+    </section>
+    <section id="view-debug" class="view">
+      <div class="view-head"><span>Run and Debug (.spans)</span></div>
+      <p class="muted">Click the editor gutter to toggle breakpoints, then launch the current file.</p>
+      <div class="row wrap">
+        <button id="dbg-launch">▶ Launch</button>
+        <button id="dbg-continue">Continue</button>
+        <button id="dbg-over">Step over</button>
+        <button id="dbg-into">Step into</button>
+        <button id="dbg-out">Step out</button>
+        <button id="dbg-pause">Pause</button>
+        <button id="dbg-stop">Stop</button>
+      </div>
+      <div id="dbg-state" class="muted">Not running</div>
+      <div class="view-head"><span>Call stack</span></div>
+      <div id="dbg-stack"></div>
+      <div class="view-head"><span>Locals</span></div>
+      <div id="dbg-locals"></div>
+      <div class="row"><input id="dbg-expr" placeholder="Evaluate expression">
+      <button id="dbg-eval">Eval</button></div>
+      <pre id="dbg-output"></pre>
+    </section>
+    <section id="view-settings" class="view">
+      <div class="view-head"><span>Settings</span></div>
+      <label>Theme
+        <select id="set-theme"><option value="dark">Dark (Midnight Navy)</option>
+        <option value="light">Light</option></select></label>
+      <label>Editor font size
+        <input id="set-font" type="number" min="10" max="24" value="14"></label>
+      <button id="btn-settings-save">Save settings</button>
+      <p class="muted">Saved to .spanstack/studio.json in the workspace.</p>
+    </section>
+  </aside>
+  <main id="editor-area">
+    <div id="tabs" role="tablist"></div>
+    <div id="editor-wrap">
+      <div id="gutter" aria-hidden="true"></div>
+      <div id="code-stack">
+        <pre id="highlight" aria-hidden="true"><code></code></pre>
+        <textarea id="editor" spellcheck="false" aria-label="Editor"
+          placeholder="Open a file from the explorer (Ctrl+P for quick open)"></textarea>
+      </div>
+    </div>
+    <div id="diff-view" hidden>
+      <div class="view-head"><span id="diff-title">Diff</span>
+      <button id="btn-diff-close">Close diff</button></div>
+      <pre id="diff-body"></pre>
+    </div>
+    <section id="panel">
+      <div id="panel-tabs">
+        <button data-panel="terminal" class="active">Terminal</button>
+        <button data-panel="problems">Problems <span id="problems-count"></span></button>
+        <button data-panel="logs">Logs</button>
+        <button data-panel="tasks">Tasks</button>
+        <span class="spacer"></span>
+        <button id="btn-panel-toggle" title="Toggle panel (Ctrl+`)">▾</button>
+      </div>
+      <div id="panel-terminal" class="panel-body active">
+        <pre id="terminal-out"></pre>
+        <div class="row"><input id="terminal-in" placeholder="Shell command (Enter to run, workspace cwd)">
+        <button id="btn-terminal-ctrlc">Ctrl+C</button>
+        <button id="btn-terminal-restart">Restart</button></div>
+      </div>
+      <div id="panel-problems" class="panel-body"><div id="problems"></div></div>
+      <div id="panel-logs" class="panel-body">
+        <div class="row"><select id="log-level"><option value="">All levels</option>
+        <option>debug</option><option>info</option><option>warning</option><option>error</option></select>
+        <input id="log-q" placeholder="Filter logs"><button id="btn-logs-refresh">Refresh</button></div>
+        <pre id="logs-out"></pre>
+      </div>
+      <div id="panel-tasks" class="panel-body">
+        <div class="row"><button data-task="test">Run tests</button>
+        <button data-task="doctor">Doctor</button>
+        <button data-task="routes">Routes</button></div>
+        <pre id="tasks-out"></pre>
+      </div>
+    </section>
+  </main>
+  <section id="visual-area" hidden aria-label="Visual development">
+    <div id="visual-left">
+      <div id="visual-banner" hidden></div>
+      <div class="view-head"><span>Visual project</span>
+        <span><button id="visual-new-blank" title="New blank project">+ Blank</button>
+        <button id="visual-new-landing" title="New landing page project">+ Landing</button></span></div>
+      <div id="visual-projects"></div>
+      <div class="row">
+        <button id="visual-rename-project">Rename</button>
+        <button id="visual-delete-project">Delete</button>
+        <label class="visual-import">Import JSON
+          <input id="visual-import-file" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="view-head"><span>Pages</span>
+        <button id="visual-add-page" title="Add page">+ Page</button></div>
+      <div id="visual-pages"></div>
+      <div id="visual-left-tabs" role="tablist">
+        <button data-vtab="design" class="active">Design</button>
+        <button data-vtab="theme">Theme</button>
+        <button data-vtab="code">Code</button>
+        <button data-vtab="history">History</button>
+      </div>
+      <div id="visual-tab-design" class="visual-tab active">
+        <div class="view-head"><span>Components</span></div>
+        <div id="visual-palette"></div>
+        <div class="view-head"><span>Layers</span></div>
+        <div id="visual-layers"></div>
+        <div class="view-head"><span>Assets</span>
+          <label class="visual-import">Upload
+            <input id="visual-asset-file" type="file" accept="image/*" hidden></label></div>
+        <div id="visual-assets"></div>
+      </div>
+      <div id="visual-tab-theme" class="visual-tab"><div id="visual-theme"></div></div>
+      <div id="visual-tab-code" class="visual-tab"><div id="visual-code"></div></div>
+      <div id="visual-tab-history" class="visual-tab"><div id="visual-history"></div></div>
+    </div>
+    <div id="visual-center">
+      <div id="visual-toolbar">
+        <button id="visual-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button id="visual-redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+        <span class="visual-sep"></span>
+        <button data-vbp="desktop" class="active" title="Desktop">Desktop</button>
+        <button data-vbp="tablet" title="Tablet 768px">Tablet</button>
+        <button data-vbp="mobile" title="Mobile 390px">Mobile</button>
+        <input id="visual-custom-width" type="number" min="240" max="2560"
+          placeholder="Custom px" title="Custom preview width">
+        <span id="visual-bp-indicator" class="muted"></span>
+        <span class="spacer"></span>
+        <label class="visual-zoom">Zoom
+          <input id="visual-zoom" type="range" min="40" max="150" value="100">
+          <span id="visual-zoom-label">100%</span></label>
+        <button id="visual-preview" title="Toggle preview mode">▶ Preview</button>
+        <span id="visual-save-state" class="muted"></span>
+      </div>
+      <div id="visual-breadcrumb" class="muted"></div>
+      <div id="visual-canvas-wrap">
+        <div id="visual-empty" class="muted">Open or create a visual project to start designing.</div>
+        <div id="visual-canvas-scale" hidden>
+          <iframe id="visual-canvas" title="Visual canvas"
+            sandbox="allow-scripts"></iframe>
+        </div>
+      </div>
+    </div>
+    <div id="visual-right">
+      <div id="visual-right-tabs" role="tablist">
+        <button data-vrtab="props" class="active">Properties</button>
+        <button data-vrtab="style">Style</button>
+        <button data-vrtab="bindings">Bindings</button>
+      </div>
+      <div id="visual-inspector"></div>
+    </div>
+  </section>
+  <section id="data-area" hidden aria-label="Data ecosystem">
+    <div id="data-left">
+      <div id="data-banner" hidden></div>
+      <div class="view-head"><span>Workbooks</span>
+        <button id="data-refresh" title="Refresh workbook list">↻</button></div>
+      <select id="data-workbook-picker" aria-label="Workbook"></select>
+      <div class="row">
+        <label class="visual-import">Import file
+          <input id="data-import-file" type="file"
+            accept=".csv,.tsv,.json,.xlsx,.ods" hidden></label>
+        <button id="data-delete-workbook">Delete</button>
+      </div>
+      <div class="row"><input id="data-new-name" placeholder="New workbook name">
+        <button id="data-new-workbook">+ New</button></div>
+      <p class="muted">Import csv / tsv / json / xlsx / ods (10 MiB max).
+        Workbooks are stored in .spanstack/data/ in this workspace.</p>
+      <div class="view-head"><span>Export workbook</span></div>
+      <div class="row wrap">
+        <button data-data-export="xlsx">XLSX</button>
+        <button data-data-export="csv">CSV</button>
+        <button data-data-export="json">JSON</button>
+        <button data-data-export="ods">ODS</button>
+      </div>
+      <div class="view-head"><span>Sort / filter sheet</span></div>
+      <label>Sort column <select id="data-sort-column"></select></label>
+      <label><input type="checkbox" id="data-sort-desc"> Descending</label>
+      <label>Filter column <select id="data-filter-column"></select></label>
+      <div class="row">
+        <select id="data-filter-op" aria-label="Filter operator">
+          <option value="=">=</option><option value="!=">!=</option>
+          <option value=">">&gt;</option><option value=">=">&gt;=</option>
+          <option value="<">&lt;</option><option value="<=">&lt;=</option>
+          <option value="contains">contains</option>
+        </select>
+        <input id="data-filter-value" placeholder="Filter value">
+      </div>
+      <button id="data-apply-table">Apply sort / filter</button>
+      <div id="data-table-result"></div>
+    </div>
+    <div id="data-center">
+      <div id="data-formula-bar">
+        <span id="data-selected-ref" class="muted">—</span>
+        <input id="data-formula-input" placeholder="Value or =FORMULA (Enter to commit)"
+          aria-label="Formula bar">
+        <button id="data-formula-commit">Set</button>
+      </div>
+      <div id="data-grid-wrap">
+        <div id="data-empty" class="muted">Import a file or create a workbook to start.</div>
+        <table id="data-grid" hidden></table>
+      </div>
+      <div id="data-validation"></div>
+      <div id="data-sheet-bar">
+        <div id="data-sheet-tabs" role="tablist"></div>
+        <input id="data-new-sheet" placeholder="New sheet name">
+        <button id="data-add-sheet">+ Sheet</button>
+        <button id="data-delete-sheet">Delete sheet</button>
+        <span class="spacer"></span>
+        <button id="data-insert-row">+ Row</button>
+        <button id="data-delete-row">− Row</button>
+        <button id="data-insert-col">+ Col</button>
+        <button id="data-delete-col">− Col</button>
+      </div>
+    </div>
+    <div id="data-right">
+      <div class="view-head"><span>Analytics</span></div>
+      <label>Operation
+        <select id="data-analytics-op">
+          <option value="describe">Describe</option>
+          <option value="groupby">Group by</option>
+          <option value="pivot">Pivot</option>
+          <option value="query">Query DSL</option>
+        </select></label>
+      <div data-analytics-fields="groupby">
+        <label>Keys (comma separated) <input id="data-groupby-keys" placeholder="region"></label>
+        <label>Aggregations (column:func) <input id="data-groupby-aggs" placeholder="revenue:sum"></label>
+      </div>
+      <div data-analytics-fields="pivot">
+        <label>Index <input id="data-pivot-index" placeholder="region"></label>
+        <label>Columns <input id="data-pivot-columns" placeholder="product"></label>
+        <label>Values <input id="data-pivot-values" placeholder="revenue"></label>
+        <label>Aggregation
+          <select id="data-pivot-agg"><option>sum</option><option>avg</option>
+          <option>count</option><option>min</option><option>max</option></select></label>
+      </div>
+      <div data-analytics-fields="query">
+        <label>Query <input id="data-query-dsl" placeholder="revenue > 100"></label>
+      </div>
+      <button id="data-run-analytics">Run analytics</button>
+      <div id="data-analytics-result"></div>
+      <div class="view-head"><span>Chart builder</span></div>
+      <label>Type
+        <select id="data-chart-type">
+          <option>bar</option><option>line</option><option>area</option>
+          <option>hbar</option><option>grouped_bar</option><option>stacked_bar</option>
+          <option>pie</option><option>donut</option><option>scatter</option>
+          <option>bubble</option><option>histogram</option><option>heatmap</option>
+          <option>radar</option><option>candlestick</option><option>treemap</option>
+        </select></label>
+      <label>X / category <select id="data-chart-x"></select></label>
+      <label>Y / value <select id="data-chart-y"></select></label>
+      <label>Title <input id="data-chart-title" placeholder="Chart title"></label>
+      <label>Theme
+        <select id="data-chart-theme">
+          <option value="">Default</option>
+          <option value="spanstack-dark">Spanstack dark</option>
+          <option value="spanstack-light">Spanstack light</option>
+        </select></label>
+      <button id="data-run-chart">Render chart</button>
+      <div id="data-chart-preview"></div>
+      <div class="view-head"><span>Report builder</span></div>
+      <label>Title <input id="data-report-title" placeholder="Report title"></label>
+      <label><input type="checkbox" id="data-report-table" checked> Include table</label>
+      <label><input type="checkbox" id="data-report-chart"> Include chart</label>
+      <label><input type="checkbox" id="data-report-kpis" checked> Include KPIs</label>
+      <div class="row wrap">
+        <button id="data-report-preview-btn">Preview</button>
+        <button data-data-report="pdf">PDF</button>
+        <button data-data-report="xlsx">XLSX</button>
+        <button data-data-report="csv">CSV bundle</button>
+        <button data-data-report="html">HTML</button>
+      </div>
+      <iframe id="data-report-preview" title="Report preview" sandbox="" hidden></iframe>
+    </div>
+  </section>
+  <section id="marketplace-area" hidden aria-label="Marketplace">
+    <div id="market-left">
+      <div id="market-banner" hidden></div>
+      <div class="view-head"><span>Marketplace</span>
+        <button id="market-refresh" title="Refresh marketplace">↻</button></div>
+      <p id="market-registry" class="muted"></p>
+      <div class="row"><input id="market-q" placeholder="Search packages">
+        <button id="market-search">Search</button></div>
+      <label>Category <select id="market-category">
+        <option value="">All categories</option></select></label>
+      <label>Sort <select id="market-sort">
+        <option value="downloads">Most downloaded</option>
+        <option value="rating">Highest rated</option>
+        <option value="recent">Recently published</option>
+        <option value="name">Name</option></select></label>
+      <label><input type="checkbox" id="market-enable"> Enable after install</label>
+      <div class="view-head"><span>Trending</span></div>
+      <div id="market-trending"></div>
+      <div class="view-head"><span>Installed</span></div>
+      <div id="market-installed"></div>
+      <div class="view-head"><span>Updates</span></div>
+      <div id="market-updates"></div>
+    </div>
+    <div id="market-center">
+      <div id="market-packages"></div>
+    </div>
+    <div id="market-right">
+      <div id="market-detail"><p class="muted">Select a package to see details.</p></div>
+    </div>
+  </section>
+</div>
+<footer id="statusbar">
+  <span id="status-branch">⎇ -</span>
+  <span id="status-file">No file</span>
+  <span class="spacer"></span>
+  <span id="status-diag">✓ 0 problems</span>
+  <span id="status-lang">text</span>
+  <span id="status-cursor">Ln 1, Col 1</span>
+  <span id="status-conn">connecting…</span>
+</footer>
+<div id="palette" hidden>
+  <input id="palette-input" placeholder="Type to filter…">
+  <div id="palette-list"></div>
+</div>
+<div id="completion" hidden></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

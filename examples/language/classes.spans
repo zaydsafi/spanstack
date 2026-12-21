@@ -1,0 +1,47 @@
+// Classes, interfaces, structs, enums, traits, decorators.
+module examples.classes
+
+interface Greeter {
+    function greet() -> String
+}
+
+trait Loud {
+    function shout() -> String {
+        return this.greet().upper() + "!"
+    }
+}
+
+class Person extends Loud implements Greeter {
+    name: String
+    private secret: String = "hidden"
+
+    function init(name: String) {
+        this.name = name
+    }
+
+    function greet() -> String {
+        return "Hello, I am {this.name}"
+    }
+}
+
+struct Point {
+    x: Int
+    y: Int
+}
+
+enum Color {
+    Red
+    Green
+    Blue = 10
+}
+
+function main() {
+    let person = Person("Salahuddin")
+    print(person.greet())
+    print(person.shout())
+    let point = Point(3, 4)
+    print(point)
+    print(point == Point(3, 4))
+    print(Color.Blue)
+    print(Color.Blue.value)
+}

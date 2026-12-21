@@ -1,0 +1,73 @@
+/* Spanstack brand: Midnight Navy #101426, Indigo #6366F1, Violet #8B5CF6,
+   Cyan #06B6D4, Cloud White #F8FAFC, Slate #64748B.
+   Space Grotesk (headings) / Inter (body) / JetBrains Mono (code) with
+   system fallbacks — no webfont download, zero-install example. */
+:root {
+  --navy: #101426;
+  --surface: #171c33;
+  --indigo: #6366f1;
+  --violet: #8b5cf6;
+  --cyan: #06b6d4;
+  --cloud: #f8fafc;
+  --slate: #94a3b8;
+  --border: #262d4d;
+  --danger: #f87171;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--navy);
+  color: var(--cloud);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.topbar {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+}
+.logo { width: 52px; height: 52px; flex: none; }
+h1, h2 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; margin: 0; }
+h1 { letter-spacing: 0.08em; }
+.tagline { margin: 0.15rem 0 0; color: var(--slate); font-size: 0.9rem; }
+.session { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; color: var(--slate); }
+main {
+  max-width: 760px; margin: 1.5rem auto; padding: 0 1rem;
+  display: grid; gap: 1rem;
+}
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.25rem;
+}
+.card h2 { margin-bottom: 1rem; font-size: 1.1rem; }
+form { display: grid; gap: 0.75rem; }
+label { display: grid; gap: 0.3rem; font-size: 0.9rem; color: var(--slate); }
+input, textarea {
+  background: var(--navy); color: var(--cloud);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.6rem 0.75rem; font: inherit; width: 100%;
+}
+input:focus, textarea:focus { outline: 2px solid var(--indigo); border-color: transparent; }
+button {
+  font: inherit; cursor: pointer; border-radius: 8px;
+  border: 1px solid var(--border); background: transparent; color: var(--cloud);
+  padding: 0.55rem 1rem;
+}
+button.primary {
+  background: linear-gradient(90deg, var(--indigo), var(--violet));
+  border: none; font-weight: 600;
+}
+button.primary:hover { filter: brightness(1.12); }
+button.link { border: none; color: var(--cyan); padding: 0; }
+button.danger { color: var(--danger); }
+.muted { color: var(--slate); }
+.field-error { color: var(--danger); font-size: 0.82rem; min-height: 0; }
+.form-error { color: var(--danger); margin: 0; min-height: 1em; }
+.notes, .log { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.notes li {
+  display: flex; gap: 0.75rem; align-items: flex-start;
+  border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem;
+}
+.notes .note-body { color: var(--slate); margin: 0.2rem 0 0; white-space: pre-wrap; }
+.notes .spacer { flex: 1; }
+.row { display: flex; gap: 0.6rem; }
+.row input { flex: 1; }
+.log { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.85rem; color: var(--cyan); }

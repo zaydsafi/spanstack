@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-lsp"
+version = "0.13.0a0"
+description = "Spanstack language server (LSP over stdio for .spans and Python)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Dependency direction: spanstack-lsp -> spanstack-studio (editor services).
+# spanstack-studio never imports spanstack-lsp, so there is no cycle.
+dependencies = ["spanstack-language", "spanstack-studio"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_lsp"]
+
+[tool.uv.sources]
+spanstack-language = { workspace = true }
+spanstack-studio = { workspace = true }

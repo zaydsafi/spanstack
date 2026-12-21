@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-plugins"
+version = "0.13.0a0"
+description = "Spanstack plugin system: manifest, discovery, lifecycle, hooks, permissions"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Stdlib-only by design; standalone (no cross-package dependencies).
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_plugins"]

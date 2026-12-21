@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spanstack-cli"
+version = "0.13.0a0"
+description = "Spanstack command-line interface"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["spanstack-core", "spanstack-runtime", "spanstack-database", "spanstack-orm", "spanstack-language", "spanstack-auth", "spanstack-frontend", "spanstack-ai", "spanstack-studio", "spanstack-lsp", "spanstack-visual", "spanstack-data", "spanstack-queues", "spanstack-cache"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_cli"]
+
+[project.scripts]
+spanstack = "spanstack_cli.main:main"
+
+[tool.uv.sources]
+spanstack-http = { workspace = true }
+spanstack-routing = { workspace = true }
+spanstack-core = { workspace = true }
+spanstack-runtime = { workspace = true }
+spanstack-database = { workspace = true }
+spanstack-orm = { workspace = true }
+spanstack-language = { workspace = true }
+spanstack-auth = { workspace = true }
+spanstack-frontend = { workspace = true }
+spanstack-ai = { workspace = true }
+spanstack-studio = { workspace = true }
+spanstack-lsp = { workspace = true }
+spanstack-visual = { workspace = true }
+spanstack-data = { workspace = true }
+spanstack-queues = { workspace = true }
+spanstack-cache = { workspace = true }
