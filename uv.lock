@@ -638,9 +638,18 @@ wheels = [
 
 [[package]]
 name = "spanstack"
-version = "0.24.0a0"
-source = { virtual = "." }
+version = "0.25.0a0"
+source = { editable = "." }
 dependencies = [
+    { name = "spanstack-cli" },
+    { name = "spanstack-core" },
+    { name = "spanstack-http" },
+    { name = "spanstack-mvc" },
+    { name = "spanstack-routing" },
+]
+
+[package.optional-dependencies]
+full = [
     { name = "spanstack-admin" },
     { name = "spanstack-ai" },
     { name = "spanstack-analytics" },
@@ -652,9 +661,7 @@ dependencies = [
     { name = "spanstack-calendar" },
     { name = "spanstack-careers" },
     { name = "spanstack-chat" },
-    { name = "spanstack-cli" },
     { name = "spanstack-commerce" },
-    { name = "spanstack-core" },
     { name = "spanstack-crm" },
     { name = "spanstack-data" },
     { name = "spanstack-database" },
@@ -671,7 +678,6 @@ dependencies = [
     { name = "spanstack-graphql" },
     { name = "spanstack-helpdesk" },
     { name = "spanstack-hr" },
-    { name = "spanstack-http" },
     { name = "spanstack-i18n" },
     { name = "spanstack-image" },
     { name = "spanstack-importexport" },
@@ -688,7 +694,6 @@ dependencies = [
     { name = "spanstack-memberships" },
     { name = "spanstack-ml" },
     { name = "spanstack-money" },
-    { name = "spanstack-mvc" },
     { name = "spanstack-notifications" },
     { name = "spanstack-oauth" },
     { name = "spanstack-orm" },
@@ -704,7 +709,6 @@ dependencies = [
     { name = "spanstack-registry" },
     { name = "spanstack-reviews" },
     { name = "spanstack-revisions" },
-    { name = "spanstack-routing" },
     { name = "spanstack-rules" },
     { name = "spanstack-runtime" },
     { name = "spanstack-search" },
@@ -733,93 +737,95 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "spanstack", extra = ["full"] },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "spanstack-admin", editable = "packages/spanstack-admin" },
-    { name = "spanstack-ai", editable = "packages/spanstack-ai" },
-    { name = "spanstack-analytics", editable = "packages/spanstack-analytics" },
-    { name = "spanstack-api", editable = "packages/spanstack-api" },
-    { name = "spanstack-auth", editable = "packages/spanstack-auth" },
-    { name = "spanstack-backup", editable = "packages/spanstack-backup" },
-    { name = "spanstack-booking", editable = "packages/spanstack-booking" },
-    { name = "spanstack-cache", editable = "packages/spanstack-cache" },
-    { name = "spanstack-calendar", editable = "packages/spanstack-calendar" },
-    { name = "spanstack-careers", editable = "packages/spanstack-careers" },
-    { name = "spanstack-chat", editable = "packages/spanstack-chat" },
+    { name = "spanstack-admin", marker = "extra == 'full'", editable = "packages/spanstack-admin" },
+    { name = "spanstack-ai", marker = "extra == 'full'", editable = "packages/spanstack-ai" },
+    { name = "spanstack-analytics", marker = "extra == 'full'", editable = "packages/spanstack-analytics" },
+    { name = "spanstack-api", marker = "extra == 'full'", editable = "packages/spanstack-api" },
+    { name = "spanstack-auth", marker = "extra == 'full'", editable = "packages/spanstack-auth" },
+    { name = "spanstack-backup", marker = "extra == 'full'", editable = "packages/spanstack-backup" },
+    { name = "spanstack-booking", marker = "extra == 'full'", editable = "packages/spanstack-booking" },
+    { name = "spanstack-cache", marker = "extra == 'full'", editable = "packages/spanstack-cache" },
+    { name = "spanstack-calendar", marker = "extra == 'full'", editable = "packages/spanstack-calendar" },
+    { name = "spanstack-careers", marker = "extra == 'full'", editable = "packages/spanstack-careers" },
+    { name = "spanstack-chat", marker = "extra == 'full'", editable = "packages/spanstack-chat" },
     { name = "spanstack-cli", editable = "packages/spanstack-cli" },
-    { name = "spanstack-commerce", editable = "packages/spanstack-commerce" },
+    { name = "spanstack-commerce", marker = "extra == 'full'", editable = "packages/spanstack-commerce" },
     { name = "spanstack-core", editable = "packages/spanstack-core" },
-    { name = "spanstack-crm", editable = "packages/spanstack-crm" },
-    { name = "spanstack-data", editable = "packages/spanstack-data" },
-    { name = "spanstack-database", editable = "packages/spanstack-database" },
-    { name = "spanstack-donations", editable = "packages/spanstack-donations" },
-    { name = "spanstack-enterprise", editable = "packages/spanstack-enterprise" },
-    { name = "spanstack-errors", editable = "packages/spanstack-errors" },
-    { name = "spanstack-etl", editable = "packages/spanstack-etl" },
-    { name = "spanstack-events", editable = "packages/spanstack-events" },
-    { name = "spanstack-experiments", editable = "packages/spanstack-experiments" },
-    { name = "spanstack-forms", editable = "packages/spanstack-forms" },
-    { name = "spanstack-forum", editable = "packages/spanstack-forum" },
-    { name = "spanstack-frontend", editable = "packages/spanstack-frontend" },
-    { name = "spanstack-geo", editable = "packages/spanstack-geo" },
-    { name = "spanstack-graphql", editable = "packages/spanstack-graphql" },
-    { name = "spanstack-helpdesk", editable = "packages/spanstack-helpdesk" },
-    { name = "spanstack-hr", editable = "packages/spanstack-hr" },
+    { name = "spanstack-crm", marker = "extra == 'full'", editable = "packages/spanstack-crm" },
+    { name = "spanstack-data", marker = "extra == 'full'", editable = "packages/spanstack-data" },
+    { name = "spanstack-database", marker = "extra == 'full'", editable = "packages/spanstack-database" },
+    { name = "spanstack-donations", marker = "extra == 'full'", editable = "packages/spanstack-donations" },
+    { name = "spanstack-enterprise", marker = "extra == 'full'", editable = "packages/spanstack-enterprise" },
+    { name = "spanstack-errors", marker = "extra == 'full'", editable = "packages/spanstack-errors" },
+    { name = "spanstack-etl", marker = "extra == 'full'", editable = "packages/spanstack-etl" },
+    { name = "spanstack-events", marker = "extra == 'full'", editable = "packages/spanstack-events" },
+    { name = "spanstack-experiments", marker = "extra == 'full'", editable = "packages/spanstack-experiments" },
+    { name = "spanstack-forms", marker = "extra == 'full'", editable = "packages/spanstack-forms" },
+    { name = "spanstack-forum", marker = "extra == 'full'", editable = "packages/spanstack-forum" },
+    { name = "spanstack-frontend", marker = "extra == 'full'", editable = "packages/spanstack-frontend" },
+    { name = "spanstack-geo", marker = "extra == 'full'", editable = "packages/spanstack-geo" },
+    { name = "spanstack-graphql", marker = "extra == 'full'", editable = "packages/spanstack-graphql" },
+    { name = "spanstack-helpdesk", marker = "extra == 'full'", editable = "packages/spanstack-helpdesk" },
+    { name = "spanstack-hr", marker = "extra == 'full'", editable = "packages/spanstack-hr" },
     { name = "spanstack-http", editable = "packages/spanstack-http" },
-    { name = "spanstack-i18n", editable = "packages/spanstack-i18n" },
-    { name = "spanstack-image", editable = "packages/spanstack-image" },
-    { name = "spanstack-importexport", editable = "packages/spanstack-importexport" },
-    { name = "spanstack-inventory", editable = "packages/spanstack-inventory" },
-    { name = "spanstack-invoicing", editable = "packages/spanstack-invoicing" },
-    { name = "spanstack-kanban", editable = "packages/spanstack-kanban" },
-    { name = "spanstack-language", editable = "packages/spanstack-language" },
-    { name = "spanstack-listings", editable = "packages/spanstack-listings" },
-    { name = "spanstack-lms", editable = "packages/spanstack-lms" },
-    { name = "spanstack-loyalty", editable = "packages/spanstack-loyalty" },
-    { name = "spanstack-lsp", editable = "packages/spanstack-lsp" },
-    { name = "spanstack-mail", editable = "packages/spanstack-mail" },
-    { name = "spanstack-media", editable = "packages/spanstack-media" },
-    { name = "spanstack-memberships", editable = "packages/spanstack-memberships" },
-    { name = "spanstack-ml", editable = "packages/spanstack-ml" },
-    { name = "spanstack-money", editable = "packages/spanstack-money" },
+    { name = "spanstack-i18n", marker = "extra == 'full'", editable = "packages/spanstack-i18n" },
+    { name = "spanstack-image", marker = "extra == 'full'", editable = "packages/spanstack-image" },
+    { name = "spanstack-importexport", marker = "extra == 'full'", editable = "packages/spanstack-importexport" },
+    { name = "spanstack-inventory", marker = "extra == 'full'", editable = "packages/spanstack-inventory" },
+    { name = "spanstack-invoicing", marker = "extra == 'full'", editable = "packages/spanstack-invoicing" },
+    { name = "spanstack-kanban", marker = "extra == 'full'", editable = "packages/spanstack-kanban" },
+    { name = "spanstack-language", marker = "extra == 'full'", editable = "packages/spanstack-language" },
+    { name = "spanstack-listings", marker = "extra == 'full'", editable = "packages/spanstack-listings" },
+    { name = "spanstack-lms", marker = "extra == 'full'", editable = "packages/spanstack-lms" },
+    { name = "spanstack-loyalty", marker = "extra == 'full'", editable = "packages/spanstack-loyalty" },
+    { name = "spanstack-lsp", marker = "extra == 'full'", editable = "packages/spanstack-lsp" },
+    { name = "spanstack-mail", marker = "extra == 'full'", editable = "packages/spanstack-mail" },
+    { name = "spanstack-media", marker = "extra == 'full'", editable = "packages/spanstack-media" },
+    { name = "spanstack-memberships", marker = "extra == 'full'", editable = "packages/spanstack-memberships" },
+    { name = "spanstack-ml", marker = "extra == 'full'", editable = "packages/spanstack-ml" },
+    { name = "spanstack-money", marker = "extra == 'full'", editable = "packages/spanstack-money" },
     { name = "spanstack-mvc", editable = "packages/spanstack-mvc" },
-    { name = "spanstack-notifications", editable = "packages/spanstack-notifications" },
-    { name = "spanstack-oauth", editable = "packages/spanstack-oauth" },
-    { name = "spanstack-orm", editable = "packages/spanstack-orm" },
-    { name = "spanstack-passkeys", editable = "packages/spanstack-passkeys" },
-    { name = "spanstack-payments", editable = "packages/spanstack-payments" },
-    { name = "spanstack-plugins", editable = "packages/spanstack-plugins" },
-    { name = "spanstack-pos", editable = "packages/spanstack-pos" },
-    { name = "spanstack-privacy", editable = "packages/spanstack-privacy" },
-    { name = "spanstack-pwa", editable = "packages/spanstack-pwa" },
-    { name = "spanstack-qr", editable = "packages/spanstack-qr" },
-    { name = "spanstack-queues", editable = "packages/spanstack-queues" },
-    { name = "spanstack-realtime", editable = "packages/spanstack-realtime" },
-    { name = "spanstack-registry", editable = "packages/spanstack-registry" },
-    { name = "spanstack-reviews", editable = "packages/spanstack-reviews" },
-    { name = "spanstack-revisions", editable = "packages/spanstack-revisions" },
+    { name = "spanstack-notifications", marker = "extra == 'full'", editable = "packages/spanstack-notifications" },
+    { name = "spanstack-oauth", marker = "extra == 'full'", editable = "packages/spanstack-oauth" },
+    { name = "spanstack-orm", marker = "extra == 'full'", editable = "packages/spanstack-orm" },
+    { name = "spanstack-passkeys", marker = "extra == 'full'", editable = "packages/spanstack-passkeys" },
+    { name = "spanstack-payments", marker = "extra == 'full'", editable = "packages/spanstack-payments" },
+    { name = "spanstack-plugins", marker = "extra == 'full'", editable = "packages/spanstack-plugins" },
+    { name = "spanstack-pos", marker = "extra == 'full'", editable = "packages/spanstack-pos" },
+    { name = "spanstack-privacy", marker = "extra == 'full'", editable = "packages/spanstack-privacy" },
+    { name = "spanstack-pwa", marker = "extra == 'full'", editable = "packages/spanstack-pwa" },
+    { name = "spanstack-qr", marker = "extra == 'full'", editable = "packages/spanstack-qr" },
+    { name = "spanstack-queues", marker = "extra == 'full'", editable = "packages/spanstack-queues" },
+    { name = "spanstack-realtime", marker = "extra == 'full'", editable = "packages/spanstack-realtime" },
+    { name = "spanstack-registry", marker = "extra == 'full'", editable = "packages/spanstack-registry" },
+    { name = "spanstack-reviews", marker = "extra == 'full'", editable = "packages/spanstack-reviews" },
+    { name = "spanstack-revisions", marker = "extra == 'full'", editable = "packages/spanstack-revisions" },
     { name = "spanstack-routing", editable = "packages/spanstack-routing" },
-    { name = "spanstack-rules", editable = "packages/spanstack-rules" },
-    { name = "spanstack-runtime", editable = "packages/spanstack-runtime" },
-    { name = "spanstack-search", editable = "packages/spanstack-search" },
-    { name = "spanstack-seo", editable = "packages/spanstack-seo" },
-    { name = "spanstack-social", editable = "packages/spanstack-social" },
-    { name = "spanstack-spans-tools", editable = "packages/spanstack-spans-tools" },
-    { name = "spanstack-storage", editable = "packages/spanstack-storage" },
-    { name = "spanstack-studio", editable = "packages/spanstack-studio" },
-    { name = "spanstack-surveys", editable = "packages/spanstack-surveys" },
-    { name = "spanstack-templates", editable = "packages/spanstack-templates" },
-    { name = "spanstack-testing", editable = "packages/spanstack-testing" },
-    { name = "spanstack-ui", editable = "packages/spanstack-ui" },
-    { name = "spanstack-uploads", editable = "packages/spanstack-uploads" },
-    { name = "spanstack-validation", editable = "packages/spanstack-validation" },
-    { name = "spanstack-visual", editable = "packages/spanstack-visual" },
-    { name = "spanstack-webhooks", editable = "packages/spanstack-webhooks" },
-    { name = "spanstack-wiki", editable = "packages/spanstack-wiki" },
-    { name = "spanstack-workflow", editable = "packages/spanstack-workflow" },
+    { name = "spanstack-rules", marker = "extra == 'full'", editable = "packages/spanstack-rules" },
+    { name = "spanstack-runtime", marker = "extra == 'full'", editable = "packages/spanstack-runtime" },
+    { name = "spanstack-search", marker = "extra == 'full'", editable = "packages/spanstack-search" },
+    { name = "spanstack-seo", marker = "extra == 'full'", editable = "packages/spanstack-seo" },
+    { name = "spanstack-social", marker = "extra == 'full'", editable = "packages/spanstack-social" },
+    { name = "spanstack-spans-tools", marker = "extra == 'full'", editable = "packages/spanstack-spans-tools" },
+    { name = "spanstack-storage", marker = "extra == 'full'", editable = "packages/spanstack-storage" },
+    { name = "spanstack-studio", marker = "extra == 'full'", editable = "packages/spanstack-studio" },
+    { name = "spanstack-surveys", marker = "extra == 'full'", editable = "packages/spanstack-surveys" },
+    { name = "spanstack-templates", marker = "extra == 'full'", editable = "packages/spanstack-templates" },
+    { name = "spanstack-testing", marker = "extra == 'full'", editable = "packages/spanstack-testing" },
+    { name = "spanstack-ui", marker = "extra == 'full'", editable = "packages/spanstack-ui" },
+    { name = "spanstack-uploads", marker = "extra == 'full'", editable = "packages/spanstack-uploads" },
+    { name = "spanstack-validation", marker = "extra == 'full'", editable = "packages/spanstack-validation" },
+    { name = "spanstack-visual", marker = "extra == 'full'", editable = "packages/spanstack-visual" },
+    { name = "spanstack-webhooks", marker = "extra == 'full'", editable = "packages/spanstack-webhooks" },
+    { name = "spanstack-wiki", marker = "extra == 'full'", editable = "packages/spanstack-wiki" },
+    { name = "spanstack-workflow", marker = "extra == 'full'", editable = "packages/spanstack-workflow" },
 ]
+provides-extras = ["full"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -829,11 +835,12 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=0.24" },
     { name = "pytest-cov", specifier = ">=6" },
     { name = "ruff", specifier = ">=0.8" },
+    { name = "spanstack", extras = ["full"] },
 ]
 
 [[package]]
 name = "spanstack-admin"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-admin" }
 dependencies = [
     { name = "spanstack-forms" },
@@ -854,22 +861,22 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-ai"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-ai" }
 
 [[package]]
 name = "spanstack-analytics"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-analytics" }
 
 [[package]]
 name = "spanstack-api"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-api" }
 
 [[package]]
 name = "spanstack-auth"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-auth" }
 dependencies = [
     { name = "spanstack-core" },
@@ -892,12 +899,12 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-backup"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-backup" }
 
 [[package]]
 name = "spanstack-booking"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-booking" }
 dependencies = [
     { name = "spanstack-calendar" },
@@ -908,98 +915,147 @@ requires-dist = [{ name = "spanstack-calendar", editable = "packages/spanstack-c
 
 [[package]]
 name = "spanstack-cache"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-cache" }
 
 [[package]]
 name = "spanstack-calendar"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-calendar" }
 
 [[package]]
 name = "spanstack-careers"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-careers" }
 
 [[package]]
 name = "spanstack-chat"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-chat" }
 
 [[package]]
 name = "spanstack-cli"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-cli" }
 dependencies = [
+    { name = "spanstack-core" },
+    { name = "spanstack-frontend" },
+    { name = "spanstack-http" },
+    { name = "spanstack-mvc" },
+    { name = "spanstack-routing" },
+]
+
+[package.optional-dependencies]
+ai = [
+    { name = "spanstack-ai" },
+]
+data = [
+    { name = "spanstack-data" },
+]
+enterprise = [
+    { name = "spanstack-enterprise" },
+]
+full = [
     { name = "spanstack-ai" },
     { name = "spanstack-auth" },
     { name = "spanstack-booking" },
     { name = "spanstack-cache" },
     { name = "spanstack-calendar" },
     { name = "spanstack-commerce" },
-    { name = "spanstack-core" },
     { name = "spanstack-data" },
     { name = "spanstack-database" },
-    { name = "spanstack-frontend" },
+    { name = "spanstack-enterprise" },
     { name = "spanstack-helpdesk" },
-    { name = "spanstack-http" },
     { name = "spanstack-i18n" },
     { name = "spanstack-language" },
     { name = "spanstack-lms" },
     { name = "spanstack-lsp" },
     { name = "spanstack-money" },
-    { name = "spanstack-mvc" },
     { name = "spanstack-notifications" },
     { name = "spanstack-orm" },
     { name = "spanstack-payments" },
+    { name = "spanstack-plugins" },
     { name = "spanstack-queues" },
-    { name = "spanstack-routing" },
+    { name = "spanstack-registry" },
     { name = "spanstack-runtime" },
     { name = "spanstack-social" },
     { name = "spanstack-studio" },
-    { name = "spanstack-templates" },
     { name = "spanstack-ui" },
-    { name = "spanstack-validation" },
+    { name = "spanstack-visual" },
+]
+language = [
+    { name = "spanstack-language" },
+]
+production = [
+    { name = "spanstack-plugins" },
+    { name = "spanstack-registry" },
+]
+queues = [
+    { name = "spanstack-queues" },
+    { name = "spanstack-runtime" },
+]
+studio = [
+    { name = "spanstack-lsp" },
+    { name = "spanstack-studio" },
+]
+templates = [
+    { name = "spanstack-auth" },
+    { name = "spanstack-booking" },
+    { name = "spanstack-calendar" },
+    { name = "spanstack-commerce" },
+    { name = "spanstack-helpdesk" },
+    { name = "spanstack-i18n" },
+    { name = "spanstack-lms" },
+    { name = "spanstack-money" },
+    { name = "spanstack-notifications" },
+    { name = "spanstack-payments" },
+    { name = "spanstack-social" },
+    { name = "spanstack-ui" },
+]
+visual = [
     { name = "spanstack-visual" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "spanstack-ai", editable = "packages/spanstack-ai" },
-    { name = "spanstack-auth", editable = "packages/spanstack-auth" },
-    { name = "spanstack-booking", editable = "packages/spanstack-booking" },
-    { name = "spanstack-cache", editable = "packages/spanstack-cache" },
-    { name = "spanstack-calendar", editable = "packages/spanstack-calendar" },
-    { name = "spanstack-commerce", editable = "packages/spanstack-commerce" },
+    { name = "spanstack-ai", marker = "extra == 'ai'", editable = "packages/spanstack-ai" },
+    { name = "spanstack-auth", marker = "extra == 'templates'", editable = "packages/spanstack-auth" },
+    { name = "spanstack-booking", marker = "extra == 'templates'", editable = "packages/spanstack-booking" },
+    { name = "spanstack-cache", marker = "extra == 'full'", editable = "packages/spanstack-cache" },
+    { name = "spanstack-calendar", marker = "extra == 'templates'", editable = "packages/spanstack-calendar" },
+    { name = "spanstack-cli", extras = ["ai", "data", "enterprise", "language", "production", "queues", "studio", "visual", "templates"], marker = "extra == 'full'", editable = "packages/spanstack-cli" },
+    { name = "spanstack-commerce", marker = "extra == 'templates'", editable = "packages/spanstack-commerce" },
     { name = "spanstack-core", editable = "packages/spanstack-core" },
-    { name = "spanstack-data", editable = "packages/spanstack-data" },
-    { name = "spanstack-database", editable = "packages/spanstack-database" },
+    { name = "spanstack-data", marker = "extra == 'data'", editable = "packages/spanstack-data" },
+    { name = "spanstack-database", marker = "extra == 'full'", editable = "packages/spanstack-database" },
+    { name = "spanstack-enterprise", marker = "extra == 'enterprise'", editable = "packages/spanstack-enterprise" },
     { name = "spanstack-frontend", editable = "packages/spanstack-frontend" },
-    { name = "spanstack-helpdesk", editable = "packages/spanstack-helpdesk" },
+    { name = "spanstack-helpdesk", marker = "extra == 'templates'", editable = "packages/spanstack-helpdesk" },
     { name = "spanstack-http", editable = "packages/spanstack-http" },
-    { name = "spanstack-i18n", editable = "packages/spanstack-i18n" },
-    { name = "spanstack-language", editable = "packages/spanstack-language" },
-    { name = "spanstack-lms", editable = "packages/spanstack-lms" },
-    { name = "spanstack-lsp", editable = "packages/spanstack-lsp" },
-    { name = "spanstack-money", editable = "packages/spanstack-money" },
+    { name = "spanstack-i18n", marker = "extra == 'templates'", editable = "packages/spanstack-i18n" },
+    { name = "spanstack-language", marker = "extra == 'language'", editable = "packages/spanstack-language" },
+    { name = "spanstack-lms", marker = "extra == 'templates'", editable = "packages/spanstack-lms" },
+    { name = "spanstack-lsp", marker = "extra == 'studio'", editable = "packages/spanstack-lsp" },
+    { name = "spanstack-money", marker = "extra == 'templates'", editable = "packages/spanstack-money" },
     { name = "spanstack-mvc", editable = "packages/spanstack-mvc" },
-    { name = "spanstack-notifications", editable = "packages/spanstack-notifications" },
-    { name = "spanstack-orm", editable = "packages/spanstack-orm" },
-    { name = "spanstack-payments", editable = "packages/spanstack-payments" },
-    { name = "spanstack-queues", editable = "packages/spanstack-queues" },
+    { name = "spanstack-notifications", marker = "extra == 'templates'", editable = "packages/spanstack-notifications" },
+    { name = "spanstack-orm", marker = "extra == 'full'", editable = "packages/spanstack-orm" },
+    { name = "spanstack-payments", marker = "extra == 'templates'", editable = "packages/spanstack-payments" },
+    { name = "spanstack-plugins", marker = "extra == 'production'", editable = "packages/spanstack-plugins" },
+    { name = "spanstack-queues", marker = "extra == 'queues'", editable = "packages/spanstack-queues" },
+    { name = "spanstack-registry", marker = "extra == 'production'", editable = "packages/spanstack-registry" },
     { name = "spanstack-routing", editable = "packages/spanstack-routing" },
-    { name = "spanstack-runtime", editable = "packages/spanstack-runtime" },
-    { name = "spanstack-social", editable = "packages/spanstack-social" },
-    { name = "spanstack-studio", editable = "packages/spanstack-studio" },
-    { name = "spanstack-templates", editable = "packages/spanstack-templates" },
-    { name = "spanstack-ui", editable = "packages/spanstack-ui" },
-    { name = "spanstack-validation", editable = "packages/spanstack-validation" },
-    { name = "spanstack-visual", editable = "packages/spanstack-visual" },
+    { name = "spanstack-runtime", marker = "extra == 'queues'", editable = "packages/spanstack-runtime" },
+    { name = "spanstack-social", marker = "extra == 'templates'", editable = "packages/spanstack-social" },
+    { name = "spanstack-studio", marker = "extra == 'studio'", editable = "packages/spanstack-studio" },
+    { name = "spanstack-ui", marker = "extra == 'templates'", editable = "packages/spanstack-ui" },
+    { name = "spanstack-visual", marker = "extra == 'visual'", editable = "packages/spanstack-visual" },
 ]
+provides-extras = ["ai", "data", "enterprise", "language", "production", "queues", "studio", "visual", "templates", "full"]
 
 [[package]]
 name = "spanstack-commerce"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-commerce" }
 dependencies = [
     { name = "spanstack-money" },
@@ -1010,7 +1066,7 @@ requires-dist = [{ name = "spanstack-money", editable = "packages/spanstack-mone
 
 [[package]]
 name = "spanstack-core"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-core" }
 dependencies = [
     { name = "spanstack-http" },
@@ -1029,17 +1085,17 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-crm"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-crm" }
 
 [[package]]
 name = "spanstack-data"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-data" }
 
 [[package]]
 name = "spanstack-database"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-database" }
 
 [package.optional-dependencies]
@@ -1059,37 +1115,37 @@ provides-extras = ["postgres", "mysql"]
 
 [[package]]
 name = "spanstack-donations"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-donations" }
 
 [[package]]
 name = "spanstack-enterprise"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-enterprise" }
 
 [[package]]
 name = "spanstack-errors"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-errors" }
 
 [[package]]
 name = "spanstack-etl"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-etl" }
 
 [[package]]
 name = "spanstack-events"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-events" }
 
 [[package]]
 name = "spanstack-experiments"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-experiments" }
 
 [[package]]
 name = "spanstack-forms"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-forms" }
 dependencies = [
     { name = "spanstack-ui" },
@@ -1100,12 +1156,12 @@ requires-dist = [{ name = "spanstack-ui", editable = "packages/spanstack-ui" }]
 
 [[package]]
 name = "spanstack-forum"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-forum" }
 
 [[package]]
 name = "spanstack-frontend"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-frontend" }
 dependencies = [
     { name = "spanstack-core" },
@@ -1122,82 +1178,82 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-geo"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-geo" }
 
 [[package]]
 name = "spanstack-graphql"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-graphql" }
 
 [[package]]
 name = "spanstack-helpdesk"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-helpdesk" }
 
 [[package]]
 name = "spanstack-hr"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-hr" }
 
 [[package]]
 name = "spanstack-http"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-http" }
 
 [[package]]
 name = "spanstack-i18n"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-i18n" }
 
 [[package]]
 name = "spanstack-image"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-image" }
 
 [[package]]
 name = "spanstack-importexport"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-importexport" }
 
 [[package]]
 name = "spanstack-inventory"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-inventory" }
 
 [[package]]
 name = "spanstack-invoicing"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-invoicing" }
 
 [[package]]
 name = "spanstack-kanban"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-kanban" }
 
 [[package]]
 name = "spanstack-language"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-language" }
 
 [[package]]
 name = "spanstack-listings"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-listings" }
 
 [[package]]
 name = "spanstack-lms"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-lms" }
 
 [[package]]
 name = "spanstack-loyalty"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-loyalty" }
 
 [[package]]
 name = "spanstack-lsp"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-lsp" }
 dependencies = [
     { name = "spanstack-language" },
@@ -1212,32 +1268,32 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-mail"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-mail" }
 
 [[package]]
 name = "spanstack-media"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-media" }
 
 [[package]]
 name = "spanstack-memberships"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-memberships" }
 
 [[package]]
 name = "spanstack-ml"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-ml" }
 
 [[package]]
 name = "spanstack-money"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-money" }
 
 [[package]]
 name = "spanstack-mvc"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-mvc" }
 dependencies = [
     { name = "spanstack-http" },
@@ -1258,17 +1314,17 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-notifications"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-notifications" }
 
 [[package]]
 name = "spanstack-oauth"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-oauth" }
 
 [[package]]
 name = "spanstack-orm"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-orm" }
 dependencies = [
     { name = "spanstack-database" },
@@ -1283,67 +1339,67 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-passkeys"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-passkeys" }
 
 [[package]]
 name = "spanstack-payments"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-payments" }
 
 [[package]]
 name = "spanstack-plugins"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-plugins" }
 
 [[package]]
 name = "spanstack-pos"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-pos" }
 
 [[package]]
 name = "spanstack-privacy"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-privacy" }
 
 [[package]]
 name = "spanstack-pwa"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-pwa" }
 
 [[package]]
 name = "spanstack-qr"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-qr" }
 
 [[package]]
 name = "spanstack-queues"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-queues" }
 
 [[package]]
 name = "spanstack-realtime"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-realtime" }
 
 [[package]]
 name = "spanstack-registry"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-registry" }
 
 [[package]]
 name = "spanstack-reviews"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-reviews" }
 
 [[package]]
 name = "spanstack-revisions"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-revisions" }
 
 [[package]]
 name = "spanstack-routing"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-routing" }
 dependencies = [
     { name = "spanstack-http" },
@@ -1354,32 +1410,32 @@ requires-dist = [{ name = "spanstack-http", editable = "packages/spanstack-http"
 
 [[package]]
 name = "spanstack-rules"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-rules" }
 
 [[package]]
 name = "spanstack-runtime"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-runtime" }
 
 [[package]]
 name = "spanstack-search"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-search" }
 
 [[package]]
 name = "spanstack-seo"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-seo" }
 
 [[package]]
 name = "spanstack-social"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-social" }
 
 [[package]]
 name = "spanstack-spans-tools"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-spans-tools" }
 dependencies = [
     { name = "spanstack-language" },
@@ -1390,12 +1446,12 @@ requires-dist = [{ name = "spanstack-language", editable = "packages/spanstack-l
 
 [[package]]
 name = "spanstack-storage"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-storage" }
 
 [[package]]
 name = "spanstack-studio"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-studio" }
 dependencies = [
     { name = "spanstack-core" },
@@ -1422,17 +1478,17 @@ requires-dist = [
 
 [[package]]
 name = "spanstack-surveys"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-surveys" }
 
 [[package]]
 name = "spanstack-templates"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-templates" }
 
 [[package]]
 name = "spanstack-testing"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-testing" }
 dependencies = [
     { name = "spanstack-http" },
@@ -1443,37 +1499,37 @@ requires-dist = [{ name = "spanstack-http", editable = "packages/spanstack-http"
 
 [[package]]
 name = "spanstack-ui"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-ui" }
 
 [[package]]
 name = "spanstack-uploads"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-uploads" }
 
 [[package]]
 name = "spanstack-validation"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-validation" }
 
 [[package]]
 name = "spanstack-visual"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-visual" }
 
 [[package]]
 name = "spanstack-webhooks"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-webhooks" }
 
 [[package]]
 name = "spanstack-wiki"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-wiki" }
 
 [[package]]
 name = "spanstack-workflow"
-version = "0.24.0a0"
+version = "0.25.0a0"
 source = { editable = "packages/spanstack-workflow" }
 
 [[package]]

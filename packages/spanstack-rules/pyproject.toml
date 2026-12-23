@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-rules"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack Rules: data-driven condition DSL, safe evaluation, actions registry, priority/conflict handling and traces"
 requires-python = ">=3.11"
 license = { text = "MIT" }

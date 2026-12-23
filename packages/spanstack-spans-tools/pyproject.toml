@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-spans-tools"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack .spans tools: formatter, linter and Markdown doc generator built on the spanstack-language lexer/parser"
 requires-python = ">=3.11"
 license = { text = "MIT" }

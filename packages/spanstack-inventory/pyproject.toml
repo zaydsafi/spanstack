@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-inventory"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack inventory: warehouses, SKUs, movements, batches/FEFO, low-stock alerts, FIFO/average valuation, stocktake"
 requires-python = ">=3.11"
 license = { text = "MIT" }

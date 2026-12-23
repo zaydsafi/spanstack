@@ -30,7 +30,7 @@ def register_image(library, name="hero.jpg", data=b"fake-jpeg-bytes", **kwargs):
 
 
 def test_version():
-    assert __version__ == "0.24.0-alpha"
+    assert __version__ == "0.25.0-alpha"
 
 
 def test_register_from_bytes_computes_size_and_checksum():

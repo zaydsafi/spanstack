@@ -9,7 +9,7 @@ def test_tenant_cli_lifecycle(tmp_path, capsys):
     assert "acme" in capsys.readouterr().out
     assert main(["tenant", "export", "acme", "--db", db]) == 0
     assert main(["tenant", "suspend", "acme", "--db", db]) == 0
-    assert main(["tenant", "delete", "acme", "--db", db]) == 1  # needs --yes
+    assert main(["tenant", "delete", "acme", "--db", db]) == 2  # usage: needs --yes
     assert main(["tenant", "delete", "acme", "--db", db, "--yes"]) == 0
 
 
@@ -39,5 +39,5 @@ def test_admin_and_sso_info(capsys):
     assert main(["admin"]) == 0
     assert main(["sso"]) == 0
     assert main(["sso", "--provider", "google"]) == 0
-    assert main(["sso", "--provider", "nope"]) == 1
+    assert main(["sso", "--provider", "nope"]) == 2  # usage: unknown provider
     assert "AdminSite" in capsys.readouterr().out

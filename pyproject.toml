@@ -1,97 +1,143 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "spanstack"
-version = "0.24.0a0"
-description = "Spanstack Framework — Build Anything. Connect Everything. (Milestone 12 Production Ecosystem, alpha)"
+version = "0.25.0a0"
+description = "Spanstack Framework — Build Anything. Connect Everything. (alpha)"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Salahuddin Safi" }]
+keywords = ["spanstack", "web-framework", "mvc", "asgi", "full-stack"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+# Default install is the small chain only: core -> http -> routing -> mvc
+# -> cli (plus their transitive templates/validation/orm/database/frontend).
+# `spanstack doctor` checks all 82 ecosystem packages, so it reports the
+# optional ones as MISSING on a default install; use `spanstack[full]`
+# for the complete ecosystem (doctor then passes).
 dependencies = [
     "spanstack-core",
     "spanstack-http",
     "spanstack-routing",
-    "spanstack-runtime",
-    "spanstack-cli",
-    "spanstack-validation",
-    "spanstack-templates",
-    "spanstack-database",
-    "spanstack-orm",
-    "spanstack-language",
-    "spanstack-auth",
-    "spanstack-frontend",
-    "spanstack-ai",
-    "spanstack-studio",
-    "spanstack-lsp",
-    "spanstack-visual",
-    "spanstack-data",
-    "spanstack-queues",
-    "spanstack-cache",
-    "spanstack-enterprise",
-    "spanstack-plugins",
-    "spanstack-registry",
-    "spanstack-graphql",
-    "spanstack-search",
-    "spanstack-i18n",
-    "spanstack-oauth",
-    "spanstack-mail",
-    "spanstack-storage",
-    "spanstack-image",
-    "spanstack-api",
-    "spanstack-testing",
-    "spanstack-realtime",
-    "spanstack-notifications",
-    "spanstack-payments",
-    "spanstack-passkeys",
-    "spanstack-qr",
-    "spanstack-money",
-    "spanstack-workflow",
-    "spanstack-importexport",
-    "spanstack-pwa",
-    "spanstack-ui",
-    "spanstack-analytics",
-    "spanstack-experiments",
-    "spanstack-errors",
-    "spanstack-backup",
-    "spanstack-uploads",
-    "spanstack-geo",
-    "spanstack-calendar",
-    "spanstack-seo",
-    "spanstack-forms",
-    "spanstack-admin",
-    "spanstack-commerce",
-    "spanstack-booking",
-    "spanstack-lms",
-    "spanstack-helpdesk",
-    "spanstack-social",
-    "spanstack-chat",
-    "spanstack-revisions",
-    "spanstack-etl",
-    "spanstack-ml",
-    "spanstack-spans-tools",
-    "spanstack-crm",
-    "spanstack-forum",
-    "spanstack-wiki",
-    "spanstack-surveys",
-    "spanstack-kanban",
-    "spanstack-reviews",
-    "spanstack-media",
-    "spanstack-rules",
-    "spanstack-webhooks",
-    "spanstack-privacy",
     "spanstack-mvc",
-    "spanstack-invoicing",
-    "spanstack-inventory",
-    "spanstack-hr",
-    "spanstack-pos",
-    "spanstack-listings",
-    "spanstack-careers",
-    "spanstack-events",
-    "spanstack-donations",
-    "spanstack-memberships",
-    "spanstack-loyalty",
+    "spanstack-cli",
 ]
+
+[project.optional-dependencies]
+# Every remaining ecosystem package (77), for a total of 82 with the chain.
+full = [
+    "spanstack-admin",
+    "spanstack-ai",
+    "spanstack-analytics",
+    "spanstack-api",
+    "spanstack-auth",
+    "spanstack-backup",
+    "spanstack-booking",
+    "spanstack-cache",
+    "spanstack-calendar",
+    "spanstack-careers",
+    "spanstack-chat",
+    "spanstack-commerce",
+    "spanstack-crm",
+    "spanstack-data",
+    "spanstack-database",
+    "spanstack-donations",
+    "spanstack-enterprise",
+    "spanstack-errors",
+    "spanstack-etl",
+    "spanstack-events",
+    "spanstack-experiments",
+    "spanstack-forms",
+    "spanstack-forum",
+    "spanstack-frontend",
+    "spanstack-geo",
+    "spanstack-graphql",
+    "spanstack-helpdesk",
+    "spanstack-hr",
+    "spanstack-i18n",
+    "spanstack-image",
+    "spanstack-importexport",
+    "spanstack-inventory",
+    "spanstack-invoicing",
+    "spanstack-kanban",
+    "spanstack-language",
+    "spanstack-listings",
+    "spanstack-lms",
+    "spanstack-loyalty",
+    "spanstack-lsp",
+    "spanstack-mail",
+    "spanstack-media",
+    "spanstack-memberships",
+    "spanstack-ml",
+    "spanstack-money",
+    "spanstack-notifications",
+    "spanstack-oauth",
+    "spanstack-orm",
+    "spanstack-passkeys",
+    "spanstack-payments",
+    "spanstack-plugins",
+    "spanstack-pos",
+    "spanstack-privacy",
+    "spanstack-pwa",
+    "spanstack-qr",
+    "spanstack-queues",
+    "spanstack-realtime",
+    "spanstack-registry",
+    "spanstack-reviews",
+    "spanstack-revisions",
+    "spanstack-rules",
+    "spanstack-runtime",
+    "spanstack-search",
+    "spanstack-seo",
+    "spanstack-social",
+    "spanstack-spans-tools",
+    "spanstack-storage",
+    "spanstack-studio",
+    "spanstack-surveys",
+    "spanstack-templates",
+    "spanstack-testing",
+    "spanstack-ui",
+    "spanstack-uploads",
+    "spanstack-validation",
+    "spanstack-visual",
+    "spanstack-webhooks",
+    "spanstack-wiki",
+    "spanstack-workflow",
+]
+
+[project.urls]
+Homepage = "https://github.com/zaydsafi/spanstack"
+Repository = "https://github.com/zaydsafi/spanstack"
+Issues = "https://github.com/zaydsafi/spanstack/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack"]
+
+# Without this, hatchling's sdist file selection packs the whole
+# monorepo (1,200+ files) into the meta-package sdist.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/spanstack", "pyproject.toml", "README.md", "LICENSE"]
 
 [dependency-groups]
 dev = [
+    # Workspace development installs the full ecosystem (all 82 packages)
+    # so plain `uv sync` + pytest + `spanstack doctor` keep working in CI,
+    # even though the published `spanstack` default install is the small
+    # core/http/routing/mvc/cli chain (see [project] dependencies).
+    "spanstack[full]",
     "pytest>=8",
     "pytest-asyncio>=0.24",
     "pytest-cov>=6",
@@ -188,7 +234,8 @@ spanstack-memberships = { workspace = true }
 spanstack-loyalty = { workspace = true }
 
 [tool.uv]
-package = false
+# Root is a real (meta) package: `uv build --package spanstack` builds it.
+package = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages", "examples"]

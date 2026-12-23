@@ -1,8 +1,9 @@
 # Getting Started
 
-Spanstack 0.23.0-alpha — **alpha software, not production-ready.** It is
+Spanstack 0.25.0-alpha — **alpha software, not production-ready.** It is
 not published to PyPI/npm and the name/trademark/domain/namespace are
 not checked or cleared (see [release-checklist.md](release-checklist.md)).
+New here? Start with the [quickstart tutorial](quickstart.md).
 
 ## From a clean checkout
 

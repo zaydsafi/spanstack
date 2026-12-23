@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import platform
 import shutil
 import subprocess
@@ -19,6 +21,117 @@ from spanstack_cli import __version__
 # are imported lazily inside build_parser()/_cmd_* instead of at module
 # import time, so `import spanstack_cli.main` and `spanstack --version` stay
 # light.  Measured before/after in docs/runtime.md.
+#
+# CLI contract (polish pass): every command and subcommand answers
+# --help with a description and per-argument help; exit codes are
+# 0 success (including --help/--version and bare group help),
+# 1 runtime error, 2 usage error (argparse, missing confirmation
+# flags such as --yes/--force), 130 interrupted (Ctrl-C). No command
+# prompts interactively except the explicit `repl`; destructive
+# actions require a flag (--yes/--force/--overwrite), never a prompt,
+# so every command is safe to run non-interactively in CI/scripts.
+EXIT_EPILOG = (
+    "Exit codes: 0 success, 1 runtime error, 2 usage error, "
+    "130 interrupted. Set SPANSTACK_DEBUG=1 for a traceback on errors."
+)
+
+# Help text for arguments whose defining module did not supply any.
+# _polish_parser fills gaps from this table so `--help` is never blank;
+# modules may still pass explicit help=, which always wins.
+_ARG_HELP = {
+    "action": "Action to perform",
+    "api_version": "API version string for the generated document",
+    "app": "App spec module:attribute",
+    "archive": "Backup archive path",
+    "author": "Plugin author name",
+    "category": "Filter by category",
+    "changelog": "Changelog file to read",
+    "class_name": "Generated client class name",
+    "concurrency": "Number of concurrent workers",
+    "current": "Current image reference",
+    "description": "Plugin description",
+    "dest": "Destination directory",
+    "dir": "Project directory",
+    "directory": "Directory",
+    "docs": "Documentation source directory",
+    "dry_run": "Show what would happen, write nothing",
+    "enable": "Enable after install",
+    "file": "Input file",
+    "format": "Output format",
+    "framework": "Frontend framework",
+    "from_version": "Version upgrading from",
+    "host": "Host/interface to bind",
+    "image": "Container image reference",
+    "javascript": "Generate JavaScript instead of TypeScript",
+    "limit": "Maximum rows to print",
+    "name": "Name",
+    "new": "New image reference",
+    "out": "Output path",
+    "output": "Output file (default: stdout)",
+    "overwrite": "Overwrite existing files",
+    "packages": "Packages directory",
+    "path": "Path",
+    "port": "Port to listen on",
+    "production": "Apply production checks",
+    "project": "Project directory",
+    "reason": "Reason (recorded with the action)",
+    "replicas": "Replica count",
+    "root": "Repository/project root",
+    "sdk_path": "Path to the Spanstack frontend SDK",
+    "sheet": "Sheet name (default: first sheet)",
+    "state_file": "Supervisor state file",
+    "styling": "Styling framework",
+    "target": "Target",
+    "template": "Template id",
+    "title": "Document title",
+    "to_version": "Version upgrading to",
+    "typescript": "Generate TypeScript",
+    "version": "Version",
+    "workers": "Number of worker processes",
+}
+
+
+def _default_arg_help(action: argparse.Action) -> str:
+    text = _ARG_HELP.get(action.dest, action.dest.replace("_", " ").capitalize())
+    if action.choices:
+        text += f" (one of: {', '.join(str(c) for c in action.choices)})"
+    default = action.default
+    if action.option_strings and default not in (None, False, "", argparse.SUPPRESS):
+        text += f" (default: {default})"
+    return text
+
+
+def _polish_parser(parser: argparse.ArgumentParser, listing_help: str | None = None) -> None:
+    """Guarantee the CLI contract for the whole parser tree.
+
+    Fills missing descriptions (from the parent listing help), missing
+    per-argument help, and the exit-code epilog; group commands with
+    no handler of their own print their own help instead of falling
+    through to the root help.
+    """
+    if not parser.description and listing_help:
+        parser.description = listing_help
+    if not parser.epilog:
+        parser.epilog = EXIT_EPILOG
+    for action in parser._actions:  # noqa: SLF001 - argparse has no public tree API
+        if isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
+            if not action.help:
+                action.help = "Subcommand to run (see `<command> --help`)"
+            listing = {choice.dest: choice.help for choice in action._choices_actions}  # noqa: SLF001
+            for name, subparser in action.choices.items():
+                _polish_parser(subparser, listing.get(name))
+            if "func" not in parser._defaults:  # noqa: SLF001
+                parser.set_defaults(func=_group_help(parser))
+        elif action.help is None:
+            action.help = _default_arg_help(action)
+
+
+def _group_help(parser: argparse.ArgumentParser):  # type: ignore[no-untyped-def]
+    def _show_help(_args: argparse.Namespace) -> int:
+        parser.print_help()
+        return 0
+
+    return _show_help
 
 
 def _cmd_new(args: argparse.Namespace) -> int:
@@ -204,136 +317,212 @@ def _tool_version(command: str) -> str | None:
         return path
 
 
-def _cmd_doctor(_args: argparse.Namespace) -> int:
-    print("Spanstack doctor — environment check")
-    print(f"  spanstack        {__version__}")
-    print(f"  python        {platform.python_version()} ({sys.executable})")
-    ok = sys.version_info >= (3, 11)
-    for tool in ("uv", "cargo", "rustc", "node", "npm", "git"):
-        version = _tool_version(tool)
-        print(f"  {tool:<16}{version or 'not found (optional for running apps)'}")
-    for package in (
-        "spanstack_core",
-        "spanstack_http",
-        "spanstack_routing",
-        "spanstack_runtime",
-        "spanstack_cli",
-        "spanstack_mvc",
-        "spanstack_validation",
-        "spanstack_templates",
-        "spanstack_database",
-        "spanstack_orm",
-        "spanstack_language",
-        "spanstack_auth",
-        "spanstack_frontend",
-        "spanstack_ai",
-        "spanstack_studio",
-        "spanstack_lsp",
-        "spanstack_visual",
-        "spanstack_data",
-        "spanstack_queues",
-        "spanstack_cache",
-        "spanstack_enterprise",
-        "spanstack_plugins",
-        "spanstack_registry",
-        "spanstack_graphql",
-        "spanstack_search",
-        "spanstack_i18n",
-        "spanstack_oauth",
-        "spanstack_mail",
-        "spanstack_storage",
-        "spanstack_image",
-        "spanstack_api",
-        "spanstack_testing",
-        "spanstack_realtime",
-        "spanstack_notifications",
-        "spanstack_payments",
-        "spanstack_passkeys",
-        "spanstack_qr",
-        "spanstack_money",
-        "spanstack_workflow",
-        "spanstack_importexport",
-        "spanstack_pwa",
-        "spanstack_ui",
-        "spanstack_analytics",
-        "spanstack_experiments",
-        "spanstack_errors",
-        "spanstack_backup",
-        "spanstack_uploads",
-        "spanstack_geo",
-        "spanstack_calendar",
-        "spanstack_seo",
-        "spanstack_forms",
-        "spanstack_admin",
-        "spanstack_commerce",
-        "spanstack_booking",
-        "spanstack_lms",
-        "spanstack_helpdesk",
-        "spanstack_social",
-        "spanstack_chat",
-        "spanstack_revisions",
-        "spanstack_etl",
-        "spanstack_ml",
-        "spanstack_spans_tools",
-        "spanstack_crm",
-        "spanstack_forum",
-        "spanstack_wiki",
-        "spanstack_surveys",
-        "spanstack_kanban",
-        "spanstack_reviews",
-        "spanstack_media",
-        "spanstack_rules",
-        "spanstack_webhooks",
-        "spanstack_privacy",
-        "spanstack_invoicing",
-        "spanstack_inventory",
-        "spanstack_hr",
-        "spanstack_pos",
-        "spanstack_listings",
-        "spanstack_careers",
-        "spanstack_events",
-        "spanstack_donations",
-        "spanstack_memberships",
-        "spanstack_loyalty",
-    ):
+_DOCTOR_PACKAGES = (
+    "spanstack_core",
+    "spanstack_http",
+    "spanstack_routing",
+    "spanstack_runtime",
+    "spanstack_cli",
+    "spanstack_mvc",
+    "spanstack_validation",
+    "spanstack_templates",
+    "spanstack_database",
+    "spanstack_orm",
+    "spanstack_language",
+    "spanstack_auth",
+    "spanstack_frontend",
+    "spanstack_ai",
+    "spanstack_studio",
+    "spanstack_lsp",
+    "spanstack_visual",
+    "spanstack_data",
+    "spanstack_queues",
+    "spanstack_cache",
+    "spanstack_enterprise",
+    "spanstack_plugins",
+    "spanstack_registry",
+    "spanstack_graphql",
+    "spanstack_search",
+    "spanstack_i18n",
+    "spanstack_oauth",
+    "spanstack_mail",
+    "spanstack_storage",
+    "spanstack_image",
+    "spanstack_api",
+    "spanstack_testing",
+    "spanstack_realtime",
+    "spanstack_notifications",
+    "spanstack_payments",
+    "spanstack_passkeys",
+    "spanstack_qr",
+    "spanstack_money",
+    "spanstack_workflow",
+    "spanstack_importexport",
+    "spanstack_pwa",
+    "spanstack_ui",
+    "spanstack_analytics",
+    "spanstack_experiments",
+    "spanstack_errors",
+    "spanstack_backup",
+    "spanstack_uploads",
+    "spanstack_geo",
+    "spanstack_calendar",
+    "spanstack_seo",
+    "spanstack_forms",
+    "spanstack_admin",
+    "spanstack_commerce",
+    "spanstack_booking",
+    "spanstack_lms",
+    "spanstack_helpdesk",
+    "spanstack_social",
+    "spanstack_chat",
+    "spanstack_revisions",
+    "spanstack_etl",
+    "spanstack_ml",
+    "spanstack_spans_tools",
+    "spanstack_crm",
+    "spanstack_forum",
+    "spanstack_wiki",
+    "spanstack_surveys",
+    "spanstack_kanban",
+    "spanstack_reviews",
+    "spanstack_media",
+    "spanstack_rules",
+    "spanstack_webhooks",
+    "spanstack_privacy",
+    "spanstack_invoicing",
+    "spanstack_inventory",
+    "spanstack_hr",
+    "spanstack_pos",
+    "spanstack_listings",
+    "spanstack_careers",
+    "spanstack_events",
+    "spanstack_donations",
+    "spanstack_memberships",
+    "spanstack_loyalty",
+)
+
+
+def _doctor_report() -> dict:
+    """Environment diagnostics shared by text and --json doctor output.
+
+    Reports presence/versions only -- never secret values (the AI key
+    is reported as a status string by key_status, not the key).
+    """
+    tools = {tool: _tool_version(tool) for tool in ("uv", "cargo", "rustc", "node", "npm", "git")}
+    packages: dict[str, str | None] = {}
+    for package in _DOCTOR_PACKAGES:
         try:
             module = __import__(package)
-            print(f"  {package:<18}{getattr(module, '__version__', 'installed')}")
-        except ImportError as exc:
-            ok = False
-            print(f"  {package:<18}MISSING ({exc})")
+            packages[package] = str(getattr(module, "__version__", "installed"))
+        except ImportError:
+            packages[package] = None
     try:
         from spanstack_runtime import capabilities
 
         caps = capabilities()
-        native = (
-            f"yes ({caps['native_version']})" if caps["native"] else "no — Python fallback active"
-        )
-        print(f"  native (Rust) {native}")
+        native = bool(caps["native"])
+        native_version = caps.get("native_version") if native else None
     except ImportError:
-        print("  native (Rust) unknown")
-    print("  packages      82 (core/http/routing/runtime/cli/mvc/validation/templates/")
-    print("                database/orm/language/auth/frontend/ai/studio/lsp/visual/data/")
-    print("                queues/cache/enterprise/plugins/registry/graphql/search/i18n/")
-    print("                oauth/mail/storage/image/api/testing/realtime/notifications/")
-    print("                payments/passkeys/qr/money/workflow/importexport/pwa/ui/")
-    print("                analytics/experiments/errors/backup/uploads/geo/calendar/")
-    print("                seo/forms/admin/commerce/booking/lms/helpdesk/social/chat/")
-    print("                revisions/etl/ml/spans-tools/crm/forum/wiki/surveys/")
-    print("                kanban/reviews/media/rules/webhooks/privacy/mvc/invoicing/")
-    print("                inventory/hr/pos/listings/careers/events/donations/")
-    print("                memberships/loyalty)")
+        native, native_version = False, None
     try:
         from spanstack_cli.ai import configured_provider, key_status
 
-        ai_provider = configured_provider()
-        print(f"  ai provider   {ai_provider} (SPANSTACK_AI_PROVIDER; default local)")
-        print(f"  ai api key    {key_status(ai_provider)}")
-        if ai_provider == "local":
-            print("                local = deterministic offline stand-in, not a real model")
+        provider = configured_provider()
+        ai_provider: str | None = provider
+        ai_key = key_status(provider)
     except ImportError:
+        ai_provider, ai_key = None, "spanstack_ai not installed"
+    required = {
+        "spanstack_core",
+        "spanstack_http",
+        "spanstack_routing",
+        "spanstack_mvc",
+        "spanstack_cli",
+        "spanstack_templates",
+        "spanstack_validation",
+        "spanstack_orm",
+        "spanstack_database",
+        "spanstack_frontend",
+    }
+    missing_required = sorted(k for k in required if packages.get(k) is None)
+    missing_optional = sorted(k for k, v in packages.items() if v is None and k not in required)
+    ok = sys.version_info >= (3, 11) and not missing_required
+    return {
+        "spanstack": __version__,
+        "python": platform.python_version(),
+        "python_executable": sys.executable,
+        "python_implementation": platform.python_implementation(),
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "cwd": str(Path.cwd()),
+        "virtualenv": sys.prefix != getattr(sys, "base_prefix", sys.prefix),
+        "tools": tools,
+        "packages": packages,
+        "package_count": len(packages),
+        "native_rust": native,
+        "native_version": native_version,
+        "ai_provider": ai_provider,
+        "ai_api_key": ai_key,
+        "missing_required": missing_required,
+        "missing_optional": missing_optional,
+        "ok": ok,
+    }
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    report = _doctor_report()
+    strict = getattr(args, "strict", False)
+    ok = report["ok"] and not (strict and report["missing_optional"])
+    if getattr(args, "json", False):
+        print(json.dumps({**report, "strict": strict, "ok": ok}, indent=2))
+        return 0 if ok else 1
+    print("Spanstack doctor — environment check")
+    print(f"  spanstack        {report['spanstack']}")
+    print(f"  python        {report['python']} ({report['python_executable']})")
+    print(f"  platform      {report['platform']} ({report['machine']})")
+    print(f"  cwd           {report['cwd']}")
+    print(f"  virtualenv    {'yes' if report['virtualenv'] else 'no'}")
+    for tool, version in report["tools"].items():
+        print(f"  {tool:<16}{version or 'not found (optional for running apps)'}")
+    for package, version in report["packages"].items():
+        label = (
+            version
+            if version is not None
+            else (
+                "MISSING (required)"
+                if package in report["missing_required"]
+                else "not installed (optional, spanstack[full])"
+            )
+        )
+        print(f"  {package:<18}{label}")
+    native = (
+        f"yes ({report['native_version']})"
+        if report["native_rust"]
+        else "no — Python fallback active"
+    )
+    print(f"  native (Rust) {native}")
+    print(f"  packages      {report['package_count']}")
+    if report["ai_provider"] is None:
         print("  ai provider   spanstack_ai not installed")
+    else:
+        print(f"  ai provider   {report['ai_provider']} (SPANSTACK_AI_PROVIDER; default local)")
+        print(f"  ai api key    {report['ai_api_key']}")
+        if report["ai_provider"] == "local":
+            print("                local = deterministic offline stand-in, not a real model")
     print("  result        " + ("OK" if ok else "problems found (see above)"))
+    if report["missing_optional"] and not strict:
+        print(
+            f"  optional      {len(report['missing_optional'])} ecosystem packages not "
+            "installed; `pip install 'spanstack[full]'` adds them "
+            "(`spanstack doctor --strict` requires all)"
+        )
+    if not ok:
+        print(
+            "hint: install/repair the required packages above (e.g. `uv sync` "
+            "in the repo, or reinstall spanstack), then re-run `spanstack doctor`",
+            file=sys.stderr,
+        )
     return 0 if ok else 1
 
 
@@ -392,6 +581,14 @@ def build_parser() -> argparse.ArgumentParser:
     routes.set_defaults(func=_cmd_routes)
 
     doctor = sub.add_parser("doctor", help="Check the environment and dependencies")
+    doctor.add_argument(
+        "--json", action="store_true", help="Emit diagnostics as JSON (for scripts/CI)"
+    )
+    doctor.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail if any optional ecosystem package is missing (full install check)",
+    )
     doctor.set_defaults(func=_cmd_doctor)
 
     test = sub.add_parser("test", help="Run the project test suite with pytest")
@@ -429,6 +626,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_enterprise_commands(sub)
     add_production_commands(sub)
 
+    _polish_parser(parser)
     return parser
 
 
@@ -441,7 +639,28 @@ def main(argv: list[str] | None = None) -> int:
     if not hasattr(args, "func"):
         parser.print_help()
         return 0
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except KeyboardInterrupt:
+        print("\ninterrupted", file=sys.stderr)
+        return 130
+    except BrokenPipeError:
+        # Downstream closed the pipe (e.g. `spanstack routes | head`).
+        with open(os.devnull, "w", encoding="utf-8") as devnull:
+            os.dup2(devnull.fileno(), sys.stdout.fileno())
+        return 1
+    except Exception as exc:  # noqa: BLE001 - CLI boundary: no raw tracebacks
+        if os.environ.get("SPANSTACK_DEBUG"):
+            raise
+        print(f"error: {exc}", file=sys.stderr)
+        command = getattr(args, "command", None) or "<command>"
+        print(
+            f"hint: run `spanstack {command} --help` for usage, "
+            "`spanstack doctor` for environment problems, or re-run with "
+            "SPANSTACK_DEBUG=1 for a traceback",
+            file=sys.stderr,
+        )
+        return 1
 
 
 if __name__ == "__main__":

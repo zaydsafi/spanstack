@@ -4,17 +4,36 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-routing"
-version = "0.24.0a0"
-description = "Spanstack routing"
+version = "0.25.0a0"
+description = "Spanstack routing (typed path parameters, groups, resource routes)"
+readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
-dependencies = ["spanstack-http"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Salahuddin Safi" }]
+keywords = ["spanstack", "routing", "router", "asgi"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+    "spanstack-http",
+]
+
+[project.urls]
+Homepage = "https://github.com/zaydsafi/spanstack"
+Repository = "https://github.com/zaydsafi/spanstack"
+Issues = "https://github.com/zaydsafi/spanstack/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/spanstack_routing"]
 
 [tool.uv.sources]
 spanstack-http = { workspace = true }
-spanstack-routing = { workspace = true }
-spanstack-core = { workspace = true }
-spanstack-runtime = { workspace = true }

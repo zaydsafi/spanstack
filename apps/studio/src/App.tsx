@@ -11,7 +11,7 @@ import ProblemsPanel from "./components/ProblemsPanel";
 import StatusBar from "./components/StatusBar";
 import TerminalPanel from "./components/TerminalPanel";
 import { editorApi, filesApi, studioBaseUrl } from "./lib/api";
-import { startDesktopBackend } from "./lib/tauri";
+import { isTauri, pickWorkspaceFolder, startDesktopBackend } from "./lib/tauri";
 import {
   languageForPath,
   type Diagnostic,
@@ -188,6 +188,22 @@ export default function App() {
     [loadTree, openFile],
   );
 
+  const openWorkspaceFolder = useCallback(async () => {
+    const folder = await pickWorkspaceFolder();
+    if (!folder) return;
+    const info = await startDesktopBackend(folder);
+    if (!info) {
+      setNotice("Could not start the Studio backend for that folder.");
+      return;
+    }
+    setTabs([]);
+    setActivePath(null);
+    setDiagnosticsByPath({});
+    setGitStatus(null);
+    await loadTree();
+    setNotice(`Opened workspace ${folder}`);
+  }, [loadTree]);
+
   const onGitStatus = useCallback((status: GitStatus | null) => setGitStatus(status), []);
 
   const commands: PaletteCommand[] = useMemo(
@@ -199,6 +215,11 @@ export default function App() {
         run: () => activePath && void saveFile(activePath),
       },
       { id: "refresh-tree", label: "Explorer: Refresh", run: () => void loadTree() },
+      {
+        id: "open-folder",
+        label: "File: Open Folder…",
+        run: () => void openWorkspaceFolder(),
+      },
       { id: "view-explorer", label: "View: Explorer", run: () => setView("explorer") },
       { id: "view-git", label: "View: Source Control", run: () => setView("git") },
       { id: "view-debug", label: "View: Run and Debug", run: () => setView("debug") },
@@ -232,7 +253,7 @@ export default function App() {
         run: () => setPanelOpen((v) => !v),
       },
     ],
-    [activePath, saveFile, loadTree],
+    [activePath, saveFile, loadTree, openWorkspaceFolder],
   );
 
   useEffect(() => {
@@ -339,6 +360,15 @@ export default function App() {
                 </kbd>{" "}
                 for the command palette.
               </p>
+              {isTauri() && (
+                <button
+                  type="button"
+                  onClick={() => void openWorkspaceFolder()}
+                  className="rounded-lg bg-spanstack-indigo px-4 py-2 text-sm font-semibold text-white hover:bg-spanstack-violet"
+                >
+                  Open Folder…
+                </button>
+              )}
               {treeError && <p className="max-w-md text-sm text-red-300">{treeError}</p>}
             </div>
           )}

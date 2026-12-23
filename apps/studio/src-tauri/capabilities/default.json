@@ -1,6 +1,6 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
-  "description": "Least-privilege capability for the main window. The webview gets core window/app APIs only. Shell execution, if ever used from the frontend, is scoped to exactly one command shape: `spanstack studio --port <n> --workspace <path> --token <token>`. In the foundation build the backend is spawned by the Rust `studio_start` command instead, so the frontend does not need shell access at all; this scoped grant exists so enabling the plugin path later cannot silently widen to arbitrary commands. No filesystem, dialog, http, or opener permissions are granted: all file/git/terminal access goes through the token-authenticated loopback Studio backend.",
+  "description": "Least-privilege: core window/app APIs, folder-open dialog only, and shell execution scoped to exactly `spanstack studio --port <n> --workspace <path> --token <token> --no-open`. No filesystem/http/opener permissions; file/git/terminal access goes through the token-authenticated loopback backend.",
   "identifier": "default",
   "permissions": [
     "core:default",
@@ -27,7 +27,8 @@
         }
       ],
       "identifier": "shell:allow-execute"
-    }
+    },
+    "dialog:allow-open"
   ],
   "windows": [
     "main"

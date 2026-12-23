@@ -65,3 +65,14 @@ export async function desktopBackendStatus(): Promise<StudioBackendInfo | null> 
     return null;
   }
 }
+
+/** Native folder picker (desktop only); null in web mode or on cancel. */
+export async function pickWorkspaceFolder(): Promise<string | null> {
+  if (!isTauri()) return null;
+  try {
+    return await invoke<string | null>("open_workspace");
+  } catch (error) {
+    console.error("Folder picker failed:", error);
+    return null;
+  }
+}

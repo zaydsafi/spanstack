@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-language"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack language: gradual type checking, interpreter, Python codegen and interop"
 requires-python = ">=3.11"
 license = { text = "MIT" }

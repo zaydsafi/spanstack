@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-listings"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack listings: marketplace/real-estate listings, geo search, favorites, inquiries and expiry"
 requires-python = ">=3.11"
 license = { text = "MIT" }

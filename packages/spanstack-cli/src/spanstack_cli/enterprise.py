@@ -38,8 +38,14 @@ def _cmd_tenant(args: argparse.Namespace) -> int:
             print(json.dumps(store.export_tenant(args.slug), indent=2))
         elif args.action == "delete":
             if not args.yes:
-                print("error: pass --yes to delete a tenant", file=sys.stderr)
-                return 1
+                # Usage error (2), not runtime: destructive actions are
+                # confirmed by flag, never by an interactive prompt.
+                print(
+                    "error: pass --yes to delete a tenant "
+                    f"(spanstack tenant delete {args.slug or '<slug>'} --yes)",
+                    file=sys.stderr,
+                )
+                return 2
             print("deleted" if store.delete(args.slug) else "not found")
         return 0
     except Exception as exc:  # noqa: BLE001 - CLI boundary
@@ -86,8 +92,12 @@ def _cmd_sso(args: argparse.Namespace) -> int:
     if args.provider:
         preset = OAUTH_PRESETS.get(args.provider)
         if preset is None:
-            print(f"error: unknown provider {args.provider!r}", file=sys.stderr)
-            return 1
+            print(
+                f"error: unknown provider {args.provider!r}; "
+                f"choose one of: {', '.join(sorted(OAUTH_PRESETS))}",
+                file=sys.stderr,
+            )
+            return 2
         print(json.dumps({args.provider: preset}, indent=2))
         return 0
     print("SSO support (see docs/enterprise.md for the honest matrix):")

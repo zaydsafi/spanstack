@@ -4,10 +4,25 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-mvc"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack MVC: validating models, .spans views, controllers and web routing"
+readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Salahuddin Safi" }]
+keywords = ["spanstack", "mvc", "views", "controllers", "orm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
 dependencies = [
     "spanstack-http",
     "spanstack-routing",
@@ -15,6 +30,11 @@ dependencies = [
     "spanstack-orm",
     "spanstack-validation",
 ]
+
+[project.urls]
+Homepage = "https://github.com/zaydsafi/spanstack"
+Repository = "https://github.com/zaydsafi/spanstack"
+Issues = "https://github.com/zaydsafi/spanstack/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/spanstack_mvc"]

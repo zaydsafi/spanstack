@@ -54,7 +54,7 @@ from spanstack_auth.tokens import (
     hash_token,
 )
 
-__version__ = "0.24.0-alpha"
+__version__ = "0.25.0-alpha"
 
 __all__ = [
     "API_TOKEN_PREFIX",

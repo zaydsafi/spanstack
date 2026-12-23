@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 0.25.0-alpha — Developer Preview readiness
+
+Release/developer guide P0+P1 (still alpha, not published):
+
+- Installable slice: `spanstack` meta-package default = small chain
+  (core/http/routing/mvc/cli, 11 packages), `spanstack[full]` = all
+  82; CLI heavy features moved to extras. Packaging metadata for
+  the chain. `scripts/release-check.py` builds wheels+sdists,
+  checksums, SBOM, clean-venv install from wheels only, MVC app
+  smoke (`--full` verifies all 83 distributions + doctor OK).
+- Community/security: SECURITY/CONTRIBUTING/CODE_OF_CONDUCT
+  refreshed, SUPPORT/GOVERNANCE, issue/PR templates, secret-scan
+  script + workflow.
+- Policies/docs: support matrix, API stability labels, deprecation
+  policy, 6 ADRs, tested quickstart, README status/install first.
+- Release engineering: manual-dispatch release workflow (dry-run
+  default, OIDC trusted publishing prepared, no auto-publish),
+  security + docs workflows. Publishing still needs registry
+  accounts/trusted publishers, licence finalisation, trademark.
+- CLI polish: help/descriptions everywhere, exit-code contract,
+  actionable errors, doctor --json/--strict (optional ecosystem
+  packages no longer fail a default install).
+
 ## 0.24.0-alpha — Advanced features batch 6
 
 Ten new MVC-usable domain packages (82 Python total), stdlib-only,

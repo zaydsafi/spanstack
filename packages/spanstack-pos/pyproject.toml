@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-pos"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack POS: registers, cashier shifts, catalog, sales, split payments, refunds, Z reports"
 requires-python = ">=3.11"
 license = { text = "MIT" }

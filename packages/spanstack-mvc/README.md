@@ -107,3 +107,15 @@ DELETE     /posts/{id}       destroy  posts.destroy
 
 `router.resource(..., web=True)` is the same at router level; the API
 resource (`index/store/show/update/destroy`) is unchanged.
+
+## Packaging
+
+Part of the Spanstack chain (`spanstack-http` ← `spanstack-routing` ←
+`spanstack-core` / `spanstack-mvc` ← `spanstack-cli`); depends on
+`spanstack-http`, `spanstack-routing`, `spanstack-templates`,
+`spanstack-orm` and `spanstack-validation`. Most users install the root
+meta-package instead: `spanstack` for the small chain, or
+`spanstack[full]` for the complete 82-package ecosystem.
+
+Alpha software (0.24.0-alpha); APIs may change. MIT licensed — see
+`LICENSE`. Source: https://github.com/zaydsafi/spanstack

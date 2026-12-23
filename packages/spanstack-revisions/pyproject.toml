@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-revisions"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack Revisions: model versioning with snapshots, field/text diffs, restore, blame and retention"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -15,12 +15,39 @@ These are **not done** and block a public release (alpha → 1.0.0):
 - [ ] **Namespace**: PyPI package names (`spanstack`, `spanstack-*`), npm
   scope (`@spanstack/*`), crates.io names, GitHub org/repo — verify and
   reserve; today `file:` paths are used and names are unverified.
-- [ ] **CI**: generated workflows actually run green on a hosted CI
-  (they are written but unproven; no push has been authorized).
+- [x] **CI (private repo)**: Python, Rust, and Frontend workflows
+  run green on the private GitHub repo (2026-12-21; Frontend run
+  50798652370, all 5 legs). Still open: macOS/Windows and
+  Python 3.11/3.12 matrix legs, live-DB and visual-codegen jobs.
 - [ ] **Hosting**: docs site + package index hosting decided and
   provisioned; multi-version docs if promised.
-- [ ] License finalised (MIT is a placeholder choice), security
-  contact + disclosure policy published.
+- [ ] License finalised (MIT is a placeholder choice), dedicated
+  security/conduct contact published (policy text exists in
+  `SECURITY.md` / `CODE_OF_CONDUCT.md`; contact address does not).
+
+## Community / docs / policies evidence (release guide)
+
+Status at 0.24.0-alpha. "Done" means the file exists in-repo and is
+internally consistent; it does not clear the §0.8 launch gates.
+
+| Guide item | Evidence | Status |
+| --- | --- | --- |
+| Security policy | `SECURITY.md` (supported versions, private reporting, scope, guidance) | Done; dedicated contact address **open** |
+| Contributing guide | `CONTRIBUTING.md` (source setup, checks, honesty rules) | Done |
+| Code of conduct | `CODE_OF_CONDUCT.md` (standards, reporting, enforcement ladder) | Done; dedicated contact **open** |
+| Support policy | `SUPPORT.md` + `docs/support-policy.md` (tested vs best-effort matrix) | Done |
+| Governance | `GOVERNANCE.md` (maintainer placeholder: Salahuddin; decision process) | Done; co-maintainers none yet |
+| Issue templates | `.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`, `config.yml` | Done; `config.yml` URLs are `OWNER/REPO` placeholders to replace at launch |
+| PR template | `.github/pull_request_template.md` | Done |
+| Compatibility matrix | `docs/compatibility.md` + human addendum; `docs/support-policy.md` | Partial: generated tables lag CI/OS evidence — update `spanstack_cli.compat` data and regenerate |
+| API stability | `docs/api-stability.md` (Stable/Beta/Experimental/Internal/Planned mapping) | Done; nothing Stable before 1.0 |
+| Deprecation policy | `docs/deprecation-policy.md` | Done |
+| Architecture decisions | `docs/architecture/decisions/` ADR 0001–0006 + index | Done |
+| Quickstart tutorial | `docs/quickstart.md` (source install, MVC walkthrough, run/test) | Done; future `pip install` explicitly not available yet |
+| README top restructure | `README.md` (status, install truth, quickstart, architecture, links; detail retained below) | Done |
+| Roadmap P0/P1/P2 | `docs/roadmap.md` | Done |
+| Licence | `LICENSE` (MIT) | Placeholder choice; finalise before launch |
+| Changelog | `CHANGELOG.md` | Exists; per-release entries required by §3 |
 
 ## 1. Pre-release validation
 

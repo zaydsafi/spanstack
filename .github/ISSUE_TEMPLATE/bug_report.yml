@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a reproducible bug in Spanstack (alpha). For vulnerabilities, see SECURITY.md — do not file publicly.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Spanstack is 0.24.0-alpha, unpublished and not production-ready.
+        Please check docs/known-limitations.md and docs/feature-status.md
+        first — documented mock/subset/structural limits are not bugs.
+        Remove secrets, tokens and personal data from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Spanstack version / commit
+      description: Output of `uv run spanstack --version`, plus commit if from source.
+      placeholder: "0.24.0-alpha / abc1234"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python, and Rust/Node versions if relevant.
+      placeholder: "Linux x86-64, Python 3.13, Node 22"
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Package / area
+      description: e.g. spanstack-mvc, spanstack-orm, CLI, Studio, templates.
+      placeholder: "spanstack-mvc"
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Smallest code/commands that trigger the bug, ideally in a fresh `spanstack new` project.
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the full error/traceback if any.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: `spanstack doctor` output (optional)
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked known-limitations/feature-status and this is not a documented limit.
+          required: true
+        - label: This is not a security vulnerability (those go privately via SECURITY.md).
+          required: true
+        - label: I removed secrets and personal data from this report.
+          required: true

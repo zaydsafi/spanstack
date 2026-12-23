@@ -4,37 +4,103 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-cli"
-version = "0.24.0a0"
-description = "Spanstack command-line interface"
+version = "0.25.0a0"
+description = "Spanstack command-line interface (new, dev, routes, doctor, generators)"
+readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
-dependencies = ["spanstack-core", "spanstack-runtime", "spanstack-database", "spanstack-orm", "spanstack-language", "spanstack-auth", "spanstack-frontend", "spanstack-ai", "spanstack-studio", "spanstack-lsp", "spanstack-visual", "spanstack-data", "spanstack-queues", "spanstack-cache", "spanstack-http", "spanstack-routing", "spanstack-templates", "spanstack-validation", "spanstack-i18n", "spanstack-money", "spanstack-notifications", "spanstack-ui", "spanstack-payments", "spanstack-commerce", "spanstack-booking", "spanstack-calendar", "spanstack-lms", "spanstack-helpdesk", "spanstack-social", "spanstack-mvc"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Salahuddin Safi" }]
+keywords = ["spanstack", "cli", "scaffolding", "dev-server"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: Software Development :: Code Generators",
+]
+dependencies = [
+    "spanstack-core",
+    "spanstack-http",
+    "spanstack-routing",
+    "spanstack-mvc",
+    "spanstack-frontend",
+]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/spanstack_cli"]
+# The CLI core (spanstack --version/--help/new/dev/routes/doctor) only
+# needs the chain above plus spanstack-frontend (imported by the dev and
+# frontend commands). Heavier command groups import their packages
+# lazily, so they are optional extras: invoking one without its extra
+# fails with ModuleNotFoundError naming the missing package.
+# `spanstack doctor` checks all 82 ecosystem packages and reports the
+# uninstalled optional ones as MISSING; install the root `spanstack[full]`
+# meta-package for a complete environment where doctor passes.
+[project.optional-dependencies]
+ai = ["spanstack-ai"]
+data = ["spanstack-data"]
+enterprise = ["spanstack-enterprise"]
+language = ["spanstack-language"]
+production = ["spanstack-plugins", "spanstack-registry"]
+queues = ["spanstack-queues", "spanstack-runtime"]
+studio = ["spanstack-studio", "spanstack-lsp"]
+visual = ["spanstack-visual"]
+# Ready-made app templates (`spanstack new --template ...`) vendor these
+# modules into the generated app, so they must be installed to generate one.
+templates = [
+    "spanstack-auth",
+    "spanstack-i18n",
+    "spanstack-money",
+    "spanstack-notifications",
+    "spanstack-ui",
+    "spanstack-payments",
+    "spanstack-commerce",
+    "spanstack-booking",
+    "spanstack-calendar",
+    "spanstack-lms",
+    "spanstack-helpdesk",
+    "spanstack-social",
+]
+full = [
+    "spanstack-cli[ai,data,enterprise,language,production,queues,studio,visual,templates]",
+    "spanstack-cache",
+    "spanstack-database",
+    "spanstack-orm",
+]
 
 [project.scripts]
 spanstack = "spanstack_cli.main:main"
 
+[project.urls]
+Homepage = "https://github.com/zaydsafi/spanstack"
+Repository = "https://github.com/zaydsafi/spanstack"
+Issues = "https://github.com/zaydsafi/spanstack/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spanstack_cli"]
+
 [tool.uv.sources]
+spanstack-core = { workspace = true }
 spanstack-http = { workspace = true }
 spanstack-routing = { workspace = true }
-spanstack-core = { workspace = true }
-spanstack-runtime = { workspace = true }
-spanstack-database = { workspace = true }
-spanstack-orm = { workspace = true }
-spanstack-language = { workspace = true }
-spanstack-auth = { workspace = true }
+spanstack-mvc = { workspace = true }
 spanstack-frontend = { workspace = true }
 spanstack-ai = { workspace = true }
+spanstack-data = { workspace = true }
+spanstack-enterprise = { workspace = true }
+spanstack-language = { workspace = true }
+spanstack-plugins = { workspace = true }
+spanstack-registry = { workspace = true }
+spanstack-queues = { workspace = true }
+spanstack-runtime = { workspace = true }
 spanstack-studio = { workspace = true }
 spanstack-lsp = { workspace = true }
 spanstack-visual = { workspace = true }
-spanstack-data = { workspace = true }
-spanstack-queues = { workspace = true }
-spanstack-cache = { workspace = true }
-spanstack-templates = { workspace = true }
-spanstack-validation = { workspace = true }
+spanstack-auth = { workspace = true }
 spanstack-i18n = { workspace = true }
 spanstack-money = { workspace = true }
 spanstack-notifications = { workspace = true }
@@ -46,4 +112,6 @@ spanstack-calendar = { workspace = true }
 spanstack-lms = { workspace = true }
 spanstack-helpdesk = { workspace = true }
 spanstack-social = { workspace = true }
-spanstack-mvc = { workspace = true }
+spanstack-cache = { workspace = true }
+spanstack-database = { workspace = true }
+spanstack-orm = { workspace = true }

@@ -10,7 +10,7 @@
   Universal Full-Stack Development Framework &amp; Ecosystem<br>
   Built for developers everywhere — worldwide languages, currencies,
   timezones, RTL + LTR. See [docs/global.md](docs/global.md).<br>
-  Version 0.24.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
+  Version 0.25.0-alpha · MVC architecture (Models, .spans Views, Controllers) — alpha, not production-ready
 </p>
 
 ---
@@ -19,6 +19,86 @@ Spanstack is a universal full-stack development platform designed to connect
 programming languages, backend systems, frontend technologies, databases,
 AI, development tools and infrastructure into one extensible ecosystem:
 **One Ecosystem. Unlimited Possibilities.**
+
+## Status
+
+**0.25.0-alpha — alpha software, not production-ready, not published.**
+All 12 milestones plus advanced batches, MVC architecture, global
+(i18n/RTL) support, and optional ready-made templates are implemented
+at alpha quality (82 Python packages). Alpha minor releases may break
+APIs. The Spanstack name, domains, and package namespaces have **not**
+been trademark-checked or legally cleared, and the MIT licence is a
+placeholder choice. Honest, evidence-based status:
+[docs/feature-status.md](docs/feature-status.md) ·
+[docs/known-limitations.md](docs/known-limitations.md) ·
+[docs/compatibility.md](docs/compatibility.md) ·
+[docs/support-policy.md](docs/support-policy.md) ·
+[docs/api-stability.md](docs/api-stability.md)
+
+## Install
+
+**Spanstack is not on PyPI yet** — `pip install spanstack` does not
+install this framework today. Install **from source** (Python 3.11+,
+3.13 tested; [uv](https://docs.astral.sh/uv/); Rust/Node optional):
+
+```bash
+git clone <repository-url> spanstack
+cd spanstack
+uv sync
+uv run spanstack --version
+uv run spanstack doctor
+```
+
+A future `pip install spanstack` / `uv add spanstack` is planned only
+after the launch gates in
+[docs/release-checklist.md](docs/release-checklist.md) (trademark,
+domain, namespace reservation, hosting, licence, security contact).
+
+## Quickstart
+
+```bash
+uv run spanstack new myapp          # MVC project by default (--api = API-only)
+cd myapp
+uv run spanstack dev --app app.main:app
+# open http://127.0.0.1:8000/
+uv run spanstack test
+```
+
+Full tutorial (model / controller / `.spans` view / route, run and
+test): [docs/quickstart.md](docs/quickstart.md). Optional ready-made
+full-stack templates: `uv run spanstack templates` — see
+[docs/templates.md](docs/templates.md).
+
+## Architecture
+
+MVC by default (Models, `.spans` Views, Controllers), Python
+orchestration with optional Rust acceleration (identical Python
+fallbacks), stdlib-first with zero runtime dependencies, ASGI core,
+global-first i18n/money/timezones/RTL. Overview:
+[docs/architecture.md](docs/architecture.md) · MVC:
+[docs/mvc.md](docs/mvc.md) · Decisions:
+[docs/architecture/decisions/](docs/architecture/decisions/README.md)
+(ADR 0001–0006).
+
+## Documentation and community
+
+- Docs: [quickstart](docs/quickstart.md) ·
+  [getting started](docs/getting-started.md) ·
+  [feature status](docs/feature-status.md) ·
+  [roadmap](docs/roadmap.md) · [FAQ](docs/faq.md)
+- Support: [SUPPORT.md](SUPPORT.md) ·
+  [support policy](docs/support-policy.md)
+- Security: [SECURITY.md](SECURITY.md) (report vulnerabilities privately)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) ·
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) ·
+  [GOVERNANCE.md](GOVERNANCE.md)
+- Licence: [LICENSE](LICENSE) (MIT, placeholder choice)
+
+---
+
+## Detailed feature tour
+
+The sections below keep the full milestone-by-milestone detail.
 
 > **Status:** Milestone 12 (Production Ecosystem, final milestone) on Milestone 11 (Enterprise), Milestone 10
 > Advanced Runtime, the Milestone 9
@@ -99,7 +179,7 @@ AI, development tools and infrastructure into one extensible ecosystem:
 > The Spanstack name, domains and package namespaces have **not** been
 > trademark-checked or legally cleared (brief §0.8).
 
-## Quickstart
+## Quickstart (detailed)
 
 Requirements: Python 3.13 (3.11+ supported), [uv](https://docs.astral.sh/uv/).
 Rust (stable) is optional — it builds the native accelerator; everything

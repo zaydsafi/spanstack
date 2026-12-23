@@ -1,0 +1,58 @@
+name: Feature request
+description: Propose a feature or API change. Large/breaking changes need an ADR (docs/architecture/decisions/).
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem first, then the proposal. Check
+        docs/feature-status.md and docs/roadmap.md — it may already be
+        planned, or exist as a mock/subset that needs live verification.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What are you trying to do, and what blocks you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution / API
+      description: Sketch the API or behaviour, with an example if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds, other designs, prior art in other frameworks.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - Small addition to an existing package
+        - New package / subsystem
+        - Breaking API change (needs deprecation plan)
+        - Live verification of an existing mock/subset
+        - Documentation only
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and risks
+      description: >-
+        Breaking-change impact, security/privacy considerations,
+        new dependencies (licence/maintenance), i18n/RTL impact.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked feature-status/roadmap for existing plans.
+          required: true
+        - label: I understand alpha APIs may change and status claims need evidence.
+          required: true

@@ -1,0 +1,23 @@
+# Issue chooser configuration.
+# NOTE: contact links use repository-relative paths until the public
+# repository URL / Discussions / security-advisory settings are finalised
+# (pre-launch gates in docs/release-checklist.md). Replace the URLs below
+# with absolute https://github.com/<owner>/<repo>/... links at launch.
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability (private)
+    url: https://github.com/OWNER/REPO/security/advisories/new
+    about: >-
+      Report vulnerabilities privately via GitHub security advisories.
+      Never open a public issue for a suspected vulnerability.
+      See SECURITY.md in the repository root.
+  - name: Question / support
+    url: https://github.com/OWNER/REPO/discussions
+    about: >-
+      How-to questions belong in Discussions (if enabled). Read
+      SUPPORT.md and docs/quickstart.md first.
+  - name: Code of conduct concern (private)
+    url: https://github.com/OWNER/REPO
+    about: >-
+      Contact the maintainer privately as described in
+      CODE_OF_CONDUCT.md; do not post conduct reports publicly.

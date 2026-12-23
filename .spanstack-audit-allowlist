@@ -14,3 +14,8 @@ packages/spanstack-language/tests/test_interop_codegen.py:288
 packages/spanstack-cli/tests/test_audit_m12.py:14
 packages/spanstack-cli/tests/test_audit_m12.py:15
 packages/spanstack-cli/tests/test_audit_m12.py:18
+# Release-guide secret-scan: reviewed test fixtures, not real credentials.
+examples/language/enterprise.spans:11
+packages/spanstack-database/tests/test_urls_dialects.py:53
+packages/spanstack-payments/tests/test_payments.py:229
+packages/spanstack-payments/tests/test_payments.py:230

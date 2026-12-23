@@ -1,5 +1,35 @@
 # Compatibility matrix
 
+> **Human-maintained addendum (0.24.0-alpha, 2026-12-21).** The
+> generated tables below lag recorded evidence in a few rows; where
+> they conflict, this addendum and
+> [support-policy.md](support-policy.md) win until the generator
+> data in `spanstack_cli.compat` is updated and this file is
+> regenerated (tracked in [release-checklist.md](release-checklist.md)).
+>
+> - **CI**: Python, Rust, and Frontend workflows are **green on the
+>   private GitHub repo** (2026-12-21; Frontend run 50798652370, all
+>   5 legs). Rows below saying CI is "unproven" / "never run" /
+>   "no push authorized" are stale.
+> - **Python**: CPython 3.13 on Linux is TESTED. 3.11/3.12 are the
+>   declared floor and **best-effort** (no recorded full-suite run
+>   pinned to them); 3.14+ and PyPy are not claimed.
+> - **OS**: Linux x86-64 TESTED; macOS/Windows **best-effort**
+>   (expected to port, no recorded CI run), not "planned" features.
+> - **Rust**: stable toolchain + workspace crates TESTED
+>   (`cargo test`, Rust CI green); native extension optional with
+>   identical Python fallbacks; no MSRV declared, no wheels published.
+> - **Node**: SDK tests and React 19/Vue 3.5/Next 16/Nuxt 4 template
+>   builds TESTED (Frontend CI); no Node version floor published yet
+>   (use a current LTS); browser matrix untested (best-effort).
+> - **Databases**: SQLite TESTED; PostgreSQL 16.2 live-tested
+>   locally (TCP/password/SSL unverified); MySQL/MariaDB SQL-tested,
+>   live **not verified** (best-effort); others PLANNED.
+> - **Versioning/deprecation**: see
+>   [api-stability.md](api-stability.md) and
+>   [deprecation-policy.md](deprecation-policy.md); the summary at
+>   the bottom of this file remains accurate.
+
 Machine-generated from `spanstack_cli.compat.COMPATIBILITY_MATRIX`
 (`render_compatibility_markdown()`); edit the data, not this file.
 Statuses: **TESTED** (tests ran) · **TESTED-MOCK** (mock transport

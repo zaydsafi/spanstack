@@ -1,6 +1,6 @@
 {
   "name": "@spanstack/next",
-  "version": "0.24.0-alpha",
+  "version": "0.25.0-alpha",
   "description": "Next.js helpers for Spanstack: server/browser clients, auth cookies, middleware guard. No next import.",
   "type": "module",
   "main": "./src/index.js",
@@ -34,6 +34,6 @@
     "sdk"
   ],
   "peerDependencies": {
-    "@spanstack/client": "0.24.0-alpha"
+    "@spanstack/client": "0.25.0-alpha"
   }
 }

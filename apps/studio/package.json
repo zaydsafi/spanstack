@@ -1,12 +1,13 @@
 {
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-shell": "^2.0.0",
     "monaco-editor": "0.52.2",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
-  "description": "Spanstack Studio \u2014 desktop IDE shell (Tauri 2 + React + Monaco). Build Anything. Connect Everything.",
+  "description": "Spanstack Studio — desktop IDE shell (Tauri 2 + React + Monaco). Build Anything. Connect Everything.",
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0",
     "@types/react": "18.3.12",
@@ -24,8 +25,13 @@
     "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit && vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:build": "tauri build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "type": "module",
-  "version": "0.24.0-alpha"
+  "version": "0.25.0-alpha",
+  "engines": {
+    "node": ">=18"
+  }
 }

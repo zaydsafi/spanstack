@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-hr"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack HR: departments, employees/org chart, leave, attendance, document checklists"
 requires-python = ">=3.11"
 license = { text = "MIT" }

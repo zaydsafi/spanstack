@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-i18n"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack i18n: translator with CLDR plurals, Accept-Language negotiation, number/date/currency formatting for 14 locales"
 requires-python = ">=3.11"
 license = { text = "MIT" }

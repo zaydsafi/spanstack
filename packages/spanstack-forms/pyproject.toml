@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-forms"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack Forms: declarative form schemas, UI-kit HTML rendering, validation binding, multi-step wizards, CSRF and submission storage/export"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -118,8 +118,11 @@ def _cmd_retry(args: argparse.Namespace) -> int:
         print(f"Retried {retried} dead-letter job(s).")
         return 0
     if not args.job_id:
-        print("error: give a job id or --all", file=sys.stderr)
-        return 1
+        print(
+            "error: give a job id or --all (see `spanstack queue failed` for dead-letter job ids)",
+            file=sys.stderr,
+        )
+        return 2
     if queue.retry_failed(args.job_id):
         print(f"Job {args.job_id} moved back to pending.")
         return 0

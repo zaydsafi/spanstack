@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-lsp"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack language server (LSP over stdio for .spans and Python)"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -41,7 +41,7 @@ from spanstack_notifications.core import (
     user_id_of,
 )
 
-__version__ = "0.24.0-alpha"
+__version__ = "0.25.0-alpha"
 
 __all__ = [
     "ArrayMailer",

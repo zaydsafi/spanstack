@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spanstack-backup"
-version = "0.24.0a0"
+version = "0.25.0a0"
 description = "Spanstack Backup: SQLite/file-tree snapshots, checksummed manifests, retention, encryption at rest"
 requires-python = ">=3.11"
 license = { text = "MIT" }

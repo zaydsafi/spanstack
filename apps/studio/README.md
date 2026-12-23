@@ -3,33 +3,27 @@
 > **Build Anything. Connect Everything.**
 
 Tauri 2 + React 18 + Monaco desktop shell for Spanstack Studio
-(Milestone 7 Studio Foundation; framework `0.11.0-alpha` since Milestone 11).
+(framework `0.25.0-alpha`).
 Connected-S logo: `../../assets/spanstack-logo.svg` (copied to
 `src/assets/spanstack-logo.svg` for the frontend).
 
-## Status: DESKTOP-BUILD-NOT-VERIFIED
+## Status: desktop bundles built in CI
 
-This is **source structured to build on a desktop machine**. No desktop
-binary exists, and none was produced or tested for this milestone. The
-development VM used to write this source cannot build it, exactly
-because:
+Installers for **Windows (MSI/NSIS), macOS Intel + Apple Silicon
+(DMG), and Linux (AppImage/DEB)** are built by GitHub Actions
+(`.github/workflows/studio-desktop.yml`, manual run or `v*` tag) and
+uploaded as workflow artifacts. Icons are committed
+(`src-tauri/icons/`), the folder picker is native
+(`tauri-plugin-dialog`, `dialog:allow-open` only), and the backend
+token comes from the OS CSPRNG (`getrandom`) on every platform.
 
-- **No display** — no windowing system to run or smoke-test a GUI app.
-- **No WebKitGTK / GTK** — Tauri's Linux webview stack
-  (`webkit2gtk-4.1`, `gtk3`, …) is not installed, so the Rust shell
-  cannot link.
-- **No `cargo-tauri`** — the Tauri CLI is not installed on the VM
-  (it is declared as the `@tauri-apps/cli` devDependency instead, so
-  `npm run tauri …` provides it after `npm install` on a desktop).
-- **npm installs not assumed/performed** — dependencies are pinned in
-  `package.json`, but `node_modules` was never installed on the VM, so
-  the frontend was not type-checked or bundled there either.
-
-What *was* verified offline: JSON/TOML config files parse, JS config
-syntax, and source-level sanity checks. Everything else — TypeScript
-compilation, Vite bundling, Rust compilation, window rendering, the
-sidecar spawn — is **unproven until someone runs the steps below on a
-desktop machine** and reports back.
+Verified locally: frontend type-check + Vite production build.
+The Rust shell cannot compile on a headless VM without
+WebKitGTK/GTK, so native compilation is proven by the CI matrix,
+not locally. Bundles are **unsigned** (no code-signing/notarization
+certificates yet): Windows SmartScreen and macOS Gatekeeper will
+warn on first launch. The `spanstack` CLI must be on PATH — the
+shell spawns `spanstack studio` as its backend sidecar.
 
 ## Architecture
 
@@ -79,10 +73,8 @@ desktop machine** and reports back.
   `http://127.0.0.1:*` / `ws://127.0.0.1:*`. No external network
   assets or webfonts: brand fonts (Space Grotesk / Inter /
   JetBrains Mono) are named in font stacks with system fallbacks.
-- Known hardening TODO before a public release: on non-Unix the token
-  generator falls back to a time/pid hash (Unix reads `/dev/urandom`);
-  swap in a CSPRNG crate. The app identifier
-  `com.hasastech.spanstack-studio` is **provisional**.
+- The app identifier `com.hasastech.spanstack-studio` is
+  **provisional** until name/trademark securing is done.
 
 ## Prerequisites (desktop machine)
 
@@ -104,16 +96,13 @@ and the Spanstack CLI (`spanstack`) on `PATH` — the shell spawns
 cd apps/studio
 npm install
 
-# Generate bundle icons once (see src-tauri/icons/README.md):
-#   npm run tauri -- icon /path/to/spanstack-1024.png
-
 npm run tauri dev     # dev window + Vite dev server on 127.0.0.1:1420
 npm run tauri build   # release bundle for the host OS
 ```
 
 `tauri build` produces installers under
-`src-tauri/target/release/bundle/`. Until icons are generated it will
-fail at the bundling step — expected, see `src-tauri/icons/README.md`.
+`src-tauri/target/release/bundle/`. CI builds all platforms:
+Actions → Studio Desktop → Run workflow.
 
 ## Frontend-only development (no Tauri)
 
@@ -157,22 +146,24 @@ apps/studio/
     src/lib.rs            studio_start/stop/status, open_workspace stub
     tauri.conf.json       productName "Spanstack Studio", 1440×900 dark window
     capabilities/         least-privilege permissions
-    icons/                generation instructions (no binaries committed)
+    icons/                committed icon set (png/icns/ico)
 ```
 
 ## Foundation limits (honest list)
 
-- **Not built or run anywhere yet** — see the status block above.
+- Native shell compile/bundle is CI-proven per platform; GUI runtime
+  behavior still needs a human pass on each OS.
 - Terminal rendering is line-based plain text with ANSI stripping,
   not a full VT emulator (xterm.js is a later milestone); the
   `/ws/terminal` protocol already carries input/output/resize shapes.
-- No folder-picker dialog (least-privilege decision): launch from the
-  workspace directory, or pass `workspace` to `studio_start`. Planned:
-  `tauri-plugin-dialog` with a scoped `dialog:allow-open`.
+- Folder picker is native (File: Open Folder… in the command
+  palette, or the welcome-screen button); switching folders restarts
+  the backend against the new workspace.
 - Monaco ships only the core editor worker; TypeScript/JSON/CSS
   language services are not bundled — Spanstack intelligence is
   backend-driven.
-- No auto-update, code signing, or notarization configuration yet.
+- No auto-update (updater artifacts disabled), code signing, or
+  notarization yet — bundles are unsigned.
 - The backend must accept `--token` (the shell also sets
   `SPANSTACK_STUDIO_TOKEN`); if a backend build only mints its own token,
   `studio_start`'s health check passes but API calls will 401 — align

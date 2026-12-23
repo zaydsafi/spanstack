@@ -29,16 +29,55 @@
     "category": "DeveloperTool",
     "icon": [
       "icons/32x32.png",
+      "icons/64x64.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
+      "icons/icon.png",
       "icons/icon.icns",
       "icons/icon.ico"
     ],
     "longDescription": "Desktop IDE for the Spanstack Framework: explorer, Monaco editor with Spanstack language support, terminal, git, logs and the .spans debugger, backed by the local `spanstack studio` service.",
     "shortDescription": "Spanstack Studio \u2014 Build Anything. Connect Everything.",
-    "targets": "all"
+    "targets": [
+      "msi",
+      "nsis",
+      "dmg",
+      "app",
+      "appimage",
+      "deb"
+    ],
+    "publisher": "Hasas Tech",
+    "copyright": "Copyright \u00a9 2026 Hasas Tech. MIT licensed.",
+    "licenseFile": "../../../LICENSE",
+    "createUpdaterArtifacts": false,
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "libayatana-appindicator3-1"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
   },
   "identifier": "com.hasastech.spanstack-studio",
   "productName": "Spanstack Studio",
-  "version": "0.24.0"
+  "version": "0.25.0"
 }

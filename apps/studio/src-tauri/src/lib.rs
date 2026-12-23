@@ -19,8 +19,8 @@
 //! - The backend binds 127.0.0.1 only and requires the per-launch token
 //!   (`?token=` / `X-Studio-Token`) on every request.
 //!
-//! Status: DESKTOP-BUILD-NOT-VERIFIED (source-only milestone; see
-//! `apps/studio/README.md` for the exact blockers and build steps).
+//! Desktop bundles are built in CI for Windows/macOS/Linux
+//! (.github/workflows/studio-desktop.yml); see apps/studio/README.md.
 
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -66,49 +66,14 @@ fn free_loopback_port() -> Result<u16, String> {
     Ok(port)
 }
 
-/// Generate the per-launch backend token (32 hex chars).
-#[cfg(unix)]
-fn generate_token() -> String {
-    use std::io::Read;
+/// Generate the per-launch backend token (32 hex chars) from the OS
+/// CSPRNG on every platform (getrandom: BCryptGenRandom on Windows,
+/// getentropy/SecRandomCopyBytes on macOS, getrandom(2) on Linux).
+fn generate_token() -> Result<String, String> {
     let mut bytes = [0u8; 16];
-    if let Ok(mut urandom) = std::fs::File::open("/dev/urandom") {
-        if urandom.read_exact(&mut bytes).is_ok() {
-            return bytes.iter().map(|b| format!("{b:02x}")).collect();
-        }
-    }
-    fallback_token()
-}
-
-/// Foundation fallback (also the Windows path for now): hash of time,
-/// pid and a counter. The token only guards a loopback port for one
-/// launch, but replace this with a CSPRNG crate (e.g. `getrandom`)
-/// before a public desktop release.
-fn fallback_token() -> String {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-    use std::sync::atomic::{AtomicU64, Ordering};
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let mut out = String::with_capacity(32);
-    for round in 0..2u64 {
-        let mut hasher = DefaultHasher::new();
-        nanos.hash(&mut hasher);
-        std::process::id().hash(&mut hasher);
-        COUNTER.fetch_add(1, Ordering::Relaxed).hash(&mut hasher);
-        round.hash(&mut hasher);
-        out.push_str(&format!("{:016x}", hasher.finish()));
-    }
-    out
-}
-
-#[cfg(not(unix))]
-fn generate_token() -> String {
-    fallback_token()
+    getrandom::fill(&mut bytes)
+        .map_err(|e| format!("could not generate a secure backend token: {e}"))?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 /// Wait until the backend accepts TCP connections (or exits / times out).
@@ -154,9 +119,27 @@ fn studio_start(
         .lock()
         .map_err(|_| "backend state lock poisoned".to_string())?;
 
+    // Reuse the running backend unless a different workspace was asked
+    // for (folder picker), in which case restart against the new root.
+    let requested = workspace
+        .as_deref()
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+        .map(str::to_string);
     if let Some(running) = guard.as_mut() {
         match running.child.try_wait() {
-            Ok(None) => return Ok(running.info.clone()),
+            Ok(None)
+                if requested
+                    .as_deref()
+                    .is_none_or(|w| w == running.info.workspace) =>
+            {
+                return Ok(running.info.clone())
+            }
+            Ok(None) => {
+                let _ = running.child.kill();
+                let _ = running.child.wait();
+                *guard = None;
+            }
             _ => *guard = None, // exited or unpollable: start fresh below
         }
     }
@@ -174,7 +157,7 @@ fn studio_start(
     }
 
     let port = free_loopback_port()?;
-    let token = generate_token();
+    let token = generate_token()?;
     let workspace_str = workspace_path.to_string_lossy().into_owned();
 
     let mut child = Command::new("spanstack")
@@ -186,6 +169,7 @@ fn studio_start(
             &workspace_str,
             "--token",
             &token,
+            "--no-open",
         ])
         .env("SPANSTACK_STUDIO_TOKEN", &token)
         .stdin(Stdio::null())
@@ -248,21 +232,19 @@ fn studio_status(state: State<'_, BackendState>) -> Result<Option<StudioBackendI
     Ok(None)
 }
 
-/// Folder-picker stub.
-///
-/// The foundation build deliberately does not include a dialog plugin
-/// (least privilege: no dialog/filesystem capability in the webview).
-/// Until that decision changes, choose the workspace by launching the
-/// app from the project directory, or pass `workspace` to
-/// `studio_start`. Adding `tauri-plugin-dialog` with a scoped
-/// `dialog:allow-open` permission is the planned path.
+/// Native folder picker (desktop only). Returns the chosen workspace
+/// path, or None if the user cancelled. The webview only holds the
+/// `dialog:allow-open` capability; the path is then passed to
+/// `studio_start`, which restarts the backend against the new root.
 #[tauri::command]
-fn open_workspace() -> Result<Option<String>, String> {
-    Err(
-        "folder dialog is not included in the Studio foundation build; \
-         launch Spanstack Studio from the workspace directory instead"
-            .to_string(),
-    )
+fn open_workspace(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Open Workspace Folder")
+        .blocking_pick_folder();
+    Ok(picked.map(|path| path.to_string()))
 }
 
 pub fn run() {
@@ -272,6 +254,7 @@ pub fn run() {
         // execute anything through the plugin: `studio_start` above is
         // the only spawn path.
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(BackendState::default())
         .invoke_handler(tauri::generate_handler![
             studio_start,
@@ -295,4 +278,23 @@ pub fn run() {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn token_is_32_hex_chars_and_unique() {
+        let a = generate_token().expect("token");
+        let b = generate_token().expect("token");
+        assert_eq!(a.len(), 32);
+        assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn free_port_is_nonzero() {
+        assert!(free_loopback_port().expect("port") > 0);
+    }
 }

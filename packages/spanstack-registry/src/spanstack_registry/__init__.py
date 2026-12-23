@@ -26,7 +26,7 @@ from spanstack_registry.signing import checksum, sign, verify, verify_checksum
 from spanstack_registry.store import CATEGORIES, RegistryError, RegistryStore, render_readme
 from spanstack_registry.version import Version, satisfies
 
-__version__ = "0.24.0-alpha"
+__version__ = "0.25.0-alpha"
 
 __all__ = [
     "CATEGORIES",

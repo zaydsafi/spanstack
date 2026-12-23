@@ -20,7 +20,7 @@ from spanstack_spans_tools.formatter import (
 )
 from spanstack_spans_tools.linter import LintIssue, lint_source, lint_spans
 
-__version__ = "0.24.0-alpha"
+__version__ = "0.25.0-alpha"
 
 __all__ = [
     "FormatError",

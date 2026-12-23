@@ -32,7 +32,7 @@ from spanstack_passkeys.core import (
 )
 from spanstack_passkeys.synthetic import SyntheticAuthenticator
 
-__version__ = "0.24.0-alpha"
+__version__ = "0.25.0-alpha"
 
 __all__ = [
     "ALG_ES256",
