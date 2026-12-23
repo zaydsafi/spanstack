@@ -1,0 +1,155 @@
+# Release: build distributions + checksums + SBOM, optionally publish to
+# (Test)PyPI via OIDC trusted publishing. MANUAL ONLY: this workflow has
+# no push/pull_request/tag trigger, so nothing can publish by accident.
+# The default run is a dry run (build + check, publish job skipped).
+#
+# Before the first non-dry-run, a maintainer must:
+#   1. Create the `release` GitHub Environment and protect it
+#      (required reviewers; deployment branches limited to main/tags).
+#      The publish job below pauses for that approval.
+#   2. Register a trusted publisher on TestPyPI/PyPI for EVERY project
+#      in dist/ (spanstack + each spanstack-*), pointing at this repo,
+#      workflow `release.yml`, environment `release`. Trusted
+#      publishing is per-project; one unregistered project fails the
+#      upload. No API token is stored anywhere.
+#   3. Clear the pre-launch gates in docs/release-checklist.md
+#      (trademark/domain/namespace/license) before target=pypi.
+#
+# TODO(supply-chain): pin every action to a full commit SHA (with the
+# version in a comment) instead of a major-version tag, and enable
+# Dependabot for github-actions to keep the pins current. Major tags
+# are mutable; SHA pinning is the honest end state, not yet done.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Package index to publish to (ignored on dry run)"
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
+      dry_run:
+        description: "Dry run: build + check only, publish nothing"
+        type: boolean
+        default: true
+
+# Least privilege by default; only the publish job gets id-token: write.
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build + check (dry_run=${{ inputs.dry_run }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync workspace
+        run: uv sync --frozen
+      - name: Secret scan (tracked files)
+        run: python3 scripts/secret-scan.py
+      - name: Build distributions
+        # Preferred chain: scripts/release-check.py builds + inspects +
+        # clean-install-smokes the publishable chain (root metapackage
+        # and its workspace dependencies) and leaves wheels/ + sdists/
+        # + SHA256SUMS + sbom.spdx.json under --out-dir. Flatten the
+        # distributions into dist/ for the publish step. Without it,
+        # fall back to building root + every workspace package.
+        run: |
+          set -euo pipefail
+          mkdir -p dist release-metadata
+          if [ -f scripts/release-check.py ]; then
+            uv run python scripts/release-check.py --out-dir release-check-out
+            cp release-check-out/wheels/* release-check-out/sdists/* dist/
+            cp release-check-out/sbom.spdx.json release-metadata/ 2>/dev/null || true
+          elif [ -x scripts/release-check ]; then
+            ./scripts/release-check
+          else
+            uv build . --out-dir dist --no-create-gitignore
+            for pkg in packages/*/pyproject.toml; do
+              uv build "$(dirname "$pkg")" --out-dir dist --no-create-gitignore
+            done
+          fi
+          ls -la dist
+      - name: Check distribution metadata (twine)
+        run: uvx --from twine twine check dist/*
+      - name: Checksums + SBOM (kept out of dist/ so publish uploads only distributions)
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -- * > ../release-metadata/SHA256SUMS)
+          uv run python -c "
+          import json, pathlib
+          from spanstack_cli.release import generate_sbom, verify_sha256sums
+          sbom_path = pathlib.Path('release-metadata/sbom.spdx.json')
+          if not sbom_path.is_file():  # release-check.py already wrote one
+              sbom_path.write_text(
+                  json.dumps(generate_sbom('.'), indent=2), encoding='utf-8')
+          # verify_sha256sums expects the sums file beside the artifacts;
+          # check via a temp copy so dist/ stays publish-clean.
+          import shutil
+          shutil.copy('release-metadata/SHA256SUMS', 'dist/SHA256SUMS')
+          try:
+              result = verify_sha256sums('dist')
+          finally:
+              pathlib.Path('dist/SHA256SUMS').unlink()
+          print(result)
+          raise SystemExit(0 if result['ok'] else 1)
+          "
+          cat release-metadata/SHA256SUMS
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - name: Upload checksums + SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-metadata
+          path: release-metadata/
+          if-no-files-found: error
+      - name: Dry-run summary
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "Dry run: built and checked only; nothing published."
+          echo "To publish: re-run with dry_run=false (target=${{ inputs.target }}),"
+          echo "after the release environment + trusted publishers are configured."
+
+  publish:
+    name: Publish to ${{ inputs.target }}
+    needs: build
+    # Hard gate: never on dry run, and workflow_dispatch is the only
+    # trigger, so push/PR/tag can never reach this job.
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment:
+      name: release
+      url: ${{ inputs.target == 'pypi' && 'https://pypi.org/project/spanstack/' || 'https://test.pypi.org/project/spanstack/' }}
+    permissions:
+      contents: read
+      id-token: write # OIDC trusted publishing; no stored PyPI token
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish via trusted publishing (OIDC)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          repository-url: ${{ inputs.target == 'pypi' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
+          attestations: true
+          # Re-running a partially failed multi-project upload should
+          # not fail on the projects that already landed.
+          skip-existing: true

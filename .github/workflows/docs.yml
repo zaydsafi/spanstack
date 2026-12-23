@@ -1,0 +1,55 @@
+# Docs: build the documentation site (smoke) and gate on broken
+# internal links. Code-example syntax problems are reported but not
+# gating yet: one pre-existing example fails the syntax check, and
+# `spanstack docs build --strict` would be red until it is fixed.
+# Switch to --strict (and drop the separate link step) once clean.
+#
+# TODO(supply-chain): pin actions to full commit SHAs (see release.yml).
+name: Docs
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Build docs + link check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync workspace
+        run: uv sync --frozen
+      - name: Build documentation site (smoke)
+        run: uv run spanstack docs build --out docs-site
+      - name: Broken-link check (blocking) + example report
+        run: |
+          uv run python -c "
+          import sys
+          from spanstack_cli import docsgen
+          broken = docsgen.check_links('docs-site')
+          problems = docsgen.check_code_examples('docs')
+          print(f'broken links: {len(broken)}')
+          for item in broken:
+              print(f'  link: {item}')
+          print(f'code-example syntax problems (non-blocking): {len(problems)}')
+          for item in problems:
+              print(f'  example: {item}')
+          sys.exit(1 if broken else 0)
+          "
+      - name: Upload built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: docs-site/
+          if-no-files-found: error

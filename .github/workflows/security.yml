@@ -1,0 +1,78 @@
+# Security checks: committed-secret scan (blocking), a high-signal
+# ruff security subset (blocking), and a dependency audit
+# (non-blocking: it needs network and can flag transitive advisories
+# with no fix available; its output is for triage, not a gate -- yet).
+#
+# TODO(supply-chain): pin actions to full commit SHAs (see release.yml).
+name: Security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Weekly, Mondays 06:17 UTC (off the hour to avoid scheduler pile-up).
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      # Stdlib-only script; no dependency install needed before it runs.
+      - name: Scan tracked files for secrets
+        run: python3 scripts/secret-scan.py
+
+  ruff-security:
+    name: Ruff security rules (high-signal subset)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync workspace
+        run: uv sync --frozen
+      # Blocking subset: eval/exec, pickle/marshal, weak hashes,
+      # TLS-verify-off, shell subprocesses, unsafe template rendering.
+      # The full `S` set currently reports ~191 findings (mostly S608
+      # SQL-string construction in query builders and S101 asserts);
+      # gating on all of it today would make this workflow permanently
+      # red and therefore ignored. Widen the subset as findings are
+      # triaged; do not silently drop rules from it.
+      - name: Ruff (security subset, tests excluded)
+        run: >-
+          uv run ruff check
+          --select S102,S307,S301,S302,S324,S501,S602,S604,S605,S606,S701
+          packages scripts --exclude '*/tests/*'
+
+  dependency-audit:
+    name: Dependency audit (non-blocking)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      # pip-audit against the locked third-party set (workspace members
+      # excluded; they are not on PyPI). Needs network for the advisory
+      # database. continue-on-error: findings are triage input, and a
+      # network/advisory outage must not block unrelated work. Make it
+      # blocking only once the tree audits clean and stays clean.
+      - name: pip-audit (locked dependencies)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          uv export --frozen --no-hashes --no-emit-workspace -o /tmp/requirements.txt
+          uvx pip-audit --requirement /tmp/requirements.txt --progress-spinner off

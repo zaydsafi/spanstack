@@ -1,0 +1,106 @@
+name: Studio Desktop
+
+# Builds Spanstack Studio installers for Windows, macOS and Linux.
+# Manual runs and version tags only: desktop bundles are release
+# artifacts, not per-push CI. Least privilege: read-only token,
+# artifacts uploaded to the workflow run (no release publishing).
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows (MSI + NSIS)
+            os: windows-latest
+            bundles: msi,nsis
+            artifact: spanstack-studio-windows
+          - label: macOS Apple Silicon (DMG)
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: dmg,app
+            artifact: spanstack-studio-macos-arm64
+          - label: macOS Intel (DMG)
+            os: macos-13
+            target: x86_64-apple-darwin
+            bundles: dmg,app
+            artifact: spanstack-studio-macos-x64
+          - label: Linux (AppImage + DEB)
+            os: ubuntu-22.04
+            bundles: appimage,deb
+            artifact: spanstack-studio-linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf \
+            build-essential curl wget file libssl-dev libxdo-dev
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/studio/package-lock.json
+
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/studio/src-tauri
+
+      - name: Install frontend dependencies
+        working-directory: apps/studio
+        run: npm ci
+
+      - name: Type-check and build frontend
+        working-directory: apps/studio
+        run: npm run build
+
+      - name: Build desktop bundles
+        working-directory: apps/studio
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            npm run tauri -- build --target "${{ matrix.target }}" --bundles "${{ matrix.bundles }}"
+          else
+            npm run tauri -- build --bundles "${{ matrix.bundles }}"
+          fi
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            apps/studio/src-tauri/target/release/bundle/**/*.msi
+            apps/studio/src-tauri/target/release/bundle/**/*.exe
+            apps/studio/src-tauri/target/release/bundle/**/*.dmg
+            apps/studio/src-tauri/target/release/bundle/**/*.AppImage
+            apps/studio/src-tauri/target/release/bundle/**/*.deb
+            apps/studio/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.dmg
