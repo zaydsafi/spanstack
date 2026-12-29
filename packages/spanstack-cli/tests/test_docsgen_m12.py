@@ -47,6 +47,39 @@ def test_build_docs_and_link_check(tmp_path):
     assert len(broken) == 1 and broken[0]["problem"] == "anchor missing"
 
 
+def test_root_community_pages_included_and_linked(tmp_path):
+    docs = tmp_path / "docs"
+    (docs / "architecture" / "decisions").mkdir(parents=True)
+    (docs / "quickstart.md").write_text(
+        "# Quickstart\n\nHelp: [support](../SUPPORT.md) · [security](../SECURITY.md#reporting)\n"
+    )
+    (docs / "architecture" / "decisions" / "README.md").write_text(
+        "# Decisions\n\nSee [governance](../../../GOVERNANCE.md) and "
+        "[quickstart](../../quickstart.md).\n"
+    )
+    (tmp_path / "SECURITY.md").write_text(
+        "# Security Policy\n\n## Reporting\n\nSee [support](SUPPORT.md), "
+        "[quickstart](docs/quickstart.md) and [license](LICENSE).\n"
+    )
+    (tmp_path / "SUPPORT.md").write_text("# Support\n\nBest effort.\n")
+    (tmp_path / "GOVERNANCE.md").write_text("# Governance\n\nMaintainer-led.\n")
+    (tmp_path / "LICENSE").write_text("MIT\n")
+    out = tmp_path / "site"
+    result = docsgen.build_docs(docs, out)
+    assert result["root_pages"] == ["SECURITY.html", "SUPPORT.html", "GOVERNANCE.html"]
+    quickstart = (out / "quickstart.html").read_text()
+    assert 'href="SUPPORT.html"' in quickstart  # not ../SUPPORT.html
+    assert 'href="SECURITY.html#reporting"' in quickstart
+    decisions = (out / "architecture" / "decisions" / "README.html").read_text()
+    assert 'href="../../GOVERNANCE.html"' in decisions
+    assert 'href="../../quickstart.html"' in decisions
+    security = (out / "SECURITY.html").read_text()
+    assert 'href="SUPPORT.html"' in security
+    assert 'href="quickstart.html"' in security  # docs/ prefix stripped
+    assert 'href="LICENSE"' in security and (out / "LICENSE").is_file()
+    assert docsgen.check_links(out) == []
+
+
 def test_markdown_subset_and_code_examples(tmp_path):
     html = docsgen.markdown_to_html("# T\n\n- a\n- b\n\n> quote\n")
     assert '<h1 id="t">T</h1>' in html and "<li>a</li>" in html
