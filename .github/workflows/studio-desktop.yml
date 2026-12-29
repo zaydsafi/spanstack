@@ -38,7 +38,7 @@ jobs:
           # macos-13 (last Intel runner) is retired and queues
           # indefinitely; cross-compile x86_64 on Apple Silicon.
           - label: macOS Intel (DMG)
-            os: macos-14
+            os: macos-15-intel
             target: x86_64-apple-darwin
             bundles: dmg,app
             artifact: spanstack-studio-macos-x64
