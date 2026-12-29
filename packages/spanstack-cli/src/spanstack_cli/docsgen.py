@@ -11,12 +11,15 @@ from __future__ import annotations
 import ast
 import html
 import json
+import os
+import posixpath
 import re
 import shutil
 from pathlib import Path
 from typing import Any
 
 __all__ = [
+    "ROOT_PAGES",
     "api_reference",
     "build_docs",
     "check_code_examples",
@@ -300,6 +303,68 @@ def _page(
 """
 
 
+# Community/policy pages that live at the repository root (next to the
+# docs directory) rather than inside it. They are built into the site
+# root so docs pages linking to e.g. ``../SECURITY.md`` resolve.
+ROOT_PAGES = (
+    "SECURITY.md",
+    "SUPPORT.md",
+    "CONTRIBUTING.md",
+    "GOVERNANCE.md",
+    "CODE_OF_CONDUCT.md",
+)
+
+
+def _abs_norm(path: Path) -> Path:
+    return Path(os.path.normpath(path.absolute()))
+
+
+def _rewrite_links(
+    markdown: str,
+    *,
+    page_url: str,
+    source_file: Path | None,
+    docs_src: Path,
+    root_dir: Path,
+    root_page_names: set[str],
+) -> str:
+    """Rewrite relative markdown links to built-site URLs.
+
+    Links are resolved against the source file's real location, then
+    mapped into the site: docs pages keep their relative path, root
+    community pages (``../SECURITY.md``) land at the site root, and a
+    root ``LICENSE`` is copied verbatim. The emitted href is relative
+    to the current page, so nested pages get the right ``../`` depth.
+    Unmapped ``.md`` links keep the legacy ``.md`` -> ``.html`` rewrite.
+    """
+    docs_abs = _abs_norm(docs_src)
+    root_abs = _abs_norm(root_dir)
+    page_dir = posixpath.dirname(page_url) or "."
+
+    def replace(match: re.Match[str]) -> str:
+        target = match.group(1)
+        if re.match(r"^(https?:|mailto:|data:|javascript:|#|/)", target):
+            return match.group(0)
+        path_part, hash_sep, anchor = target.partition("#")
+        site_url: str | None = None
+        if source_file is not None and path_part:
+            resolved = _abs_norm(source_file.parent / path_part)
+            if resolved.suffix == ".md" and resolved.is_relative_to(docs_abs):
+                site_url = resolved.relative_to(docs_abs).with_suffix(".html").as_posix()
+            elif resolved.parent == root_abs and resolved.name in root_page_names:
+                site_url = Path(resolved.name).with_suffix(".html").as_posix()
+            elif resolved == root_abs / "LICENSE":
+                site_url = "LICENSE"
+        if site_url is None:
+            if path_part.endswith(".md"):
+                return f"]({path_part[:-3]}.html{hash_sep}{anchor})"
+            return match.group(0)
+        href = posixpath.relpath(site_url, page_dir)
+        return f"]({href}{hash_sep}{anchor})"
+
+    return re.sub(r"\]\(([^)\s]+)\)", replace, markdown)
+
+
 def build_docs(
     docs_dir: str | Path,
     out_dir: str | Path,
@@ -308,21 +373,45 @@ def build_docs(
     version: str = "0.18.0-alpha",
     packages_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Build the static docs site. Returns {pages, api_pages, out_dir,
-    search_index}. Relative ``.md`` links are rewritten to ``.html``."""
+    """Build the static docs site. Returns {pages, root_pages,
+    api_pages, out_dir, search_index}. Relative ``.md`` links are
+    rewritten to ``.html``; root community/policy pages next to the
+    docs dir (see ``ROOT_PAGES``) are built into the site root."""
     src, out = Path(docs_dir), Path(out_dir)
     if not src.is_dir():
         raise FileNotFoundError(f"docs dir not found: {src}")
+    root_dir = src.parent
     md_files = sorted(src.rglob("*.md"))
-    pages: list[dict[str, str]] = []
+    pages: list[dict[str, Any]] = []
     for f in md_files:
         rel = f.relative_to(src)
-        url = str(rel.with_suffix(".html"))
+        url = rel.with_suffix(".html").as_posix()
         text = f.read_text(encoding="utf-8")
         pages.append(
-            {"source": str(rel), "url": url, "title": _title_of(text, rel.stem), "markdown": text}
+            {
+                "source": str(rel),
+                "source_file": f,
+                "url": url,
+                "title": _title_of(text, rel.stem),
+                "markdown": text,
+            }
         )
-    api_pages: list[dict[str, str]] = []
+    root_pages: list[dict[str, Any]] = []
+    for name in ROOT_PAGES:
+        f = root_dir / name
+        if f.is_file():
+            text = f.read_text(encoding="utf-8")
+            root_pages.append(
+                {
+                    "source": name,
+                    "source_file": f,
+                    "url": Path(name).with_suffix(".html").as_posix(),
+                    "title": _title_of(text, Path(name).stem),
+                    "markdown": text,
+                }
+            )
+    root_page_names = {p["source"] for p in root_pages}
+    api_pages: list[dict[str, Any]] = []
     if packages_dir is not None:
         for pkg, md in sorted(generate_api_reference(packages_dir).items()):
             api_pages.append(
@@ -333,17 +422,20 @@ def build_docs(
                     "markdown": md,
                 }
             )
-    all_pages = pages + api_pages
+    all_pages = pages + root_pages + api_pages
     nav = [(p["title"], p["url"]) for p in all_pages]
     (out / "assets").mkdir(parents=True, exist_ok=True)
     (out / "assets" / "style.css").write_text(_CSS, encoding="utf-8")
     (out / "assets" / "search.js").write_text(_JS, encoding="utf-8")
     index = []
     for p in all_pages:
-        body_md = re.sub(
-            r"\]\(([^)\s]+)\.md(#[^)\s]*)?\)",
-            lambda m: f"]({m.group(1)}.html{m.group(2) or ''})",
+        body_md = _rewrite_links(
             p["markdown"],
+            page_url=p["url"],
+            source_file=p.get("source_file"),
+            docs_src=src,
+            root_dir=root_dir,
+            root_page_names=root_page_names,
         )
         body = markdown_to_html(body_md)
         dest = out / p["url"]
@@ -368,10 +460,14 @@ def build_docs(
             dest = out / asset.relative_to(src)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(asset, dest)
+    license_file = root_dir / "LICENSE"
+    if root_pages and license_file.is_file():
+        shutil.copyfile(license_file, out / "LICENSE")
     (out / "search-index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
     return {
         "out_dir": str(out),
         "pages": [p["url"] for p in pages],
+        "root_pages": [p["url"] for p in root_pages],
         "api_pages": [p["url"] for p in api_pages],
         "search_index": str(out / "search-index.json"),
     }
