@@ -22,8 +22,27 @@ The Rust shell cannot compile on a headless VM without
 WebKitGTK/GTK, so native compilation is proven by the CI matrix,
 not locally. Bundles are **unsigned** (no code-signing/notarization
 certificates yet): Windows SmartScreen and macOS Gatekeeper will
-warn on first launch. The `spanstack` CLI must be on PATH — the
-shell spawns `spanstack studio` as its backend sidecar.
+warn on first launch.
+
+### Backend requirement (Windows setup)
+
+Python alone is not enough — the Spanstack framework itself must be
+installed (it is not on PyPI yet). From the framework zip:
+
+```powershell
+# unzip spanstack-0.25.0-alpha.zip, then in that folder:
+py -m pip install -e .
+spanstack --version
+```
+
+Then launch Spanstack Studio. The shell finds the backend even when
+the per-user Python `Scripts` folder is not on the GUI PATH: it
+searches PATH plus `%APPDATA%\Python\Python3xx\Scripts`,
+`%LOCALAPPDATA%\Programs\Python\...\Scripts`, pipx/uv tool folders,
+and falls back to `py -m spanstack_cli studio ...`. Set
+`SPANSTACK_CLI` to an explicit `spanstack.exe` path to override.
+If no backend can start, the app now shows the exact reason and
+these install steps instead of a JSON parse error.
 
 ## Architecture
 

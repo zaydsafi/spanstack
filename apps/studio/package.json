@@ -30,7 +30,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "type": "module",
-  "version": "0.25.0-alpha",
+  "version": "0.25.1-alpha",
   "engines": {
     "node": ">=18"
   }
