@@ -102,6 +102,135 @@ fn wait_until_listening(child: &mut Child, port: u16) -> Result<(), String> {
     }
 }
 
+/// One way to launch the backend: program + leading args (before
+/// `studio --port ...`).
+#[derive(Clone, Debug)]
+struct LaunchCandidate {
+    program: PathBuf,
+    prefix_args: Vec<String>,
+    label: String,
+}
+
+fn exe_names() -> Vec<&'static str> {
+    if cfg!(windows) {
+        vec![
+            "spanstack.exe",
+            "spanstack.cmd",
+            "spanstack.bat",
+            "spanstack",
+        ]
+    } else {
+        vec!["spanstack"]
+    }
+}
+
+/// Directories a GUI launch may miss: on Windows the Explorer-launched
+/// app inherits a PATH without per-user Python Scripts folders; macOS
+/// GUI apps get a minimal PATH too.
+fn extra_search_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from);
+    if let Some(home) = &home {
+        dirs.push(home.join(".local").join("bin"));
+        dirs.push(home.join(".cargo").join("bin"));
+    }
+    if cfg!(windows) {
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            let py = PathBuf::from(&appdata).join("Python");
+            dirs.push(py.join("Scripts"));
+            if let Ok(entries) = std::fs::read_dir(&py) {
+                for e in entries.flatten() {
+                    dirs.push(e.path().join("Scripts")); // Python312\Scripts
+                }
+            }
+            dirs.push(
+                PathBuf::from(&appdata)
+                    .join("uv")
+                    .join("tools")
+                    .join("spanstack")
+                    .join("Scripts"),
+            );
+        }
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            let programs = PathBuf::from(&local).join("Programs").join("Python");
+            if let Ok(entries) = std::fs::read_dir(&programs) {
+                for e in entries.flatten() {
+                    dirs.push(e.path().join("Scripts"));
+                }
+            }
+            dirs.push(
+                PathBuf::from(&local)
+                    .join("pipx")
+                    .join("venvs")
+                    .join("spanstack")
+                    .join("Scripts"),
+            );
+        }
+    } else {
+        dirs.push(PathBuf::from("/opt/homebrew/bin"));
+        dirs.push(PathBuf::from("/usr/local/bin"));
+    }
+    dirs
+}
+
+fn find_in_dirs(dirs: &[PathBuf], names: &[&str]) -> Option<PathBuf> {
+    for dir in dirs {
+        for name in names {
+            let candidate = dir.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+/// Ordered launch candidates: explicit override, console script on
+/// PATH / in per-user install dirs, then `python -m spanstack_cli`
+/// (works when the framework is pip-installed but its Scripts folder
+/// is not on the GUI PATH — the common Windows case).
+fn launch_candidates() -> Vec<LaunchCandidate> {
+    let mut out = Vec::new();
+    if let Some(explicit) = std::env::var_os("SPANSTACK_CLI") {
+        out.push(LaunchCandidate {
+            program: PathBuf::from(explicit),
+            prefix_args: vec![],
+            label: "SPANSTACK_CLI".into(),
+        });
+    }
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    dirs.extend(extra_search_dirs());
+    if let Some(found) = find_in_dirs(&dirs, &exe_names()) {
+        out.push(LaunchCandidate {
+            label: found.display().to_string(),
+            program: found,
+            prefix_args: vec![],
+        });
+    }
+    let pythons: &[&str] = if cfg!(windows) {
+        &["py.exe", "python.exe", "python3.exe"]
+    } else {
+        &["python3", "python"]
+    };
+    if let Some(python) = find_in_dirs(&dirs, pythons) {
+        out.push(LaunchCandidate {
+            label: format!("{} -m spanstack_cli", python.display()),
+            program: python,
+            prefix_args: vec!["-m".into(), "spanstack_cli".into()],
+        });
+    }
+    out
+}
+
+const INSTALL_HINT: &str = "Spanstack CLI was not found. Python alone is not enough: \
+install the framework from the Spanstack zip (unzip it, open a terminal in that folder, \
+run `py -m pip install -e .` on Windows or `python3 -m pip install -e .` elsewhere), \
+check `spanstack --version` works, then restart Spanstack Studio.";
+
 /// Start the Studio backend sidecar (or return the running one).
 ///
 /// Spawns exactly:
@@ -160,34 +289,78 @@ fn studio_start(
     let token = generate_token()?;
     let workspace_str = workspace_path.to_string_lossy().into_owned();
 
-    let mut child = Command::new("spanstack")
-        .args([
-            "studio",
-            "--port",
-            &port.to_string(),
-            "--workspace",
-            &workspace_str,
-            "--token",
-            &token,
-            "--no-open",
-        ])
-        .env("SPANSTACK_STUDIO_TOKEN", &token)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| {
-            format!(
-                "failed to launch `spanstack studio`: {e}. \
-                 Is the Spanstack CLI installed and on PATH?"
-            )
-        })?;
-
-    if let Err(error) = wait_until_listening(&mut child, port) {
-        let _ = child.kill();
-        let _ = child.wait();
-        return Err(error);
+    // Try each launch candidate; capture stderr so a backend that
+    // exits immediately reports why instead of a generic failure.
+    let candidates = launch_candidates();
+    if candidates.is_empty() {
+        return Err(INSTALL_HINT.to_string());
     }
+    let mut failures: Vec<String> = Vec::new();
+    let mut started: Option<Child> = None;
+    for candidate in &candidates {
+        let stderr_file = std::env::temp_dir().join(format!("spanstack-studio-backend-{port}.log"));
+        let stderr = std::fs::File::create(&stderr_file)
+            .map(Stdio::from)
+            .unwrap_or_else(|_| Stdio::null());
+        let spawn = Command::new(&candidate.program)
+            .args(&candidate.prefix_args)
+            .args([
+                "studio",
+                "--port",
+                &port.to_string(),
+                "--workspace",
+                &workspace_str,
+                "--token",
+                &token,
+                "--no-open",
+            ])
+            .env("SPANSTACK_STUDIO_TOKEN", &token)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(stderr)
+            .spawn();
+        match spawn {
+            Ok(mut child) => match wait_until_listening(&mut child, port) {
+                Ok(()) => {
+                    started = Some(child);
+                    break;
+                }
+                Err(error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let tail = std::fs::read_to_string(&stderr_file).unwrap_or_default();
+                    let tail: String = tail
+                        .lines()
+                        .rev()
+                        .take(3)
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    failures.push(format!(
+                        "{}: {error}{}",
+                        candidate.label,
+                        if tail.trim().is_empty() {
+                            String::new()
+                        } else {
+                            format!(" ({})", tail.trim())
+                        }
+                    ));
+                }
+            },
+            Err(e) => failures.push(format!("{}: {e}", candidate.label)),
+        }
+    }
+    let child = match started {
+        Some(child) => child,
+        None => {
+            return Err(format!(
+                "Could not start the Studio backend. Tried: {}. {INSTALL_HINT}",
+                failures.join("; ")
+            ))
+        }
+    };
 
     let info = StudioBackendInfo {
         url: format!("http://127.0.0.1:{port}"),
@@ -291,6 +464,26 @@ mod tests {
         assert_eq!(a.len(), 32);
         assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
         assert_ne!(a, b);
+    }
+
+    #[test]
+    fn find_in_dirs_prefers_exe_and_skips_missing() {
+        let dir = std::env::temp_dir().join("spanstack-studio-test-find");
+        let _ = std::fs::create_dir_all(&dir);
+        let exe = dir.join("spanstack.exe");
+        std::fs::write(&exe, b"x").unwrap();
+        let found = find_in_dirs(
+            &[PathBuf::from("/nonexistent-xyz"), dir.clone()],
+            &["spanstack.exe", "spanstack"],
+        );
+        assert_eq!(found, Some(exe.clone()));
+        assert!(find_in_dirs(&[dir.clone()], &["nope.exe"]).is_none());
+        let _ = std::fs::remove_file(exe);
+    }
+
+    #[test]
+    fn install_hint_mentions_pip_install() {
+        assert!(INSTALL_HINT.contains("pip install -e ."));
     }
 
     #[test]
