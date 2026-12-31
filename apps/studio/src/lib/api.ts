@@ -61,8 +61,16 @@ function initialConnection(): Connection {
   let baseUrl = envUrl ?? "";
   if (!baseUrl) {
     // Vite dev server: the backend runs separately on its default port.
-    baseUrl =
-      window.location.port === "1420"
+    // Desktop (Tauri) origin is tauri://localhost (Windows:
+    // http://tauri.localhost): it serves only the bundled UI, so API
+    // calls there return index.html. Leave baseUrl empty until the
+    // shell injects the real backend origin via setStudioConnection.
+    const desktopOrigin =
+      window.location.protocol === "tauri:" ||
+      window.location.hostname === "tauri.localhost";
+    baseUrl = desktopOrigin
+      ? ""
+      : window.location.port === "1420"
         ? "http://127.0.0.1:8765"
         : window.location.origin;
   }
@@ -106,7 +114,16 @@ export class StudioApiError extends Error {
   }
 }
 
+export const BACKEND_NOT_STARTED_MESSAGE =
+  "Studio backend is not running. Install the Spanstack CLI " +
+  "(`pip install spanstack`, or from the framework folder: " +
+  "`pip install -e .`), make sure `spanstack --version` works in a " +
+  "terminal, then restart Spanstack Studio.";
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!connection.baseUrl) {
+    throw new StudioApiError(BACKEND_NOT_STARTED_MESSAGE, 0);
+  }
   const headers = new Headers(init.headers);
   if (connection.token) headers.set("X-Studio-Token", connection.token);
   if (init.body !== undefined) headers.set("Content-Type", "application/json");
@@ -131,6 +148,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new StudioApiError(detail, response.status);
   }
   if (response.status === 204) return undefined as T;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("json")) {
+    // e.g. the desktop shell origin returning index.html for /api/*
+    throw new StudioApiError(
+      `Studio backend at ${connection.baseUrl} returned ` +
+        `${contentType || "a non-JSON response"} instead of JSON. ` +
+        BACKEND_NOT_STARTED_MESSAGE,
+      response.status,
+    );
+  }
   return (await response.json()) as T;
 }
 

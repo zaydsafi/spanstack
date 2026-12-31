@@ -34,6 +34,8 @@ async function invoke<T>(command: string, args?: Record<string, unknown>): Promi
  * client at it. Returns null outside Tauri or if startup failed, in
  * which case the caller falls back to env/same-origin resolution.
  */
+export class DesktopBackendError extends Error {}
+
 export async function startDesktopBackend(
   workspace?: string,
 ): Promise<StudioBackendInfo | null> {
@@ -43,8 +45,11 @@ export async function startDesktopBackend(
     setStudioConnection(info.url, info.token);
     return info;
   } catch (error) {
-    console.error("Failed to start the Studio backend sidecar:", error);
-    return null;
+    // Surface the Rust-side reason (CLI missing, backend exited, ...)
+    // instead of silently falling back to the shell origin.
+    throw new DesktopBackendError(
+      typeof error === "string" ? error : String(error),
+    );
   }
 }
 
