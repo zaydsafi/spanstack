@@ -80,7 +80,18 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      await startDesktopBackend();
+      try {
+        await startDesktopBackend();
+      } catch (e) {
+        if (!cancelled) {
+          const message = e instanceof Error ? e.message : String(e);
+          setTreeError(message);
+          setNotice(message);
+          setBackendLabel("backend: not started");
+          setTreeLoading(false);
+        }
+        return;
+      }
       if (!cancelled) await loadTree();
     })();
     return () => {
@@ -191,9 +202,14 @@ export default function App() {
   const openWorkspaceFolder = useCallback(async () => {
     const folder = await pickWorkspaceFolder();
     if (!folder) return;
-    const info = await startDesktopBackend(folder);
-    if (!info) {
-      setNotice("Could not start the Studio backend for that folder.");
+    try {
+      await startDesktopBackend(folder);
+    } catch (e) {
+      setNotice(
+        e instanceof Error
+          ? e.message
+          : "Could not start the Studio backend for that folder.",
+      );
       return;
     }
     setTabs([]);
